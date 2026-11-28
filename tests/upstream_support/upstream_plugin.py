@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from case_ids import portable_id
-from redirect import Engine, configure_item, require_engine
+from redirect import Engine, configure_item, require_engine, require_graphs
 
 ROWS = {}
 COLLECTION_ERRORS = []
@@ -18,6 +18,7 @@ def pytest_configure(config):
 
     install_process_launcher()
     require_engine()
+    require_graphs()
 
 
 def pytest_collection_modifyitems(items):

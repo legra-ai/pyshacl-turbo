@@ -128,14 +128,15 @@ def test_store_validation_inoculates_the_ontology_on_its_owner(inplace):
         assert (len(source) > before) is inplace
 
 
-def test_rules_preinference_stays_explicitly_unsupported():
+def test_rules_preinference_runs_on_a_copy_of_the_store():
     from pyshacl_turbo import shacl_rules
 
     shapes = Graph().parse(data=SHAPES, format="turtle")
     with Store() as source:
         source.parse(data=DATA)
-        with pytest.raises(NotImplementedError, match="Prepare native inference"):
-            shacl_rules(source, shacl_graph=shapes, inference="rdfs")
+        before = len(source)
+        result = shacl_rules(source, shacl_graph=shapes, inference="rdfs")
+        assert len(source) == before < len(result)
 
 
 @pytest.mark.parametrize("factory", [Store, Dataset])

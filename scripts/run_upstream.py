@@ -13,8 +13,15 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--reference", action="store_true")
+    parser.add_argument(
+        "--native-graphs",
+        action="store_true",
+        help="turn every turbo alias on, so the suite's rdflib.Graph() is native",
+    )
     parser.add_argument("--output", type=Path)
     args, extra = parser.parse_known_args()
+    if args.reference and args.native_graphs:
+        parser.error("the reference pySHACL run uses RDFLib graphs")
     source = ROOT / "vendor/pyshacl/test"
     files = []
     for path in sorted(source.rglob("*.py")):
@@ -38,6 +45,10 @@ def main():
     env.pop("TURBO_ALIAS", None)
     env["PYSHACL_TURBO_ALIAS"] = "0" if args.reference else "1"
     env["PYSHACL_TURBO_UPSTREAM_ENGINE"] = "reference" if args.reference else "turbo"
+    # The rdflib-turbo and owlrl-turbo aliases are set explicitly, never inherited.
+    graphs = "1" if args.native_graphs else "0"
+    env["RDFLIB_TURBO_ALIAS"] = env["OWLRL_TURBO_ALIAS"] = graphs
+    env["PYSHACL_TURBO_UPSTREAM_GRAPHS"] = "native" if args.native_graphs else "rdflib"
     result = subprocess.run(
         [
             "uv",

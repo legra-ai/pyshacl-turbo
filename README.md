@@ -140,7 +140,8 @@ on pySHACL or owlrl. Native execution releases the Python GIL.
 
 ## Compatibility
 
-The adapted pySHACL 0.40.1 non-JS regression suite passes **403/403 cases (100%)**.
+The adapted pySHACL 0.40.1 non-JS regression suite passes **403/403 cases (100%)**,
+both with RDFLib graphs and with every turbo import alias on (native rdflib-turbo graphs).
 The W3C SHACL 1.0 suite passes **120/120 with RDF document inputs** and **119/120 with
 RDFLib Graph inputs**. See the [compatibility report](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/compatibility.md#measurements)
 for test methodology, suite adaptations and individual results. Passing these
@@ -548,6 +549,7 @@ make coverage
 make test-compatibility
 make test-coverage
 uv run --locked --extra test python scripts/run_upstream.py
+uv run --locked --extra test python scripts/run_upstream.py --native-graphs
 uv run --locked --extra test python scripts/run_upstream.py --reference
 uv run --locked --extra test python scripts/audit_reference_fixture.py
 ```

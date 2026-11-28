@@ -62,6 +62,7 @@ jobs:
           path: |
             ${{ runner.temp }}/compatibility-validation/w3c-results.xml
             ${{ runner.temp }}/compatibility-validation/upstream-results.json
+            ${{ runner.temp }}/compatibility-validation/upstream-results-native-graphs.json
             ${{ runner.temp }}/compatibility-validation/reference-fixture-audit.json
             ${{ runner.temp }}/compatibility-validation/direct-contract.json
             ${{ runner.temp }}/compatibility-validation/direct-contract.md

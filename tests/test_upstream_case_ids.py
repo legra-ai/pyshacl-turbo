@@ -92,3 +92,60 @@ def test_upstream_runner_keeps_complete_long_parameter_ids(tmp_path, monkeypatch
         stdout, stderr = process.communicate(timeout=30)
     assert process.returncode == 0, stdout + stderr
     assert f"test_input[{parameter}]" in stdout
+
+
+@pytest.mark.parametrize(
+    ("options", "graphs", "alias"),
+    [([], "rdflib", "0"), (["--native-graphs"], "native", "1")],
+)
+def test_upstream_runner_sets_the_graph_aliases_explicitly(
+    tmp_path, monkeypatch, options, graphs, alias
+):
+    root = Path(__file__).resolve().parents[1]
+    environments = []
+    with monkeypatch.context() as patch:
+        # Inherited switches never select the graph type of a run.
+        patch.setenv("RDFLIB_TURBO_ALIAS", "1" if alias == "0" else "0")
+        patch.setenv("OWLRL_TURBO_ALIAS", "1" if alias == "0" else "0")
+        patch.setattr(
+            sys, "argv", ["run_upstream.py", "--output", str(tmp_path / "r.json"), *options]
+        )
+        patch.setattr(
+            subprocess,
+            "run",
+            lambda command, **kwargs: (
+                environments.append(kwargs["env"]) or SimpleNamespace(returncode=0)
+            ),
+        )
+        with pytest.raises(SystemExit):
+            runpy.run_path(str(root / "scripts/run_upstream.py"), run_name="__main__")
+    [env] = environments
+    assert env["RDFLIB_TURBO_ALIAS"] == env["OWLRL_TURBO_ALIAS"] == alias
+    assert env["PYSHACL_TURBO_UPSTREAM_GRAPHS"] == graphs
+    assert env["PYSHACL_TURBO_ALIAS"] == "1"
+
+
+def test_reference_upstream_run_rejects_native_graphs(tmp_path, monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    argv = ["run_upstream.py", "--reference", "--native-graphs", "--output", str(tmp_path / "r")]
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "argv", argv)
+        with pytest.raises(SystemExit) as exit_status:
+            runpy.run_path(str(root / "scripts/run_upstream.py"), run_name="__main__")
+    assert exit_status.value.code == 2
+
+
+@pytest.mark.parametrize(("requested", "turbo"), [("native", False), ("rdflib", True)])
+def test_upstream_session_requires_the_requested_graph_type(monkeypatch, requested, turbo):
+    path = Path(__file__).parent / "upstream_support/redirect.py"
+    spec = importlib.util.spec_from_file_location("redirect", path)
+    redirect = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(redirect)
+    import rdflib
+
+    monkeypatch.setenv(redirect.GRAPHS_VARIABLE, requested)
+    monkeypatch.setattr(rdflib, "__turbo__", turbo, raising=False)
+    with pytest.raises(RuntimeError, match="rdflib-turbo alias switch"):
+        redirect.require_graphs()
+    monkeypatch.setattr(rdflib, "__turbo__", not turbo, raising=False)
+    assert redirect.require_graphs() is redirect.Graphs(requested)

@@ -117,3 +117,10 @@ def test_reference_differences_reconcile_with_the_ledger(gate):
     reference["cases"].pop()
     with pytest.raises(RuntimeError, match="inventory"):
         gate.reconcile(observed, reference, Ledger(()))
+
+
+def test_native_graph_report_sits_beside_the_rdflib_graph_report(gate):
+    output = Path("/tmp/reports/upstream-results.json")
+    assert gate.native_graphs_output(output) == Path(
+        "/tmp/reports/upstream-results-native-graphs.json"
+    )
