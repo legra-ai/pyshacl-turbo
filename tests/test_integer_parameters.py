@@ -140,7 +140,7 @@ def test_invalid_integer_parameters_raise_the_reference_constraint_error(paramet
 
 NEGATIVE_ZERO_MESSAGE = pytest.mark.xfail(
     strict=True,
-    reason="rdflib-turbo 0.2.0a46 words the ill-typed zero differently from pySHACL: "
+    reason="rdflib-turbo 0.2.0a48 words the ill-typed zero differently from pySHACL: "
     "https://github.com/legra-ai/rdflib-turbo/issues/229",
 )
 
