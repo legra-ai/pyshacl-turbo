@@ -117,9 +117,10 @@ def test_native_rules_preserve_wrapper_ownership_options_and_compilation(provide
 def test_native_rules_guard_protocol_format_and_engine_before_conversion(provider, monkeypatch):
     program = turbo.compile_shapes(SHAPES)
     data = rdflib_turbo.Dataset()
-    with pytest.raises(ValueError, match="data_graph_format"):
-        program.shacl_rules(data, data_graph_format="turtle")
     monkeypatch.setattr(runtime, "SHARED_SHACL_PROTOCOL", 0)
+    # Like pySHACL, a parsed graph ignores data_graph_format; the guard still applies.
+    with pytest.raises(RuntimeError, match="protocol 1"):
+        program.shacl_rules(data, data_graph_format="turtle")
     with pytest.raises(RuntimeError, match="protocol 1"):
         program.shacl_rules(data)
     monkeypatch.setattr(runtime, "SHARED_SHACL_PROTOCOL", 1)

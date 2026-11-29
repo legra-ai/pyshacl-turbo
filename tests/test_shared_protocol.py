@@ -47,7 +47,8 @@ def test_old_runtime_and_text_format_are_rejected_before_conversion(monkeypatch)
     program = turbo.compile_shapes(SHAPES)
     with pytest.raises(RuntimeError, match="protocol 1"):
         program.validate(data)
-    with pytest.raises(ValueError, match="data_graph_format"):
+    # Like pySHACL, a parsed graph ignores data_graph_format; the guard still applies.
+    with pytest.raises(RuntimeError, match="protocol 1"):
         program.validate(data, data_graph_format="turtle")
     with pytest.raises(RuntimeError, match="protocol 1"):
         turbo.validate(data, shacl_graph=SHAPES, inference="rdfs")

@@ -99,6 +99,9 @@ Makefile, `scripts/provider_validation.py` and every workflow set
 `PYSHACL_TURBO_ALIAS=0`. The upstream harness sets the switch per run instead
 of monkeypatching: the turbo run sets it on and requires
 `pyshacl.__turbo__`, the reference run sets it off and requires its absence.
+The turbo run executes twice, with the rdflib-turbo and owlrl-turbo aliases
+off and on (`--native-graphs`), and requires `rdflib.__turbo__` to match; both
+runs must pass and reconcile.
 The upstream suite's own `import pyshacl`, its `pyshacl.errors` classes and
 its `pyshacl` / `pyshacl_rules` subprocesses therefore exercise the shipped
 alias. `tests/cli_parity.py` runs representative commands through pySHACL and

@@ -15,7 +15,7 @@ from urllib.parse import quote
 import pytest
 from pyshacl import validate as reference_validate
 from pyshacl_turbo import CompiledShapes, validate
-from rdflib import Dataset, Graph, Literal, URIRef
+from rdflib import Dataset, Graph, URIRef
 from rdflib.compare import graph_diff, isomorphic, to_isomorphic
 from rdflib_turbo import Graph as NativeGraph
 from rdflib_turbo import StoreDataset
@@ -66,35 +66,16 @@ def native_dataset():
     return dataset
 
 
-INFERRED = URIRef("urn:pyshacl:inference")
-
-
 def flattened(dataset):
     """One Graph whose predicates carry each quad's context, so blank nodes
-    shared between contexts (inoculated and inferred) are matched together.
-
-    Native in-place RDFS over a Dataset also republishes each literal-object
-    statement in ``urn:pyshacl:inference`` (owlrl's one-time literal rule, see
-    rdflib-turbo ``inference/kernel.rs``), with or without ``ont_graph``; pySHACL
-    leaves those statements in their source context only. That pre-existing
-    difference is not part of inoculation, so the copies are dropped here.
-    """
+    shared between contexts (inoculated and inferred) are matched together."""
     graph = Graph()
     for s, p, o, context in dataset.quads():
         name = getattr(context, "identifier", context)
-        if name == INFERRED and isinstance(o, Literal) and _elsewhere(dataset, s, p, o):
-            continue
         graph.add(
             (s, URIRef(f"urn:context:{quote(str(name), safe='')}:{quote(str(p), safe='')}"), o)
         )
     return graph
-
-
-def _elsewhere(dataset, s, p, o):
-    return any(
-        getattr(context, "identifier", context) != INFERRED
-        for *_, context in dataset.quads((s, p, o, None))
-    )
 
 
 def contexts(dataset):

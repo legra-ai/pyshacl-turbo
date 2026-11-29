@@ -1,4 +1,4 @@
-"""Require every case in the locally corrected upstream suite to pass."""
+"""Require every case in the locally corrected upstream suite to pass, with RDFLib and native graphs."""
 
 import argparse
 import json
@@ -67,19 +67,33 @@ def check_report(observed, baseline):
         raise RuntimeError("Upstream origin summary disagrees with its case-level results")
 
 
+def native_graphs_output(output):
+    """The report of the run where every turbo alias is on (native rdflib graphs)."""
+    return output.with_name(f"{output.stem}-native-graphs{output.suffix}")
+
+
+def run(output, *options):
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts/run_upstream.py"), "--output", str(output), *options],
+        check=True,
+    )
+    return json.loads(output.read_text())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     baseline = json.loads((ROOT / "docs/upstream-coverage.json").read_text())
-    subprocess.run(
-        [sys.executable, str(ROOT / "scripts/run_upstream.py"), "--output", str(args.output)],
-        check=True,
-    )
-    observed = json.loads(args.output.read_text())
-    check_report(observed, baseline)
     reference = json.loads((ROOT / "docs/upstream-reference.json").read_text())
-    reconcile(observed, reference, Ledger.load())
+    # Turbo must pass with RDFLib graphs and with native graphs (every alias on).
+    runs = {
+        "RDFLib graphs": run(args.output),
+        "native graphs": run(native_graphs_output(args.output), "--native-graphs"),
+    }
+    for observed in runs.values():
+        check_report(observed, baseline)
+        reconcile(observed, reference, Ledger.load())
     subprocess.run(
         [
             sys.executable,
@@ -89,14 +103,15 @@ def main():
         ],
         check=True,
     )
-    origins = observed["origin_summary"]
-    print(
-        f"CI gate passed: {origins['vendored']['passed']} vendored upstream passes, "
-        f"{origins['locally-corrected']['passed']} locally corrected and "
-        f"{origins['first-party']['passed']} first-party native equivalents "
-        f"({observed['summary']['passed']}/{len(observed['cases'])} corrected-suite passes); "
-        "documented fixture correction audited with both engines."
-    )
+    for graphs, observed in runs.items():
+        origins = observed["origin_summary"]
+        print(
+            f"CI gate passed with {graphs}: {origins['vendored']['passed']} vendored upstream "
+            f"passes, {origins['locally-corrected']['passed']} locally corrected and "
+            f"{origins['first-party']['passed']} first-party native equivalents "
+            f"({observed['summary']['passed']}/{len(observed['cases'])} corrected-suite passes)."
+        )
+    print("Documented fixture correction audited with both engines.")
 
 
 if __name__ == "__main__":

@@ -240,6 +240,8 @@ class CompiledShapes:
             shacl_graph = shacl_graph.graph
         compile_native = getattr(shacl_graph, "_compile_shared_shapes", None)
         if callable(compile_native):
+            from rdflib_turbo import _native as shared
+
             self.graph = shacl_graph
             self._blank_nodes = {}
             try:
@@ -248,6 +250,9 @@ class CompiledShapes:
                 raise ShapeLoadError(*error.args) from error
             except _native.ConstraintLoadFailure as error:
                 raise ConstraintLoadError(*error.args) from error
+            except shared.SharedValidationFailure as failure:
+                # pySHACL reports unsupported SPARQL constraints as a ValidationFailure.
+                raise ValidationFailure(str(failure)) from failure
             self._shared_spec = None
             self._shared_program = None
             return
@@ -307,8 +312,7 @@ class CompiledShapes:
         if _ontology is not None and runtime is None:
             raise TypeError("Native ontology inoculation requires a native source")
         if runtime is not None:
-            if data_graph_format is not None:
-                raise ValueError("data_graph_format is unavailable for a native source")
+            # Like pySHACL, a parsed graph ignores data_graph_format.
             from rdflib_turbo import _native as shared
 
             _check_shared_engine(shared)
@@ -438,12 +442,16 @@ class CompiledShapes:
         max_validation_depth=15,
         focus_nodes=None,
         use_shapes=None,
+        inference=None,
         _return_dataset=False,
+        _ontology=None,
     ):
         runtime = _shared_runtime(data_graph)
+        inference = inference_mode(inference)
+        if _ontology is not None and runtime is None:
+            raise TypeError("Native ontology inoculation requires a native source")
         if runtime is not None:
-            if data_graph_format is not None:
-                raise ValueError("data_graph_format is unavailable for a native source")
+            # Like pySHACL, a parsed graph ignores data_graph_format.
             shared = runtime._native
             _check_shared_engine(shared)
             if self._shared_program is None:
@@ -467,14 +475,23 @@ class CompiledShapes:
                 "focus_nodes": _expand_names(namespaces, focus_nodes),
                 "use_shapes": _expand_names(dict(self._shape_namespaces), use_shapes),
             }
+            if inference is not None:
+                settings["inference"] = inference
+            staged = () if _ontology is None else (_ontology,)
             try:
-                with execute(self._shared_program, json.dumps(settings), inplace) as result:
+                with execute(
+                    self._shared_program, json.dumps(settings), inplace, *staged
+                ) as result:
                     expanded, recursion_warnings = result
                     _check_rule_output(runtime, data_graph, expanded, inplace)
                     _emit_recursion_warnings(recursion_warnings)
             except shared.SharedValidationFailure as failure:
                 raise ValidationFailure(str(failure)) from failure
             return expanded
+        if inference is not None:
+            raise NotImplementedError(
+                "CompiledShapes.shacl_rules pre-inference requires a native source; use shacl_rules for serialized inputs"
+            )
         if inplace and not (
             isinstance(data_graph, (Graph, Input)) or is_oxigraph_store(data_graph)
         ):
@@ -741,15 +758,22 @@ def shacl_rules(
             do_owl_imports,
         )
     original_snapshot = _input(data_graph) if is_oxigraph_store(data_graph) else None
-    data_graph = _prepare_data(
-        replace(original_snapshot) if original_snapshot is not None else data_graph,
-        data_graph_format,
-        ont_graph,
-        ont_graph_format,
-        inference,
-        do_owl_imports,
-        _bind_namespaces="core" if document else "rdflib",
-    )
+    native_rules = _shared_runtime(data_graph) is not None
+    ontology = None
+    if native_rules:
+        # The native owner stages inoculation and pre-inference privately (ADR 0082).
+        if ont_graph is not None:
+            ontology = _ontology_inoculation(ont_graph, ont_graph_format, do_owl_imports)
+    else:
+        data_graph = _prepare_data(
+            replace(original_snapshot) if original_snapshot is not None else data_graph,
+            data_graph_format,
+            ont_graph,
+            ont_graph_format,
+            inference,
+            do_owl_imports,
+            _bind_namespaces="core" if document else "rdflib",
+        )
     expand_inplace = inplace
     rdflib_object = isinstance(original, Graph) and _shared_runtime(original) is None
     if rdflib_object:
@@ -774,6 +798,8 @@ def shacl_rules(
         max_validation_depth=max_validation_depth,
         focus_nodes=focus_nodes,
         use_shapes=use_shapes,
+        inference=inference if native_rules else None,
+        _ontology=ontology,
         **({"_return_dataset": True} if document else {}),
     )
     borrowed_result = isinstance(result, DataGraph) and result.impl is original
@@ -846,10 +872,6 @@ def _prepare_data(
     inference = inference_mode(inference)
     if ontology is None and inference in (None, "none"):
         return data
-    if _shared_runtime(data) is not None:
-        raise NotImplementedError(
-            "Prepare native inference on the Dataset or transaction with owlrl-turbo or .infer() before validation; native ontology inoculation is not supported"
-        )
     multigraph = not isinstance(data, Graph) or data.context_aware
     if not isinstance(data, (Graph, Input)) and not is_oxigraph_store(data):
         data = load_from_source(data, rdf_format=rdf_format, multigraph=True)

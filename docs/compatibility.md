@@ -30,6 +30,10 @@ for larger Core, rule, shape-count and SPARQL workloads.
 The latest Turbo run passes **403/403 cases (100%)** in the locally corrected
 upstream suite: 400 unchanged behavioral cases, one corrected fixture, and two
 native equivalents. All cases must pass in CI.
+The Turbo run executes twice: with the rdflib-turbo and owlrl-turbo import
+aliases off, so the suite's `rdflib.Graph()` is an RDFLib graph, and with every
+alias on, so it is a native rdflib-turbo graph. Both runs must pass every case
+and reconcile with the divergence ledger.
 
 The complete non-JS upstream suite contains 403 parametrized cases, including
 functions in package initializers and nonstandard filenames. See

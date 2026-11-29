@@ -69,7 +69,8 @@ def test_inference_aliases_keep_full_report(option, data_type):
     assert actual[2] == expected[2]
 
 
-def test_compiled_native_source_contract_precedes_inference_normalization():
+def test_compiled_native_source_ignores_data_graph_format_and_normalizes_inference():
+    # pySHACL ignores data_graph_format for a parsed graph (PH-39).
     program = turbo.CompiledShapes(shapes())
-    with pytest.raises(ValueError, match="data_graph_format is unavailable for a native source"):
+    with pytest.raises(turbo.ReportableRuntimeError, match="know how to do .bad."):
         program.validate(NativeDataset(), data_graph_format="nt", inference="bad")
