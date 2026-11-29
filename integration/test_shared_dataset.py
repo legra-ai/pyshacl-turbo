@@ -72,18 +72,24 @@ def test_named_graph_and_blank_node_identity_survive_validation():
     assert data.serialize() == before
 
 
-def test_native_input_rejects_unsupported_conversion_options():
+@pytest.mark.parametrize("data_graph_format", ["turtle", "json-ld"])
+@pytest.mark.parametrize("inference", ["none", "rdfs"])
+def test_parsed_native_input_ignores_format_like_pyshacl(data_graph_format, inference):
     data = Dataset().parse(data=DATA)
     before = data.serialize()
-    actual = validate(data, shacl_graph=SHAPES, inference="rdfs")
+    actual = validate(
+        data, shacl_graph=SHAPES, inference=inference, data_graph_format=data_graph_format
+    )
     expected = reference_validate(
-        Graph().parse(data=DATA, format="turtle"), shacl_graph=SHAPES, inference="rdfs"
+        Graph().parse(data=DATA, format="turtle"),
+        shacl_graph=SHAPES,
+        inference=inference,
+        data_graph_format=data_graph_format,
     )
     assert actual[0] == expected[0]
     assert isomorphic(actual[1], expected[1])
+    assert actual[2] == expected[2]
     assert data.serialize() == before
-    with pytest.raises(ValueError, match="data_graph_format"):
-        validate(data, shacl_graph=SHAPES, data_graph_format="turtle")
 
 
 def test_shared_shapes_keep_document_and_graph_boolean_policies(tmp_path):
