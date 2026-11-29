@@ -116,7 +116,9 @@ inputs, and acceptance of malformed DASH reports missing `sh:conforms`.
 - Native ASK/SELECT functions, nested node expressions, function argument products,
   paths, union, intersection and filterShape; expression constraints.
 - Native RDFS/OWL-RL inference and selective ontology inoculation. No runtime
-  owlrl or reference-validator dependency.
+  owlrl or reference-validator dependency. Native rdflib-turbo Graphs, Datasets,
+  Stores and transactions stage `ont_graph` inoculation privately on their own
+  owner and publish it only with `inplace=True` (rdflib-turbo ADR 0082).
 - RDFLib Graph/Dataset and optional PyOxigraph Store inputs, including named
   graphs. Rust callers can supply an oxigraph::Store directly.
 - Paths, URLs, files, text and bytes; Turtle, TriG, N-Triples, N-Quads, RDF/XML, N3
