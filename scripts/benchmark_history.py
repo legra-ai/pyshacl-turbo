@@ -161,6 +161,7 @@ def signed_commit(
     client, repository, branch, head, message, additions, deletions, *, expected_tree
 ):
     acknowledged = None
+    transport_error = None
     try:
         response = client(
             "graphql",
@@ -171,9 +172,9 @@ def signed_commit(
         if not commit.get("signature") or commit["signature"].get("isValid") is not True:
             raise RuntimeError("GitHub did not return a verified signed history commit")
         acknowledged = commit["oid"]
-    except HistoryTransportError:
+    except HistoryTransportError as error:
         # A 504 can follow a successful server mutation. Never retry the write.
-        pass
+        transport_error = error
     # A successful write can precede visibility through the REST ref endpoint.
     # Revalidate reads only: never repeat the mutation or accept commit existence.
     for attempt in range(7):
@@ -186,7 +187,7 @@ def signed_commit(
             "History mutation has no exact current branch acknowledgement "
             f"(expected_parent={head}, acknowledged={acknowledged}, "
             f"observed_tip={tip}, reads={attempt + 1})"
-        )
+        ) from transport_error
     observed = client(f"repos/{repository}/commits/{tip}")
     body = observed["commit"]
     if (
