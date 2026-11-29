@@ -88,3 +88,31 @@ def test_never_acknowledged_or_foreign_tip_cannot_accept_an_existing_commit(
     assert f"acknowledged={state['head'] if acknowledge else None}" in str(failure.value)
     assert f"observed_tip={'f' * 40 if foreign else head}" in str(failure.value)
     assert f"reads={len(reads)}" in str(failure.value)
+
+
+def test_unacknowledged_mutation_preserves_its_transport_failure(tmp_path, monkeypatch):
+    bench, root, head = repository(tmp_path)
+    failure = bench.HistoryTransportError("HTTP 403: benchmark mutation rejected")
+    changes = [addition("runs/123-1/facts", b"complete facts")]
+    writes = []
+
+    def rejected(path, method="GET", payload=None):
+        if path == "graphql":
+            writes.append(payload)
+            raise failure
+        return {"object": {"sha": head}}
+
+    monkeypatch.setattr(bench, "sleep", lambda seconds: None)
+    with pytest.raises(RuntimeError, match="no exact current branch acknowledgement") as result:
+        bench.signed_commit(
+            rejected,
+            "owner/repo",
+            "benchmark-results",
+            head,
+            MESSAGE,
+            changes,
+            [],
+            expected_tree=bench.expected_tree(root, head, changes),
+        )
+    assert result.value.__cause__ is failure
+    assert len(writes) == 1
