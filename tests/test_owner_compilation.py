@@ -38,11 +38,14 @@ def provider(monkeypatch):
             ).shares_program(compiled)
             return Program()
 
-        def prepare_rules_transaction(self, native, settings, scope):
+        def prepare_rules_transaction(self, native, settings, scope, ontology=None):
             assert scope is None
+            assert ontology is None
             calls.append(("expand", native))
             return SimpleNamespace(
-                output=list, accept=lambda: calls.append(("accept-rules", native))
+                output=list,
+                has_diagnostics=lambda: False,
+                accept=lambda: calls.append(("accept-rules", native)),
             )
 
     @contextmanager
