@@ -5,6 +5,15 @@ that workflow selects a version through the shared Legra release actions.
 Ordinary documentation and CI changes do not bump an already released version.
 Scoped Conventional Commit headers are required, including initial history.
 
+## Release policy
+
+This repository is in alpha. Every release is a patch release, features and
+breaking changes included: release planning and preparation both use
+`release-bump: patch`, which caps each releasable change at a patch, so
+releases publish automatically without a release-approval review. Keep
+breaking-change markers accurate. A minor or major release happens only when
+the owner explicitly calls for one; never request one.
+
 The prepared revision must pass Python/Rust checks, complete Python line and
 branch coverage, the corrected non-JS compatibility inventory, regex/evaluator
 regressions, package-content checks, and installation tests of every wheel.

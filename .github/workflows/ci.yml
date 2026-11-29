@@ -41,6 +41,7 @@ jobs:
       - uses: legra-ai/github-actions/.github/actions/prepare-cargo-release@65a22bfa9534499fa5a9dcb44c519b5ad8c6cf9d
         id: release
         with:
+          release-bump: patch
           breaking-change-bump: minor
           manifest-kind: uv
           tag-format: pep440
@@ -111,6 +112,7 @@ jobs:
       - uses: legra-ai/github-actions/.github/actions/prepare-cargo-release@65a22bfa9534499fa5a9dcb44c519b5ad8c6cf9d
         id: release
         with:
+          release-bump: patch
           token: ${{ steps.writer.outputs.token || github.token }}
           breaking-change-bump: minor
           manifest-kind: uv
