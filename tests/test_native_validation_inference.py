@@ -113,14 +113,27 @@ def test_inplace_validation_accepts_inferred_facts(factory):
             assert source.query(query, default_union=True)
 
 
-def test_ontology_and_rules_preinference_stay_explicitly_unsupported():
+@pytest.mark.parametrize("inplace", [False, True])
+def test_store_validation_inoculates_the_ontology_on_its_owner(inplace):
+    shapes = Graph().parse(data=SHAPES, format="turtle")
+    ontology = Graph().parse(data=DATA, format="turtle")
+    with Store() as source:
+        source.parse(
+            data="<urn:validation-inference:s> <urn:validation-inference:child> <urn:validation-inference:o> ."
+        )
+        before = len(source)
+        assert not validate(
+            source, shacl_graph=shapes, inference="rdfs", ont_graph=ontology, inplace=inplace
+        )[0]
+        assert (len(source) > before) is inplace
+
+
+def test_rules_preinference_stays_explicitly_unsupported():
     from pyshacl_turbo import shacl_rules
 
     shapes = Graph().parse(data=SHAPES, format="turtle")
     with Store() as source:
         source.parse(data=DATA)
-        with pytest.raises(NotImplementedError, match="ontology"):
-            validate(source, shacl_graph=shapes, inference="rdfs", ont_graph=Graph())
         with pytest.raises(NotImplementedError, match="Prepare native inference"):
             shacl_rules(source, shacl_graph=shapes, inference="rdfs")
 
