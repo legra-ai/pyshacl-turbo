@@ -143,6 +143,13 @@ def test_pure_prepare_and_sdist_jobs_do_not_install_a_facade_rust_toolchain():
 
 
 def test_active_workflows_use_the_current_uv_toolchain():
+    # Release preparation owns the action pin; dependency updates change the
+    # workflows together, rather than a second copy of that pin in Python.
+    expected_action = next(
+        step["uses"]
+        for step in workflow("ci.yml")["jobs"]["prepare"]["steps"]
+        if step.get("uses", "").startswith("astral-sh/setup-uv@")
+    )
     selected = []
     for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
         document = yaml.safe_load(path.read_text())
@@ -153,6 +160,7 @@ def test_active_workflows_use_the_current_uv_toolchain():
                     reference = re.fullmatch(r"astral-sh/setup-uv@v(10\.\d+\.\d+)", step["uses"])
                     assert reference is not None
                     assert Version(reference[1]) >= Version("10.3.3")
+                    assert step["uses"] == expected_action
                     assert step["with"]["version"] == "0.13.7"
     assert selected
     assert len({step["uses"] for _, step in selected}) == 1
@@ -180,7 +188,7 @@ def test_uv_workflow_policy_allows_supported_pinned_updates(
         yaml.safe_dump(
             {
                 "jobs": {
-                    "verify": {
+                    "prepare": {
                         "steps": [
                             {
                                 "uses": f"astral-sh/setup-uv@{action}",
