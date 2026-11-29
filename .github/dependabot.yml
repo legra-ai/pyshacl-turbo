@@ -3,7 +3,9 @@ updates:
   - package-ecosystem: cargo
     directory: /
     schedule:
-      interval: daily
+      interval: cron
+      cronjob: "4 6 * * *"
+      timezone: Etc/UTC
     allow:
       - dependency-type: all
     groups:
@@ -22,7 +24,9 @@ updates:
       - /tools/dev
       - /tools/packaging
     schedule:
-      interval: daily
+      interval: cron
+      cronjob: "4 6 * * *"
+      timezone: Etc/UTC
     groups:
       compatible:
         update-types: [minor, patch]
@@ -36,7 +40,9 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: daily
+      interval: cron
+      cronjob: "4 6 * * *"
+      timezone: Etc/UTC
     groups:
       release-policy:
         patterns: ['legra-ai/github-actions*']
@@ -52,7 +58,9 @@ updates:
   - package-ecosystem: uv
     directory: /benchmarks
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "4 6 * * *"
+      timezone: Etc/UTC
     # These product versions define the recorded historical comparison.
     # Change them deliberately with its baseline and version matrices.
     ignore:
