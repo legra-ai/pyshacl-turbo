@@ -301,8 +301,11 @@ class CompiledShapes:
         use_shapes=None,
         _normalize_report_literals=None,
         _prepare_dataset=None,
+        _ontology=None,
     ):
         runtime = _shared_runtime(data_graph)
+        if _ontology is not None and runtime is None:
+            raise TypeError("Native ontology inoculation requires a native source")
         if runtime is not None:
             if data_graph_format is not None:
                 raise ValueError("data_graph_format is unavailable for a native source")
@@ -337,7 +340,10 @@ class CompiledShapes:
             if inference not in (None, "none"):
                 settings["inference"] = inference
             try:
-                with execute(self._shared_program, json.dumps(settings), inplace) as result:
+                staged = () if _ontology is None else (_ontology,)
+                with execute(
+                    self._shared_program, json.dumps(settings), inplace, *staged
+                ) as result:
                     conforms, report, text, recursion_warnings = result
                     if type(conforms) is not bool:
                         raise TypeError("Native report conformance must be a boolean")
@@ -597,8 +603,12 @@ def validate(
                 "SHACL File does not validate against the SHACL Shapes SHACL (MetaSHACL) file.\n"
                 + text
             )
-    native_validation = _shared_runtime(data_graph) is not None and ont_graph is None
-    if native_validation and check_dash and inference not in (None, "none"):
+    native_validation = _shared_runtime(data_graph) is not None
+    if (
+        native_validation
+        and check_dash
+        and (inference not in (None, "none") or ont_graph is not None)
+    ):
         raise NotImplementedError("Native pre-inference with check_dash_result is not implemented")
     original = data_graph
     dataset_preparation = not advanced and ont_graph is None and inference in (None, "none")
@@ -615,6 +625,9 @@ def validate(
         )
     original_snapshot = _input(data_graph) if is_oxigraph_store(data_graph) else None
     inference = inference_mode(inference)
+    ontology = None
+    if native_validation and ont_graph is not None:
+        ontology = _ontology_inoculation(ont_graph, ont_graph_format, do_owl_imports)
     if not native_validation:
         data_graph = _prepare_data(
             replace(original_snapshot) if original_snapshot is not None else data_graph,
@@ -650,6 +663,7 @@ def validate(
         use_shapes=use_shapes,
         _normalize_report_literals=report_normalize,
         _prepare_dataset=dataset_preparation,
+        _ontology=ontology,
     )
     borrowed_original = isinstance(data_graph, DataGraph) and data_graph.impl is original
     if (
@@ -871,6 +885,21 @@ def _prepare_data(
     for prefix, namespace in namespaces.items():
         result.bind(prefix, namespace)
     return result
+
+
+def _ontology_inoculation(ontology, ontology_format, imports):
+    """Parse ont_graph once for pySHACL inoculation staged on a native owner.
+
+    The ontology is held as one flattened N-Triples document (it is schema, read by
+    random access while copying); the data graph is never copied or serialized.
+    """
+    from rdflib_turbo._inoculation import OntologyInoculation
+
+    ont = _input(
+        load_from_source(ontology, rdf_format=ontology_format, do_owl_imports=imports),
+        flatten=True,
+    )
+    return OntologyInoculation(ont.source, ont.namespaces.items())
 
 
 def _is_multi_data_graph_input(value):
