@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tomllib
@@ -11,6 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 from packaging.requirements import Requirement
+from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parents[1]
 # Published Native20's full Ubuntu verification job budgets 90 minutes, unlike
@@ -148,9 +150,54 @@ def test_active_workflows_use_the_current_uv_toolchain():
             for step in job.get("steps", []):
                 if step.get("uses", "").startswith("astral-sh/setup-uv@"):
                     selected.append((path.name, step))
-                    assert step["uses"] == "astral-sh/setup-uv@v10.3.3"
+                    reference = re.fullmatch(r"astral-sh/setup-uv@v(10\.\d+\.\d+)", step["uses"])
+                    assert reference is not None
+                    assert Version(reference[1]) >= Version("10.3.3")
                     assert step["with"]["version"] == "0.13.7"
     assert selected
+    assert len({step["uses"] for _, step in selected}) == 1
+
+
+@pytest.mark.parametrize(
+    "action,accepted",
+    [
+        ("v10.3.3", True),
+        ("v10.4.0", True),
+        ("v10.5.1", True),
+        ("v10.3.2", False),
+        ("v9.0.0", False),
+        ("v11.0.0", False),
+        ("v10", False),
+        ("main", False),
+    ],
+)
+def test_uv_workflow_policy_allows_supported_pinned_updates(
+    tmp_path, monkeypatch, action, accepted
+):
+    workflows = tmp_path / ".github/workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "ci.yml").write_text(
+        yaml.safe_dump(
+            {
+                "jobs": {
+                    "verify": {
+                        "steps": [
+                            {
+                                "uses": f"astral-sh/setup-uv@{action}",
+                                "with": {"version": "0.13.7"},
+                            }
+                        ]
+                    }
+                }
+            }
+        )
+    )
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
+    if accepted:
+        test_active_workflows_use_the_current_uv_toolchain()
+    else:
+        with pytest.raises(AssertionError):
+            test_active_workflows_use_the_current_uv_toolchain()
 
 
 def test_declared_pytest_supports_the_runners_explicit_long_id_api(tmp_path):
