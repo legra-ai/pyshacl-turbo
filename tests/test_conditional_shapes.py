@@ -38,9 +38,10 @@ def test_opt_in_conditions_preserve_reports_and_borrowed_graph_execution(
 
 def test_compilation_cache_keeps_conditional_and_default_programs_distinct():
     data = Graph().add((URIRef("urn:x"), URIRef("urn:kind"), Literal("other")))
-    default = turbo.compile_shapes(SHAPES)
-    conditional = turbo.compile_shapes(SHAPES, conditional_shapes=True)
-    repeated = turbo.compile_shapes(SHAPES, conditional_shapes=True)
+    shapes = Graph().parse(data=SHAPES, format="turtle")
+    default = turbo.compile_shapes(shapes)
+    conditional = turbo.compile_shapes(shapes, conditional_shapes=True)
+    repeated = turbo.compile_shapes(shapes, conditional_shapes=True)
     assert default._native is not conditional._native
     assert conditional._native is repeated._native
     assert not default.validate(data)[0]
@@ -69,3 +70,35 @@ def test_public_operations_validate_conditional_option_without_truthiness_coerci
     else:
         with pytest.raises(TypeError, match="conditional_shapes"):
             operation(Graph(), shacl_graph=SHAPES, conditional_shapes=invalid)
+
+
+@pytest.mark.parametrize("parent_condition", [False, True])
+def test_conditions_govern_rule_conformance_checks_without_suppressing_parent_rules(
+    parent_condition,
+):
+    condition = "sh:condition [sh:nodeKind sh:Literal];" if parent_condition else ""
+    rule_condition = "" if parent_condition else "sh:condition <urn:C>;"
+    shapes = f"""@prefix sh:<http://www.w3.org/ns/shacl#>.
+    <urn:S> sh:targetNode <urn:x>; {condition} sh:rule [a sh:TripleRule;
+      {rule_condition} sh:subject sh:this; sh:predicate <urn:added>; sh:object true].
+    <urn:C> sh:condition [sh:nodeKind sh:Literal]; sh:class <urn:Never>."""
+    expanded = turbo.shacl_rules(Graph(), shacl_graph=shapes, conditional_shapes=True)
+    assert (URIRef("urn:x"), URIRef("urn:added"), Literal(True)) in expanded
+
+
+def test_validator_runner_and_multi_graph_entrypoint_forward_conditions():
+    from pyshacl_turbo.graph_abstraction import DataGraph
+    from pyshacl_turbo.validator import Validator
+
+    data = Graph().add((URIRef("urn:x"), URIRef("urn:kind"), Literal("other")))
+    shapes = Graph().parse(data=SHAPES, format="turtle")
+    assert Validator(
+        DataGraph.from_rdflib(data), shacl_graph=shapes, options={"conditional_shapes": True}
+    ).run()[0]
+    results = turbo.validate(
+        [data, data],
+        shacl_graph=shapes,
+        conditional_shapes=True,
+        multi_data_graphs_mode="validate_each",
+    )
+    assert all(result[0] for result in results.values())
