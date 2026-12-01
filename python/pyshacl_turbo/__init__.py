@@ -162,6 +162,8 @@ def _check_shared_engine(shared):
 def _compile_for_data(
     shacl_graph, data_graph, shacl_graph_format, advanced, *, rules=False, conditional_shapes=False
 ):
+    if type(conditional_shapes) is not bool:
+        raise TypeError("conditional_shapes must be a bool")
     runtime = _shared_runtime(data_graph)
     if runtime is not None and (not rules or isinstance(data_graph, runtime.Dataset)):
         _check_shared_engine(runtime._native)

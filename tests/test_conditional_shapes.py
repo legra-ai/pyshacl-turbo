@@ -57,3 +57,15 @@ def test_multi_graph_validation_forwards_conditional_compilation():
 def test_conditional_shapes_option_requires_a_boolean(invalid):
     with pytest.raises(TypeError, match="conditional_shapes"):
         turbo.compile_shapes(SHAPES, conditional_shapes=invalid)
+
+
+@pytest.mark.parametrize("operation", [turbo.validate, turbo.shacl_rules])
+@pytest.mark.parametrize("invalid", [False, None])
+def test_public_operations_validate_conditional_option_without_truthiness_coercion(
+    operation, invalid
+):
+    if invalid is False:
+        operation(Graph(), shacl_graph=SHAPES, conditional_shapes=False)
+    else:
+        with pytest.raises(TypeError, match="conditional_shapes"):
+            operation(Graph(), shacl_graph=SHAPES, conditional_shapes=invalid)
