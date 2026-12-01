@@ -11,6 +11,7 @@ class Validator(Runner):
     _defaults: ClassVar[dict[str, Any]] = {
         "debug": False,
         "advanced": False,
+        "conditional_shapes": False,
         "inference": "none",
         "inplace": False,
         "use_js": False,
