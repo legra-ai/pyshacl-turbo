@@ -348,6 +348,16 @@ program = compile_shapes("shapes.ttl", advanced=True)
 conforms, report_graph, report_text = program.validate("data.ttl")
 ```
 
+Conditional shapes from the [SHACL 1.2 Core Working Draft of 26 November 2026](https://www.w3.org/TR/2026/WD-shacl12-core-20261126/#conditional-shapes)
+are available explicitly with `conditional_shapes=True` on `validate()`,
+`compile_shapes()` and `shacl_rules()`. Conditions test the focus node before
+constraints, including property paths, and their results stay out of the report.
+All conditions must conform under the selected severity policy; evaluation
+failures propagate. Conditional class shapes include eligible superclass shapes.
+The default remains pySHACL behavior, where shape conditions are annotations;
+`advanced=True` alone does not select Core conditional semantics. This option
+selects conditional-shape coverage, rather than a complete SHACL 1.2 profile.
+
 Repeated calls automatically reuse native compilation for matching shapes content,
 namespace bindings and compilation options. SPARQL execution also reuses optimized
 algebra for matching statements and initially bound variable names. Both caches
