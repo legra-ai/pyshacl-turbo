@@ -133,11 +133,16 @@ __all__ = [
 
 
 @lru_cache(maxsize=128)
-def _compile_native(source, advanced, numeric_booleans, namespaces):
+def _compile_native(source, advanced, numeric_booleans, namespaces, conditional_shapes=False):
     try:
         return (
             _native.CompiledShapes.from_input(
-                source, advanced, numeric_booleans, list(namespaces), _policy=_native._REGEX_POLICY
+                source,
+                advanced,
+                numeric_booleans,
+                list(namespaces),
+                _policy=_native._REGEX_POLICY,
+                **({"conditional_shapes": True} if conditional_shapes else {}),
             ),
             source,
         )
@@ -154,11 +159,20 @@ def _check_shared_engine(shared):
         raise RuntimeError("rdflib-turbo and pyshacl-turbo have different SHACL engine sources")
 
 
-def _compile_for_data(shacl_graph, data_graph, shacl_graph_format, advanced, *, rules=False):
+def _compile_for_data(
+    shacl_graph, data_graph, shacl_graph_format, advanced, *, rules=False, conditional_shapes=False
+):
+    if type(conditional_shapes) is not bool:
+        raise TypeError("conditional_shapes must be a bool")
     runtime = _shared_runtime(data_graph)
     if runtime is not None and (not rules or isinstance(data_graph, runtime.Dataset)):
         _check_shared_engine(runtime._native)
-    return compile_shapes(shacl_graph, shacl_graph_format=shacl_graph_format, advanced=advanced)
+    return compile_shapes(
+        shacl_graph,
+        shacl_graph_format=shacl_graph_format,
+        advanced=advanced,
+        **({"conditional_shapes": True} if conditional_shapes else {}),
+    )
 
 
 def _document_source(data):
@@ -225,11 +239,22 @@ def _prepare_public_shapes(
 class CompiledShapes:
     """Reusable immutable shapes; native Dataset validation borrows its runtime."""
 
-    def __init__(self, shacl_graph, *, shacl_graph_format=None, advanced=False):
+    def __init__(
+        self, shacl_graph, *, shacl_graph_format=None, advanced=False, conditional_shapes=False
+    ):
+        if type(conditional_shapes) is not bool:
+            raise TypeError("conditional_shapes must be a bool")
+        self._conditional_shapes = conditional_shapes
         self._prepare(shacl_graph, shacl_graph_format, advanced)
         if self._native is None:
             source, advanced, namespaces, numeric_booleans = self._shared_spec
-            self._native, source = _compile_native(source, advanced, numeric_booleans, namespaces)
+            self._native, source = _compile_native(
+                source,
+                advanced,
+                numeric_booleans,
+                namespaces,
+                **({"conditional_shapes": True} if self._conditional_shapes else {}),
+            )
             self._shared_spec = (source, advanced, namespaces, numeric_booleans)
 
     def _prepare(self, shacl_graph, shacl_graph_format, advanced):
@@ -245,7 +270,9 @@ class CompiledShapes:
             self.graph = shacl_graph
             self._blank_nodes = {}
             try:
-                self._native, self._shape_namespaces = compile_native(advanced)
+                self._native, self._shape_namespaces = compile_native(
+                    advanced, **({"conditional_shapes": True} if self._conditional_shapes else {})
+                )
             except _native.ShapeLoadFailure as error:
                 raise ShapeLoadError(*error.args) from error
             except _native.ConstraintLoadFailure as error:
@@ -528,8 +555,16 @@ class CompiledShapes:
         return result
 
 
-def compile_shapes(shacl_graph, *, shacl_graph_format=None, advanced=False):
-    return CompiledShapes(shacl_graph, shacl_graph_format=shacl_graph_format, advanced=advanced)
+def compile_shapes(
+    shacl_graph, *, shacl_graph_format=None, advanced=False, conditional_shapes=False
+):
+    """Compile shapes, optionally applying SHACL Core 1.2 conditional-shape semantics."""
+    return CompiledShapes(
+        shacl_graph,
+        shacl_graph_format=shacl_graph_format,
+        advanced=advanced,
+        conditional_shapes=conditional_shapes,
+    )
 
 
 def validate(
@@ -539,6 +574,7 @@ def validate(
     data_graph_format=None,
     shacl_graph_format=None,
     advanced=False,
+    conditional_shapes=False,
     inplace=False,
     iterate_rules=False,
     max_rule_iterations=100,
@@ -582,6 +618,7 @@ def validate(
                 *args,
                 shacl_graph=shacl_graph,
                 advanced=advanced,
+                conditional_shapes=conditional_shapes,
                 data_graph_format=data_graph_format,
                 shacl_graph_format=shacl_graph_format,
                 inference=inference,
@@ -664,7 +701,9 @@ def validate(
             snapshot.namespaces,
             snapshot.preserve_ids,
         )
-    program = _compile_for_data(shacl_graph, data_graph, shacl_graph_format, advanced)
+    program = _compile_for_data(
+        shacl_graph, data_graph, shacl_graph_format, advanced, conditional_shapes=conditional_shapes
+    )
     result = program._validate(
         data_graph,
         data_graph_format=data_graph_format,
@@ -716,6 +755,7 @@ def shacl_rules(
     data_graph_format=None,
     shacl_graph_format=None,
     advanced=True,
+    conditional_shapes=False,
     inplace=False,
     iterate_rules=False,
     max_rule_iterations=100,
@@ -788,7 +828,12 @@ def shacl_rules(
             data_graph = data_graph.clone()
         expand_inplace = True
     result = _compile_for_data(
-        shacl_graph, data_graph, shacl_graph_format, advanced, rules=True
+        shacl_graph,
+        data_graph,
+        shacl_graph_format,
+        advanced,
+        rules=True,
+        conditional_shapes=conditional_shapes,
     ).shacl_rules(
         data_graph,
         data_graph_format=data_graph_format,
