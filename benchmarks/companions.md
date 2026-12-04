@@ -24,6 +24,31 @@ version matrices and recorded comparison deliberately when selecting a new basel
 Do not mix local build
 measurements into this published-artifact baseline.
 
+For a fresh comparison on an isolated runner, use the manual
+`published-comparison.yml` workflow. Select three versions that are already
+published and whose normal dependency constraints resolve together. The command
+prompts for those exact versions:
+
+```sh
+gh workflow run published-comparison.yml
+```
+
+The job uses the existing versioned companion driver with Python 3.15.2,
+RDFLib 7.6.0, OWL-RL 7.6.2 and pySHACL 0.40.2. It measures 100-, 1,000- and
+10,000-record RDFS and OWL-RL pipelines, plus the existing closed literal-fanout
+cases. Seven retained timing samples and three independent cold RSS samples use
+registry wheels with source builds disabled. The Turbo arm retains one native
+dataset across loading, inference and validation. Worker failures remain hard
+errors, and full-output ratios still require stable, completely equal outputs.
+The JSON report retains elapsed and process CPU samples for the same operation,
+including CPU used by native threads. Preparation, observation encoding and
+call-local capture cleanup stay outside both timers; cold RSS workers are separate.
+
+The artifact retains the exact selected matrix, runner hardware, raw observations,
+package/native/harness identities and resolved uv lockfiles, including partial
+evidence if a gate fails. This workflow has read-only permissions and no publisher.
+It does not modify the historical release matrices or run candidate-wheel builds.
+
 For a smaller run after setup:
 
 ```sh

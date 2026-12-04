@@ -1,0 +1,111 @@
+name: Published trio comparison
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: Exact published rdflib-turbo version
+        required: true
+        default: '0.2.0a55'
+        type: string
+      facade:
+        description: Exact published pyshacl-turbo version compatible with that provider
+        required: true
+        type: string
+      owlrl:
+        description: Exact published owlrl-turbo version
+        required: true
+        default: '0.2.0a2'
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash {0}
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      UV_NO_BUILD: '1'
+      UV_NO_CONFIG: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      RDFLIB_TURBO_ALIAS: '0'
+      PYSHACL_TURBO_ALIAS: '0'
+      OWLRL_TURBO_ALIAS: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: '0.13.7'
+          python-version: '3.15.2'
+      - name: Select exact published cohort
+        env:
+          PROVIDER_VERSION: ${{ inputs.provider }}
+          FACADE_VERSION: ${{ inputs.facade }}
+          OWLRL_VERSION: ${{ inputs.owlrl }}
+        run: |
+          uv run --no-project --python 3.15.2 python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import re
+
+          versions = {
+              package: os.environ[key]
+              for package, key in (
+                  ('rdflib-turbo', 'PROVIDER_VERSION'),
+                  ('pyshacl-turbo', 'FACADE_VERSION'),
+                  ('owlrl-turbo', 'OWLRL_VERSION'),
+              )
+          }
+          for package, version in versions.items():
+              if not re.fullmatch(r'\d+\.\d+\.\d+(?:a\d+)?', version):
+                  raise ValueError(f'{package} requires one exact published version')
+          matrix = {
+              'schema': 1,
+              'environments': [
+                  {
+                      'id': 'python-reference',
+                      'backend': 'reference',
+                      'requirements': {
+                          'rdflib': '==7.6.0',
+                          'owlrl': '==7.6.2',
+                          'pyshacl': '==0.40.2',
+                      },
+                  },
+                  {
+                      'id': 'published-trio',
+                      'backend': 'turbo_shared',
+                      'requirements': {
+                          'rdflib': '==7.6.0',
+                          **{package: '==' + version for package, version in versions.items()},
+                      },
+                  },
+              ],
+          }
+          destination = Path(os.environ['RUNNER_TEMP']) / 'published-matrix.json'
+          destination.write_text(json.dumps(matrix, indent=2) + '\n')
+          PY
+          rc=$?
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+      - name: Record runner hardware
+        run: lscpu --json > "$RUNNER_TEMP/published-host.json" || exit 1
+      - name: Measure published trio
+        run: |
+          uv run --no-project --python 3.15.2 python -I -B benchmarks/releases.py --matrix "$RUNNER_TEMP/published-matrix.json" --python 3.15.2 --nodes 100 1000 10000 --repeats 7 --memory-repeats 3 --timeout 900 --output "$RUNNER_TEMP/published-comparison/releases.json" || exit 1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: published-trio-comparison
+          include-hidden-files: true
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/published-matrix.json
+            ${{ runner.temp }}/published-host.json
+            ${{ runner.temp }}/published-comparison/releases.json
+            ${{ runner.temp }}/published-comparison/releases.md
+            ${{ runner.temp }}/published-comparison/locks/

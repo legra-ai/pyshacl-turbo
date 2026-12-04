@@ -275,6 +275,7 @@ def test_release_worker_argv_is_accepted_by_the_real_companion_parser(monkeypatc
                 "observations": [observation],
                 "stable": True,
                 "samples_ns": [10] if measurement == "time" else [],
+                "samples_cpu_ns": [7] if measurement == "time" else [],
                 "peak_rss_bytes": 20,
                 "setup_peak_rss_bytes": 10,
             }
@@ -299,6 +300,7 @@ def test_release_worker_argv_is_accepted_by_the_real_companion_parser(monkeypatc
         30,
     )
     assert result["median_ns"] == 10 and len(calls) == 2
+    assert result["median_cpu_ns"] == 7
     assert all(str(bench.ROOT / "benchmarks/inference_fanout.py") not in argv for argv in calls)
     assert "benchmarks/inference_fanout.py" in bench.harness_hashes()
 
