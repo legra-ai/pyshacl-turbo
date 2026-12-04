@@ -26,11 +26,11 @@ measurements into this published-artifact baseline.
 
 For a fresh comparison on an isolated runner, use the manual
 `published-comparison.yml` workflow. Select three versions that are already
-published and whose normal dependency constraints resolve together:
+published and whose normal dependency constraints resolve together. The command
+prompts for those exact versions:
 
 ```sh
-gh workflow run published-comparison.yml \
-  --field provider=0.2.0a54 --field facade=0.10.15 --field owlrl=0.2.0a2
+gh workflow run published-comparison.yml
 ```
 
 The job uses the existing versioned companion driver with Python 3.15.2,

@@ -6,7 +6,7 @@ on:
       provider:
         description: Exact published rdflib-turbo version
         required: true
-        default: '0.2.0a54'
+        default: '0.2.0a55'
         type: string
       facade:
         description: Exact published pyshacl-turbo version compatible with that provider
