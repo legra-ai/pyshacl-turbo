@@ -1,9 +1,9 @@
 # Direct pySHACL comparison
 
 Reference: pySHACL 0.40.2. Turbo: 0.10.14 with rdflib-turbo 0.2.0a55.
-Measured: 2026-12-04T02:47:50.356329+00:00; installed shared native provider and pure Python facade.
-Platform: macOS-27.0.1-arm64-arm-64bit-Mach-O. Python: 3.15.2.
-Source fingerprint: `ba2b881b91b19f606c904f19125d77e4b302480b85c0a9ea0bef24771a153285`.
+Measured: 2026-12-04T03:01:02.960574+00:00; installed shared native provider and pure Python facade.
+Platform: macOS-27.0.1-arm64-arm-64bit-Mach-O. Python: 3.13.18.
+Source fingerprint: `16627c4ab55824bdff1ec40bb88df02aae89996ca1dacfbb0daedd76923ae6af`.
 
 Each row calls the actual public package without the upstream test bridge.
 RDF comparison preserves literal terms, graph scope and blank-node sharing;
@@ -22,39 +22,39 @@ Every probe is first-party. Each non-equal case is an entry in the
 
 | Case | Outcome | Differences | Ledger | Speedup |
 | --- | --- | --- | --- | --- |
-| validate/graph/violation | equal |  |  | 0.99× |
-| validate/graph/conforming | equal |  |  | 0.59× |
-| validate/dataset/violation | equal |  |  | 0.96× |
-| validate/dataset/conforming | equal |  |  | 0.60× |
-| validate/store/violation | equal |  |  | 0.98× |
-| validate/store/conforming | equal |  |  | 1.03× |
-| validate/text/violation | equal |  |  | 0.99× |
-| validate/text/conforming | equal |  |  | 0.72× |
-| validate/bytes/violation | equal |  |  | 0.92× |
+| validate/graph/violation | equal |  |  | 1.00× |
+| validate/graph/conforming | equal |  |  | 0.50× |
+| validate/dataset/violation | equal |  |  | 1.00× |
+| validate/dataset/conforming | equal |  |  | 0.53× |
+| validate/store/violation | equal |  |  | 0.93× |
+| validate/store/conforming | equal |  |  | 0.58× |
+| validate/text/violation | equal |  |  | 1.00× |
+| validate/text/conforming | equal |  |  | 0.66× |
+| validate/bytes/violation | equal |  |  | 1.10× |
 | validate/bytes/conforming | equal |  |  | 0.67× |
-| validate/list | equal |  |  | 1.02× |
-| validate_each/list | equal |  |  | 0.53× |
-| validate/tuple | equal |  |  | 1.22× |
-| validate_each/tuple | equal |  |  | 1.12× |
-| validate/user-list | equal |  |  | 1.18× |
-| validate_each/user-list | equal |  |  | 1.16× |
+| validate/list | equal |  |  | 0.95× |
+| validate_each/list | equal |  |  | 0.92× |
+| validate/tuple | equal |  |  | 0.93× |
+| validate_each/tuple | equal |  |  | 0.95× |
+| validate/user-list | equal |  |  | 0.77× |
+| validate_each/user-list | equal |  |  | 0.92× |
 | validate_each/reject-empty-list | equal |  |  | — |
 | validate_each/reject-graph | equal |  |  | — |
 | validate_each/reject-text | equal |  |  | — |
-| validate/legacy-positional | equal |  |  | 0.99× |
-| validate_each/legacy-positional | equal |  |  | 1.21× |
-| shacl_rules/legacy-positional | equal |  |  | 0.72× |
+| validate/legacy-positional | equal |  |  | 0.96× |
+| validate_each/legacy-positional | equal |  |  | 0.96× |
+| shacl_rules/legacy-positional | equal |  |  | 0.44× |
 | validate/rules-focus | equal |  |  | 0.86× |
-| shacl_rules/rules-focus | equal |  |  | 0.64× |
+| shacl_rules/rules-focus | equal |  |  | 0.68× |
 | validate/rules-shape | equal |  |  | 0.79× |
-| shacl_rules/rules-shape | equal |  |  | 0.42× |
-| validate/rules-untargeted | equal |  |  | 0.78× |
-| shacl_rules/rules-untargeted | equal |  |  | 0.55× |
-| validate/rules-override-target | equal |  |  | 0.72× |
-| shacl_rules/rules-override-target | equal |  |  | 0.54× |
+| shacl_rules/rules-shape | equal |  |  | 0.59× |
+| validate/rules-untargeted | equal |  |  | 0.74× |
+| shacl_rules/rules-untargeted | equal |  |  | 0.88× |
+| validate/rules-override-target | equal |  |  | 0.73× |
+| shacl_rules/rules-override-target | equal |  |  | 0.55× |
 | shacl_rules/serialize-trig | equal |  |  | 0.84× |
-| shacl_rules/serialize-turtle | equal |  |  | 0.70× |
-| shacl_rules/serialize-nt | equal |  |  | 0.69× |
+| shacl_rules/serialize-turtle | equal |  |  | 0.69× |
+| shacl_rules/serialize-nt | equal |  |  | 0.70× |
 | shacl_rules/serialize-json-ld | equal |  |  | 0.58× |
 | shacl_rules/serialize-xml | reference_error |  | intentional | — |
 | inference/rdfs/complete-closure | different | mutation | intentional | — |
