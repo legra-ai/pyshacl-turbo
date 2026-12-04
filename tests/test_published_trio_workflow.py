@@ -43,6 +43,7 @@ def test_published_comparison_is_manual_read_only_and_registry_only():
     data = workflow()
     assert set(data["on"]) == {"workflow_dispatch"}
     assert data["permissions"] == {"contents": "read"}
+    assert data["defaults"]["run"]["shell"] == "bash {0}"
     assert set(data["jobs"]) == {"benchmark"}
     job = data["jobs"]["benchmark"]
     assert job["runs-on"] == "ubuntu-24.04"
