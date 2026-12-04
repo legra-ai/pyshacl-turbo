@@ -265,6 +265,9 @@ def measure(executable, job, repeats, memory_repeats, timeout):
         "median_ns": statistics.median(timing["samples_ns"]),
         "min_ns": min(timing["samples_ns"]),
         "max_ns": max(timing["samples_ns"]),
+        "median_cpu_ns": statistics.median(timing["samples_cpu_ns"]),
+        "min_cpu_ns": min(timing["samples_cpu_ns"]),
+        "max_cpu_ns": max(timing["samples_cpu_ns"]),
         "memory_samples": memory,
         "median_peak_rss_bytes": statistics.median(value["peak_rss_bytes"] for value in memory),
         "stable": timing["stable"]
@@ -467,6 +470,12 @@ def main():
         else None,
         "source_tree_dirty": bool(command(["git", "-C", ROOT, "status", "--porcelain"])),
         "host": {"logical_cpus": os.cpu_count(), "load_average_start": os.getloadavg()},
+        "cpu_method": (
+            "time.process_time_ns over the same operation as the elapsed timer; "
+            "CPU includes all process threads. Fixture setup, observation encoding "
+            "and call-local capture cleanup remain outside the timer. "
+            "Cold RSS workers do not sample the CPU clock."
+        ),
         "source_revision": command(["git", "-C", ROOT, "rev-parse", "HEAD"]).strip(),
         "uv_version": command(["uv", "--version"]).strip(),
         "harness_sha256": harness_hashes(),

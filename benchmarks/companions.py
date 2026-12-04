@@ -407,25 +407,29 @@ def worker(job, repeats, measurement):
 def measure_worker(job, repeats, measurement):
     import resource
 
-    samples, observations = [], []
+    samples, cpu_samples, observations = [], [], []
     iterations = repeats + 1 if measurement == "time" else 1
     for index in range(iterations):
         run, observe = prepare(job)
         if "fixture" in job:
             try:
                 before = rss_bytes(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, sys.platform)
+                cpu_start = time.process_time_ns() if measurement == "time" else None
                 start = time.perf_counter_ns()
                 value = run()
                 elapsed = time.perf_counter_ns() - start
+                cpu_elapsed = time.process_time_ns() - cpu_start if cpu_start is not None else None
                 peak = rss_bytes(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, sys.platform)
                 observation = observe(value)
             finally:
                 run.close()
         else:
             before = rss_bytes(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, sys.platform)
+            cpu_start = time.process_time_ns() if measurement == "time" else None
             start = time.perf_counter_ns()
             value = run()
             elapsed = time.perf_counter_ns() - start
+            cpu_elapsed = time.process_time_ns() - cpu_start if cpu_start is not None else None
             peak = rss_bytes(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, sys.platform)
             observation = observe(value)
         if observations and without_report_text(observation) != without_report_text(
@@ -435,12 +439,14 @@ def measure_worker(job, repeats, measurement):
         observations.append(observation)
         if measurement == "time" and index:
             samples.append(elapsed)
+            cpu_samples.append(cpu_elapsed)
         del value, run, observe
     return {
         "observation": observations[0],
         "observations": observations,
         "stable": all(value == observations[0] for value in observations),
         "samples_ns": samples,
+        "samples_cpu_ns": cpu_samples,
         "peak_rss_bytes": peak,
         "setup_peak_rss_bytes": before,
     }
@@ -527,6 +533,10 @@ def measure(job, repeats, memory_repeats, timeout):
         "stable": stable,
         "samples_ns": timed["samples_ns"],
         "median_ns": statistics.median(timed["samples_ns"]),
+        "samples_cpu_ns": timed["samples_cpu_ns"],
+        "median_cpu_ns": statistics.median(timed["samples_cpu_ns"]),
+        "min_cpu_ns": min(timed["samples_cpu_ns"]),
+        "max_cpu_ns": max(timed["samples_cpu_ns"]),
         "memory_samples": [
             {k: sample[k] for k in ("peak_rss_bytes", "setup_peak_rss_bytes", "observation")}
             for sample in memory

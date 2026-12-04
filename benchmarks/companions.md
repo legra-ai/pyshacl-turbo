@@ -40,6 +40,9 @@ cases. Seven retained timing samples and three independent cold RSS samples use
 registry wheels with source builds disabled. The Turbo arm retains one native
 dataset across loading, inference and validation. Worker failures remain hard
 errors, and full-output ratios still require stable, completely equal outputs.
+The JSON report retains elapsed and process CPU samples for the same operation,
+including CPU used by native threads. Preparation, observation encoding and
+call-local capture cleanup stay outside both timers; cold RSS workers are separate.
 
 The artifact retains the exact selected matrix, runner hardware, raw observations,
 package/native/harness identities and resolved uv lockfiles, including partial
