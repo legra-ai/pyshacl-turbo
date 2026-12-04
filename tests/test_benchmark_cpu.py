@@ -83,13 +83,14 @@ def test_cold_rss_worker_does_not_sample_the_cpu_clock(monkeypatch, fixture):
 
 
 @pytest.mark.parametrize("name", ["companions", "releases"])
+@pytest.mark.parametrize("backend", ["reference", "turbo_shared"])
 @pytest.mark.skipif(
     sys.platform not in {"darwin", "linux"},
     reason="The canonical real cold-RSS worker supports Linux and macOS only",
 )
-def test_real_fresh_workers_retain_cpu_samples_and_separate_cold_rss(name):
+def test_real_fresh_workers_retain_cpu_samples_and_separate_cold_rss(name, backend):
     module = suite(name)
-    job = {"backend": "reference", "operation": "pipeline_rdfs", "nodes": 3}
+    job = {"backend": backend, "operation": "pipeline_rdfs", "nodes": 3}
     args = (job, 2, 2, 60)
     result = module.measure(sys.executable, *args) if name == "releases" else module.measure(*args)
     assert len(result["samples_cpu_ns"]) == len(result["samples_ns"]) == 2
