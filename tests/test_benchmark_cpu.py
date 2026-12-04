@@ -3,6 +3,7 @@
 import importlib.util
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -18,9 +19,19 @@ def suite(name):
     return module
 
 
+def mock_rss(monkeypatch, module):
+    """CPU boundary tests are independent of host RSS capabilities and units."""
+    resource = SimpleNamespace(
+        RUSAGE_SELF=object(), getrusage=lambda _: SimpleNamespace(ru_maxrss=10)
+    )
+    monkeypatch.setitem(sys.modules, "resource", resource)
+    monkeypatch.setattr(module, "rss_bytes", lambda value, platform: value)
+
+
 @pytest.mark.parametrize("fixture", [False, True])
 def test_cpu_samples_exclude_warmup_setup_observation_and_cleanup(monkeypatch, fixture):
     module = suite("companions")
+    mock_rss(monkeypatch, module)
     state = {"cpu": 0, "runs": 0, "closes": 0}
 
     def run():
@@ -55,6 +66,7 @@ def test_cpu_samples_exclude_warmup_setup_observation_and_cleanup(monkeypatch, f
 @pytest.mark.parametrize("fixture", [False, True])
 def test_cold_rss_worker_does_not_sample_the_cpu_clock(monkeypatch, fixture):
     module = suite("companions")
+    mock_rss(monkeypatch, module)
 
     def run():
         return "same result"
@@ -71,6 +83,10 @@ def test_cold_rss_worker_does_not_sample_the_cpu_clock(monkeypatch, fixture):
 
 
 @pytest.mark.parametrize("name", ["companions", "releases"])
+@pytest.mark.skipif(
+    sys.platform not in {"darwin", "linux"},
+    reason="The canonical real cold-RSS worker supports Linux and macOS only",
+)
 def test_real_fresh_workers_retain_cpu_samples_and_separate_cold_rss(name):
     module = suite(name)
     job = {"backend": "reference", "operation": "pipeline_rdfs", "nodes": 3}
