@@ -34,7 +34,7 @@ gh workflow run published-comparison.yml
 ```
 
 The job uses the existing versioned companion driver with Python 3.15.2,
-RDFLib 7.6.0, OWL-RL 7.6.2 and pySHACL 0.40.2. It measures 1,000- and
+RDFLib 7.6.0, OWL-RL 7.6.2 and pySHACL 0.40.2. It measures 100-, 1,000- and
 10,000-record RDFS and OWL-RL pipelines, plus the existing closed literal-fanout
 cases. Seven retained timing samples and three independent cold RSS samples use
 registry wheels with source builds disabled. The Turbo arm retains one native

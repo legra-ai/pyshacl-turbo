@@ -46,13 +46,15 @@ def test_published_comparison_is_manual_read_only_and_registry_only():
     assert set(data["jobs"]) == {"benchmark"}
     job = data["jobs"]["benchmark"]
     assert job["runs-on"] == "ubuntu-24.04"
+    setup = next(step for step in job["steps"] if "setup-uv@" in step.get("uses", ""))
+    assert setup["with"]["version"] == "0.13.7"
     assert job["env"]["UV_NO_BUILD"] == "1"
     for alias in ("RDFLIB_TURBO_ALIAS", "PYSHACL_TURBO_ALIAS", "OWLRL_TURBO_ALIAS"):
         assert job["env"][alias] == "0"
     measure = next(step for step in job["steps"] if step.get("name") == "Measure published trio")
     assert "benchmarks/releases.py" in measure["run"]
     assert "--python 3.15.2" in measure["run"]
-    assert "--nodes 1000 10000 --repeats 7 --memory-repeats 3" in measure["run"]
+    assert "--nodes 100 1000 10000 --repeats 7 --memory-repeats 3" in measure["run"]
     assert "--candidate-wheels" not in measure["run"]
     assert "--integration-tests" not in measure["run"]
     upload = next(step for step in job["steps"] if "upload-artifact@" in step.get("uses", ""))
