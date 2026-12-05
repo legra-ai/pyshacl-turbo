@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Install GraphArch
         id: grapharch
-        uses: EKGF/grapharch@84e1a6341f6a1dfb0b9055a5860f3e7f451e82c7 # v0.2.51
+        uses: EKGF/grapharch/.github/actions/grapharch@latest
         with:
           mode: install
       - name: Build the documentation site
