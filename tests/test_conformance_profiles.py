@@ -186,3 +186,20 @@ def test_artifact_identity_guard_rejects_a_different_declared_policy():
     assert not declared.available
     with pytest.raises(ValueError, match="compiled artifact policy"):
         select("current", retained=declared)
+
+
+def test_invalid_selection_preserves_committed_native_owners():
+    from rdflib_turbo import Graph as NativeGraph
+    from rdflib_turbo import Store
+
+    with Store() as store:
+        graph = NativeGraph(store=store)
+        shapes = ShapesGraph(graph)
+        before = len(store)
+        for source in (store, graph):
+            with pytest.raises(ValueError):
+                validate(source, conformance="latest")
+            assert len(store) == before
+        with pytest.raises(ValueError):
+            validate(Graph(), shacl_graph=shapes, conformance="latest")
+        assert len(store) == before
