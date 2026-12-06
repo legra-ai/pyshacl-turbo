@@ -1,7 +1,23 @@
 """Conformance selection is enforced before preparation and survives reuse."""
 
 import pytest
-from pyshacl_turbo import CompiledShapes, TargetData, compile_shapes, validate
+from pyshacl_turbo import (
+    CompiledShapes,
+    RuleExpandRunner,
+    ShapesGraph,
+    TargetData,
+    Validator,
+    compile_shapes,
+    inspect_conformance,
+    meta_validate,
+    prepare_target_data,
+    resolve_conformance,
+    shacl_rules,
+    validate,
+    validate_each,
+)
+from pyshacl_turbo.cli import main
+from pyshacl_turbo.graph_abstraction import DataGraph
 from rdflib import Graph, URIRef
 
 CURRENT = " \tcurrent\n"
@@ -35,6 +51,125 @@ def test_selection_precedes_user_graph_access(profile, error):
             raise AssertionError("graph iterated before conformance preflight")
 
     source = PoisonGraph()
-    for operation in (CompiledShapes, TargetData, validate):
+    for operation in (
+        CompiledShapes,
+        TargetData,
+        ShapesGraph,
+        validate,
+        shacl_rules,
+        meta_validate,
+    ):
         with pytest.raises(error):
             operation(source, conformance=profile)
+
+
+def test_native_registry_exports_and_snapshot_reuse():
+    assert resolve_conformance(CURRENT).requested == CURRENT
+    assert not inspect_conformance("rdf=1.1").available
+    snapshot = prepare_target_data(Graph(), conformance=CURRENT)
+    assert prepare_target_data(snapshot, conformance="current") is snapshot
+    for artifact in (compile_shapes(Graph(), conformance=CURRENT), snapshot, ShapesGraph(Graph())):
+        with pytest.raises(AttributeError):
+            artifact.conformance = resolve_conformance()
+    with pytest.raises(NotImplementedError):
+        prepare_target_data(snapshot, conformance="rdf=1.1")
+
+
+def test_semantically_equal_compile_requests_share_program_without_losing_diagnostics():
+    shapes = Graph().parse(
+        data="""
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        <urn:shape> a sh:NodeShape ; sh:targetNode <urn:focus> ; sh:class <urn:Required> .
+    """,
+        format="turtle",
+    )
+    first = compile_shapes(shapes, conformance=CURRENT)
+    second = compile_shapes(shapes, conformance="current")
+    assert first._native is second._native
+    assert first.conformance.requested == CURRENT
+    assert second.conformance.requested == "current"
+    snapshot = prepare_target_data(Graph(), conformance=CURRENT)
+    for _ in range(2):
+        assert first.targeting(snapshot, URIRef("urn:focus")) == [URIRef("urn:shape")]
+    sg = ShapesGraph(shapes, conformance=CURRENT)
+    shape = next(iter(sg.shapes))
+    for _ in range(2):
+        assert shape.focus_nodes(snapshot, conformance="current") == {URIRef("urn:focus")}
+
+
+@pytest.mark.parametrize(
+    "profile,error",
+    [
+        ("rdf=1.1", NotImplementedError),
+        ("latest", ValueError),
+        (None, TypeError),
+    ],
+)
+def test_compiled_operations_preflight_before_data(profile, error):
+    compiled = compile_shapes(Graph(), conformance=CURRENT)
+    for operation in (compiled.validate, compiled.shacl_rules):
+        with pytest.raises(error):
+            operation(object(), conformance=profile)
+    with pytest.raises(error):
+        compiled.targeting(object(), object(), conformance=profile)
+    with pytest.raises(error):
+        validate_each([], conformance=profile)
+
+
+@pytest.mark.parametrize("runner", [Validator, RuleExpandRunner])
+def test_runner_selection_is_retained_and_checked_before_preparation(runner):
+    data = DataGraph.from_rdflib_graph(Graph())
+    instance = runner(data, shacl_graph=Graph(), options={"conformance": CURRENT})
+    assert instance.conformance.requested == CURRENT
+    assert instance.shacl_graph.conformance.requested == CURRENT
+    instance.run()
+    with pytest.raises(ValueError):
+        runner(data, shacl_graph=object(), options={"conformance": "latest"})
+    with pytest.raises(NotImplementedError):
+        runner(data, shacl_graph=Graph(), conformance="rdf=1.1")
+
+
+def test_multi_input_and_rule_results_retain_operation_policy():
+    reports = validate_each([Graph(), Graph()], shacl_graph=Graph(), conformance=CURRENT)
+    assert all(report.conformance.requested == CURRENT for _, report, _ in reports.values())
+    expanded = shacl_rules(Graph(), shacl_graph=Graph(), conformance=CURRENT)
+    assert expanded.conformance.requested == CURRENT
+
+
+@pytest.mark.parametrize("operation", [validate, shacl_rules, compile_shapes, TargetData])
+@pytest.mark.parametrize(
+    "profile,error",
+    [
+        ("rdf=1.1", NotImplementedError),
+        ("latest", ValueError),
+        (None, TypeError),
+    ],
+)
+def test_caught_selection_failure_aborts_native_transaction(operation, profile, error):
+    from rdflib_turbo import Graph as NativeGraph
+    from rdflib_turbo import Store
+
+    store = Store(conformance=CURRENT)
+    with pytest.raises(RuntimeError, match="closed"), store.transaction() as transaction:
+        graph = NativeGraph(store=transaction)
+        transaction.update('INSERT DATA { <urn:s> <urn:p> "value" }')
+        with pytest.raises(error):
+            operation(graph, conformance=profile)
+        len(transaction)
+    assert len(store) == 0
+
+
+@pytest.mark.parametrize("profile,status", [("latest", 2), ("rdf=1.1", 3)])
+@pytest.mark.parametrize("rules", [False, True])
+def test_cli_selection_precedes_file_io(profile, status, rules, capsys):
+    args = ["missing-input.ttl", "--conformance", profile]
+    if rules:
+        args.append("--rules")
+    assert main(args) == status
+    assert "file not found" not in capsys.readouterr().err
+
+
+def test_cli_current_profile(tmp_path):
+    source = tmp_path / "empty.ttl"
+    source.write_text("")
+    assert main([str(source), "--conformance", "current"]) == 0
