@@ -92,6 +92,12 @@ def test_semantically_equal_compile_requests_share_program_without_losing_diagno
     for _ in range(2):
         assert first.targeting(snapshot, URIRef("urn:focus")) == [URIRef("urn:shape")]
     sg = ShapesGraph(shapes, conformance=CURRENT)
+    assert sg.targeting(Graph(), URIRef("urn:focus")) == [URIRef("urn:shape")]
+    assert sg.targeting(snapshot, URIRef("urn:focus"), conformance="current") == [
+        URIRef("urn:shape")
+    ]
+    with pytest.raises(NotImplementedError):
+        sg.targeting(snapshot, URIRef("urn:focus"), conformance="rdf=1.1")
     shape = next(iter(sg.shapes))
     for _ in range(2):
         assert shape.focus_nodes(snapshot, conformance="current") == {URIRef("urn:focus")}
