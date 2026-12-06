@@ -30,8 +30,10 @@ class TargetData:
         return self._conformance
 
     def _focus_nodes(self, compiled, node, advanced):
-        compiled._native.require_conformance(self.conformance.canonical)
-        key = (compiled, self.conformance.policy_id, compiled.conformance.policy_id, node, advanced)
+        # Both artifacts retain immutable native policies. Identity also preserves
+        # the compiled facade's original RDF term objects when decoding results.
+        # A miss checks the native program/snapshot pair before evaluating targets.
+        key = (compiled, node, advanced)
         if key not in self._results:
             output = compiled._native.focus_nodes(node.n3(), self._native, advanced)
             result = decode(output, compiled._blank_nodes | self._blank_nodes, preserve_ids=True)
@@ -39,7 +41,6 @@ class TargetData:
         return set(self._results[key])
 
     def _targeting(self, compiled, node, skip):
-        compiled._native.require_conformance(self.conformance.canonical)
         if not isinstance(node, (URIRef, BNode, Literal)):
             raise TypeError("node must be an RDFLib IRI, blank node, or literal")
         if isinstance(skip, (str, BNode, Literal)):
@@ -47,7 +48,9 @@ class TargetData:
         skip = frozenset(skip)
         if any(not isinstance(shape, (URIRef, BNode)) for shape in skip):
             raise TypeError("skip must contain only shape IRIs or blank nodes")
-        key = (compiled, self.conformance.policy_id, compiled.conformance.policy_id, skip)
+        # This snapshot owns one policy; compiled identifies a policy-bound
+        # artifact. A different program/profile cannot hit this decoded index.
+        key = (compiled, skip)
         if key not in self._targeting_indexes:
             output = compiled._native.targeting_index(
                 self._native, sorted(shape.n3() for shape in skip)
@@ -70,7 +73,7 @@ def prepare_target_data(data_graph, *, conformance=_UNSET):
     graph again when its mutations should become visible.
     """
     if isinstance(data_graph, TargetData):
-        info = select(conformance, retained=data_graph.conformance)
-        data_graph._native.require_conformance(info.canonical)
+        if conformance is not _UNSET:
+            data_graph._native.require_conformance(conformance)
         return data_graph
     return TargetData(data_graph, conformance=conformance)

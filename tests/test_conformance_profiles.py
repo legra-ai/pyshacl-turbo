@@ -203,3 +203,42 @@ def test_invalid_selection_preserves_committed_native_owners():
         with pytest.raises(ValueError):
             validate(Graph(), shacl_graph=shapes, conformance="latest")
         assert len(store) == before
+
+
+def test_warm_snapshot_lookups_do_not_resolve_or_recheck_immutable_policies(monkeypatch):
+    from pyshacl_turbo import _profiles
+
+    shapes = Graph().parse(
+        data="""
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        <urn:shape> a sh:NodeShape ; sh:targetNode <urn:focus> .
+    """,
+        format="turtle",
+    )
+    compiled = compile_shapes(shapes)
+    snapshot = prepare_target_data(Graph())
+    shape = next(iter(ShapesGraph(shapes).shapes))
+    focus = URIRef("urn:focus")
+    assert compiled.targeting(snapshot, focus) == [URIRef("urn:shape")]
+    assert shape.focus_nodes(snapshot) == {focus}
+
+    def forbidden(*args):
+        raise AssertionError("immutable cached artifacts reparsed their policy")
+
+    class Guard:
+        def __init__(self, native):
+            self.native = native
+
+        require_conformance = staticmethod(forbidden)
+
+        def __getattr__(self, name):
+            return getattr(self.native, name)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_profiles, "resolve_conformance", forbidden)
+        for artifact in (compiled, snapshot, shape.sg._compile()):
+            patch.setattr(artifact, "_native", Guard(artifact._native))
+        assert compiled.targeting(snapshot, focus) == [URIRef("urn:shape")]
+        assert shape.focus_nodes(snapshot) == {focus}
+    with pytest.raises(NotImplementedError):
+        compiled.targeting(snapshot, focus, conformance="rdf=1.1")

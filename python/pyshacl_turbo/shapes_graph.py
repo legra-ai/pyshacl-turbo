@@ -82,6 +82,10 @@ class ShapesGraph:
         conformance=_UNSET,
     ) -> list[URIRef | BNode]:
         """Return active node-shape identifiers targeting node, including AF targets."""
+        from .target_data import TargetData
+
+        if conformance is _UNSET and isinstance(data_graph, TargetData):
+            return self._compile().targeting(data_graph, node, skip=skip)
         select(conformance, data_graph, retained=self.conformance)
         return self._compile().targeting(data_graph, node, skip=skip)
 

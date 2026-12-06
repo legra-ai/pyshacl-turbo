@@ -43,7 +43,11 @@ and rule output remains bytes/text; inspect the compiled object for its policy.
 
 ## Reuse and failure behavior
 
-Shape compilation and target caches include semantic policy identity. Equal
+Shape compilation keys include semantic policy identity. Target caches belong
+to a policy-bound snapshot and key on the immutable compiled artifact, retaining
+its policy and original RDF term objects. Native compatibility is checked before
+evaluating a new artifact/snapshot pair; cache hits need no repeated parsing.
+Equal
 request spellings can share an immutable native program while their public
 objects retain separate request diagnostics. A target snapshot retains its
 actual policy and data for its entire lifetime. Preparing that snapshot again

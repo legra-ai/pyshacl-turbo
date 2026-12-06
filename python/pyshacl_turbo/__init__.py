@@ -362,6 +362,8 @@ class CompiledShapes:
         Reuse TargetData to share a native reverse index across node lookups.
         Excluded shapes are not evaluated. Graph inputs read fresh data per call.
         """
+        if conformance is _UNSET and isinstance(data_graph, TargetData):
+            return data_graph._targeting(self, node, skip)
         info = select(conformance, data_graph, retained=self.conformance)
         return prepare_target_data(data_graph, conformance=info.requested)._targeting(
             self, node, skip
