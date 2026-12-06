@@ -22,10 +22,11 @@ def test_repeated_top_level_calls_share_native_compilation_and_read_fresh_data(m
     native = turbo._native.CompiledShapes
     calls = []
 
-    def compile_native(*args, _policy):
+    def compile_native(*args, _policy, conformance):
         assert _policy is turbo._native._REGEX_POLICY
+        assert conformance == "current"
         calls.append(args)
-        return native.from_input(*args, _policy=_policy)
+        return native.from_input(*args, _policy=_policy, conformance=conformance)
 
     monkeypatch.setattr(turbo._native, "CompiledShapes", SimpleNamespace(from_input=compile_native))
     assert turbo.validate(graph(""), shacl_graph=shapes)[0]
@@ -296,12 +297,13 @@ def test_compilation_releases_transfer_batch_before_native_compile(monkeypatch):
             super().__init__(*args, **kwargs)
             snapshots.append(weakref.ref(self))
 
-    def compile_native(*args, _policy):
+    def compile_native(*args, _policy, conformance):
         assert _policy is turbo._native._REGEX_POLICY
+        assert conformance == "current"
         assert snapshots and all(snapshot() is None for snapshot in snapshots), (
             "Typed transfer batch outlived canonicalization"
         )
-        return original_compile.from_input(*args, _policy=_policy)
+        return original_compile.from_input(*args, _policy=_policy, conformance=conformance)
 
     monkeypatch.setattr(rdf, "_TermBatch", TrackedBatch)
     monkeypatch.setattr(turbo._native, "CompiledShapes", SimpleNamespace(from_input=compile_native))

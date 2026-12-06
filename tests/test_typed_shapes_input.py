@@ -24,9 +24,10 @@ def test_cache_miss_and_hit_never_use_text_compiler(monkeypatch):
             raise AssertionError("shape preparation invoked the RDF text compiler")
 
         @staticmethod
-        def from_input(*args, _policy):
+        def from_input(*args, _policy, conformance):
             assert _policy is turbo._native._REGEX_POLICY
-            return native.from_input(*args, _policy=_policy)
+            assert conformance == "current"
+            return native.from_input(*args, _policy=_policy, conformance=conformance)
 
     monkeypatch.setattr(turbo._native, "CompiledShapes", DirectCompiler)
     first = turbo.compile_shapes(Graph().parse(data=SHAPES, format="turtle"))

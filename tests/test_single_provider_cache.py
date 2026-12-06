@@ -27,9 +27,10 @@ def compilation(monkeypatch):
     constructor = turbo._native.CompiledShapes
     shared = provider.SharedShapes
 
-    def compile_native(*args, _policy):
+    def compile_native(*args, _policy, conformance):
         assert _policy is turbo._native._REGEX_POLICY
-        program = constructor.from_input(*args, _policy=_policy)
+        assert conformance == "current"
+        program = constructor.from_input(*args, _policy=_policy, conformance=conformance)
         compiled.append(program)
         return program
 

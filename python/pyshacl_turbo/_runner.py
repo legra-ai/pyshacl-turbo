@@ -6,6 +6,7 @@ from rdflib import URIRef
 from rdflib.graph import Dataset, Graph
 
 from ._inference import inference_mode
+from ._profiles import _UNSET, select
 from .graph_abstraction import DataGraph
 from .shapes_graph import ShapesGraph
 
@@ -20,8 +21,26 @@ class Runner:
             if options_dict["debug"]:
                 options_dict["logger"].setLevel(logging.DEBUG)
 
-    def __init__(self, data_graph, *args, shacl_graph=None, ont_graph=None, options=None, **kwargs):
+    def __init__(
+        self,
+        data_graph,
+        *args,
+        shacl_graph=None,
+        ont_graph=None,
+        options=None,
+        conformance=_UNSET,
+        **kwargs,
+    ):
         options = options or {}
+        self._conformance = select(
+            options.get("conformance", _UNSET) if conformance is _UNSET else conformance,
+            data_graph,
+            shacl_graph,
+            ont_graph,
+        )
+        select(options.get("conformance", _UNSET), retained=self._conformance)
+        if conformance is not _UNSET or "conformance" in options:
+            options["conformance"] = self._conformance.requested
         self._load_default_options(options)
         self.options = options
         self.logger = options["logger"]
@@ -39,7 +58,14 @@ class Runner:
         if shacl_graph is None:
             shacl_graph = data_graph.clone(identifier="shacl")
         assert isinstance(shacl_graph, Graph), "shacl_graph must be a rdflib Graph object"
-        self.shacl_graph = ShapesGraph(shacl_graph, self.debug, self.logger)
+        self.shacl_graph = ShapesGraph(
+            shacl_graph, self.debug, self.logger, conformance=self.conformance.requested
+        )
+
+    @property
+    def conformance(self):
+        """The native policy selected before runner preparation."""
+        return self._conformance
 
     @property
     def target_graph(self):

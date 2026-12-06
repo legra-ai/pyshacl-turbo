@@ -320,6 +320,12 @@ make check
 
 ## Python
 
+Use `conformance="current"` to select the release's existing behavior explicitly
+on validation, rule expansion, shape compilation and targeting. Compiled shapes,
+snapshots and reports retain the native policy identity. Other recognized profiles
+are refused until their conformance gates pass. See the
+[conformance guide](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/conformance-profiles.md) for API, cache and CLI behavior.
+
 Shape inspection is available through `pyshacl_turbo.shapes_graph.ShapesGraph`
 and `pyshacl_turbo.shape.Shape`. `ShapesGraph(graph).shapes` exposes shape
 identities and metadata. Call `shape.set_advanced(True)` before

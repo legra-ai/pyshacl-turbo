@@ -15,6 +15,14 @@ from rdflib.graph import Dataset, Graph
 
 from . import _native
 from ._inference import inference_mode
+from ._profiles import (
+    _UNSET,
+    ConformanceInfo,
+    inspect_conformance,
+    resolve_conformance,
+    result_policy,
+    select,
+)
 from .errors import (
     ConstraintLoadError,
     ReportableRuntimeError,
@@ -110,6 +118,7 @@ def _failure_result(function):
 
 __all__ = [
     "CompiledShapes",
+    "ConformanceInfo",
     "ReportableRuntimeError",
     "RuleExpandRunner",
     "Shape",
@@ -123,9 +132,11 @@ __all__ = [
     "compile_shapes",
     "evaluate_query_testcase",
     "extract_query_and_expected_result",
+    "inspect_conformance",
     "load_from_source",
     "meta_validate",
     "prepare_target_data",
+    "resolve_conformance",
     "shacl_rules",
     "validate",
     "validate_each",
@@ -133,7 +144,15 @@ __all__ = [
 
 
 @lru_cache(maxsize=128)
-def _compile_native(source, advanced, numeric_booleans, namespaces, conditional_shapes=False):
+def _compile_native(
+    source,
+    advanced,
+    numeric_booleans,
+    namespaces,
+    conditional_shapes=False,
+    conformance="current",
+    policy_id=None,
+):
     try:
         return (
             _native.CompiledShapes.from_input(
@@ -142,6 +161,7 @@ def _compile_native(source, advanced, numeric_booleans, namespaces, conditional_
                 numeric_booleans,
                 list(namespaces),
                 _policy=_native._REGEX_POLICY,
+                conformance=conformance,
                 **({"conditional_shapes": True} if conditional_shapes else {}),
             ),
             source,
@@ -160,7 +180,14 @@ def _check_shared_engine(shared):
 
 
 def _compile_for_data(
-    shacl_graph, data_graph, shacl_graph_format, advanced, *, rules=False, conditional_shapes=False
+    shacl_graph,
+    data_graph,
+    shacl_graph_format,
+    advanced,
+    *,
+    rules=False,
+    conditional_shapes=False,
+    conformance=_UNSET,
 ):
     if type(conditional_shapes) is not bool:
         raise TypeError("conditional_shapes must be a bool")
@@ -171,6 +198,7 @@ def _compile_for_data(
         shacl_graph,
         shacl_graph_format=shacl_graph_format,
         advanced=advanced,
+        conformance=conformance,
         **({"conditional_shapes": True} if conditional_shapes else {}),
     )
 
@@ -240,8 +268,20 @@ class CompiledShapes:
     """Reusable immutable shapes; native Dataset validation borrows its runtime."""
 
     def __init__(
-        self, shacl_graph, *, shacl_graph_format=None, advanced=False, conditional_shapes=False
+        self,
+        shacl_graph,
+        *,
+        shacl_graph_format=None,
+        advanced=False,
+        conditional_shapes=False,
+        conformance=_UNSET,
     ):
+        source_graph = shacl_graph.graph if isinstance(shacl_graph, ShapesGraph) else shacl_graph
+        self._conformance = select(
+            conformance,
+            source_graph,
+            retained=shacl_graph.conformance if isinstance(shacl_graph, ShapesGraph) else None,
+        )
         if type(conditional_shapes) is not bool:
             raise TypeError("conditional_shapes must be a bool")
         self._conditional_shapes = conditional_shapes
@@ -253,9 +293,16 @@ class CompiledShapes:
                 advanced,
                 numeric_booleans,
                 namespaces,
+                conformance=self.conformance.canonical,
+                policy_id=self.conformance.policy_id,
                 **({"conditional_shapes": True} if self._conditional_shapes else {}),
             )
             self._shared_spec = (source, advanced, namespaces, numeric_booleans)
+
+    @property
+    def conformance(self):
+        """Immutable policy captured before shape preparation and compilation."""
+        return self._conformance
 
     def _prepare(self, shacl_graph, shacl_graph_format, advanced):
         self._advanced = advanced
@@ -308,13 +355,19 @@ class CompiledShapes:
         node: URIRef | BNode | Literal,
         *,
         skip: Iterable[URIRef | BNode] = (),
+        conformance=_UNSET,
     ) -> list[URIRef | BNode]:
         """Return active node-shape identifiers whose declared targets include node.
 
         Reuse TargetData to share a native reverse index across node lookups.
         Excluded shapes are not evaluated. Graph inputs read fresh data per call.
         """
-        return prepare_target_data(data_graph)._targeting(self, node, skip)
+        if conformance is _UNSET and isinstance(data_graph, TargetData):
+            return data_graph._targeting(self, node, skip)
+        info = select(conformance, data_graph, retained=self.conformance)
+        return prepare_target_data(data_graph, conformance=info.requested)._targeting(
+            self, node, skip
+        )
 
     def validate(
         self,
@@ -334,7 +387,9 @@ class CompiledShapes:
         _normalize_report_literals=None,
         _prepare_dataset=None,
         _ontology=None,
+        conformance=_UNSET,
     ):
+        select(conformance, data_graph, retained=self.conformance)
         runtime = _shared_runtime(data_graph)
         if _ontology is not None and runtime is None:
             raise TypeError("Native ontology inoculation requires a native source")
@@ -391,7 +446,7 @@ class CompiledShapes:
                         report_graph.bind(prefix, namespace)
             except shared.SharedValidationFailure as failure:
                 raise ValidationFailure(str(failure)) from failure
-            return conforms, report_graph, text
+            return conforms, result_policy(report_graph, self.conformance), text
         inference = inference_mode(inference)
         if inference not in (None, "none"):
             raise NotImplementedError(
@@ -453,7 +508,7 @@ class CompiledShapes:
             report_graph.bind(prefix, namespace)
         if write_data:
             commit_serialized(data_graph, expanded, nodes, before=data)
-        return conforms, report_graph, text
+        return conforms, result_policy(report_graph, self.conformance), text
 
     _validate = validate
     validate = _restore_selected_failure(validate)
@@ -472,7 +527,9 @@ class CompiledShapes:
         inference=None,
         _return_dataset=False,
         _ontology=None,
+        conformance=_UNSET,
     ):
+        select(conformance, data_graph, retained=self.conformance)
         runtime = _shared_runtime(data_graph)
         inference = inference_mode(inference)
         if _ontology is not None and runtime is None:
@@ -514,7 +571,7 @@ class CompiledShapes:
                     _emit_recursion_warnings(recursion_warnings)
             except shared.SharedValidationFailure as failure:
                 raise ValidationFailure(str(failure)) from failure
-            return expanded
+            return result_policy(expanded, self.conformance)
         if inference is not None:
             raise NotImplementedError(
                 "CompiledShapes.shacl_rules pre-inference requires a native source; use shacl_rules for serialized inputs"
@@ -539,7 +596,7 @@ class CompiledShapes:
         _emit_recursion_warnings(recursion_warnings)
         if inplace and isinstance(data_graph, Graph):
             commit_serialized(data_graph, expanded, data.blank_nodes)
-            return data_graph
+            return result_policy(data_graph, self.conformance)
         result = _graph(
             expanded,
             data.blank_nodes,
@@ -552,11 +609,16 @@ class CompiledShapes:
             result.bind(prefix, namespace)
         if inplace:
             commit_serialized(data_graph, expanded, data.blank_nodes, before=data)
-        return result
+        return result_policy(result, self.conformance)
 
 
 def compile_shapes(
-    shacl_graph, *, shacl_graph_format=None, advanced=False, conditional_shapes=False
+    shacl_graph,
+    *,
+    shacl_graph_format=None,
+    advanced=False,
+    conditional_shapes=False,
+    conformance=_UNSET,
 ):
     """Compile shapes, optionally applying SHACL Core 1.2 conditional-shape semantics."""
     return CompiledShapes(
@@ -564,6 +626,7 @@ def compile_shapes(
         shacl_graph_format=shacl_graph_format,
         advanced=advanced,
         conditional_shapes=conditional_shapes,
+        conformance=conformance,
     )
 
 
@@ -593,8 +656,10 @@ def validate(
     ont_graph_format=None,
     serialize_report_graph=False,
     sparql_mode=False,
+    conformance=_UNSET,
     **kwargs,
 ):
+    info = select(conformance, data_graph, shacl_graph, ont_graph)
     report_normalize = kwargs.pop("_normalize_report_literals", True)
     check_dash = kwargs.pop("check_dash_result", False)
     meta_shacl = kwargs.pop("meta_shacl", kwargs.pop("metashacl", False))
@@ -637,6 +702,7 @@ def validate(
                 max_validation_depth=max_validation_depth,
                 debug=debug,
                 sparql_mode=sparql_mode,
+                conformance=info.requested,
             )
         if multi_data_graphs_mode not in (None, "combine"):
             raise RuntimeError(f"Unknown multi_data_graphs_mode: {multi_data_graphs_mode}")
@@ -651,7 +717,9 @@ def validate(
     if shacl_graph is None:
         shacl_graph, shacl_graph_format = data_graph, data_graph_format
     if meta_shacl:
-        conforms, _, text = meta_validate(shacl_graph, shacl_graph_format=shacl_graph_format)
+        conforms, _, text = meta_validate(
+            shacl_graph, shacl_graph_format=shacl_graph_format, conformance=info.requested
+        )
         if not conforms:
             raise ReportableRuntimeError(
                 "SHACL File does not validate against the SHACL Shapes SHACL (MetaSHACL) file.\n"
@@ -702,7 +770,12 @@ def validate(
             snapshot.preserve_ids,
         )
     program = _compile_for_data(
-        shacl_graph, data_graph, shacl_graph_format, advanced, conditional_shapes=conditional_shapes
+        shacl_graph,
+        data_graph,
+        shacl_graph_format,
+        advanced,
+        conditional_shapes=conditional_shapes,
+        conformance=info.requested,
     )
     result = program._validate(
         data_graph,
@@ -770,8 +843,10 @@ def shacl_rules(
     use_shapes=None,
     serialize_expanded_graph=False,
     serialize_expanded_graph_format=None,
+    conformance=_UNSET,
     **kwargs,
 ):
+    info = select(conformance, data_graph, shacl_graph, ont_graph)
     _options(js, kwargs)
     caller_shapes = shacl_graph is not None
     if shacl_graph is None:
@@ -834,6 +909,7 @@ def shacl_rules(
         advanced,
         rules=True,
         conditional_shapes=conditional_shapes,
+        conformance=info.requested,
     ).shacl_rules(
         data_graph,
         data_graph_format=data_graph_format,
@@ -976,6 +1052,8 @@ def _is_multi_data_graph_input(value):
 
 
 def validate_each(data_graphs, *args, **kwargs):
+    info = select(kwargs.get("conformance", _UNSET), data_graphs)
+    kwargs["conformance"] = info.requested
     if not _is_multi_data_graph_input(data_graphs):
         raise ReportableRuntimeError("validate_each expects a sequence of data graphs to validate.")
     data_graphs = list(data_graphs)
@@ -985,6 +1063,8 @@ def validate_each(data_graphs, *args, **kwargs):
 
 
 def meta_validate(shacl_graph, inference="rdfs", **kwargs):
+    info = select(kwargs.get("conformance", _UNSET), shacl_graph)
+    kwargs["conformance"] = info.requested
     kwargs.pop("meta_shacl", None)
     kwargs.pop("metashacl", None)
     source_format = kwargs.pop("shacl_graph_format", None)
