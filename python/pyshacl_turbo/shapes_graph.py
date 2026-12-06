@@ -10,6 +10,7 @@ from rdflib.graph import Dataset, Graph
 from rdflib.namespace import OWL, RDF, RDFS
 from rdflib.util import from_n3
 
+from ._profiles import _UNSET, select
 from .shape import Shape
 
 _system_triples_lock = Lock()
@@ -21,7 +22,8 @@ class ShapesGraph:
         (OWL.DatatypeProperty, RDFS.subClassOf, RDF.Property),
     ]
 
-    def __init__(self, graph, debug=False, logger=None):
+    def __init__(self, graph, debug=False, logger=None, *, conformance=_UNSET):
+        self._conformance = select(conformance, graph)
         if not isinstance(graph, Graph):
             raise TypeError("ShapesGraph requires an RDFLib Graph or Dataset")
         self.graph = graph
@@ -34,6 +36,11 @@ class ShapesGraph:
         self._numeric_booleans = True
         self._add_system_triples()
 
+    @property
+    def conformance(self):
+        """The immutable policy used by this graph's shape compiler."""
+        return self._conformance
+
     def _add_system_triples(self):
         graph = self.graph.default_graph if isinstance(self.graph, Dataset) else self.graph
         with _system_triples_lock:
@@ -45,7 +52,9 @@ class ShapesGraph:
         from . import CompiledShapes
 
         if self._compiled is None:
-            self._compiled = CompiledShapes(self.graph, advanced=True)
+            self._compiled = CompiledShapes(
+                self.graph, advanced=True, conformance=self.conformance.requested
+            )
         return self._compiled
 
     @property
@@ -70,8 +79,10 @@ class ShapesGraph:
         node: URIRef | BNode | Literal,
         *,
         skip: Iterable[URIRef | BNode] = (),
+        conformance=_UNSET,
     ) -> list[URIRef | BNode]:
         """Return active node-shape identifiers targeting node, including AF targets."""
+        select(conformance, data_graph, retained=self.conformance)
         return self._compile().targeting(data_graph, node, skip=skip)
 
     def shapes_from_uris(self, shapes_uris):

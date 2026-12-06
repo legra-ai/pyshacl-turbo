@@ -11,6 +11,7 @@ from rdflib.graph import Dataset, Graph
 from rdflib.namespace import SH
 
 from . import shacl_rules, validate, validate_each
+from ._profiles import select
 
 
 def table(headers, rows):
@@ -95,6 +96,9 @@ def main(argv=None):
         "-i", "--inference", choices=["none", "rdfs", "owlrl", "both"], default="none"
     )
     parser.add_argument("-a", "--advanced", action="store_true")
+    parser.add_argument(
+        "--conformance", default="current", help="Select a native conformance profile"
+    )
     parser.add_argument("-m", "--metashacl", dest="meta_shacl", action="store_true")
     parser.add_argument("-j", "--js", action="store_true")
     parser.add_argument("-im", "--imports", dest="do_owl_imports", action="store_true")
@@ -124,6 +128,14 @@ def main(argv=None):
     parser.add_argument("-o", "--output")
     parser.add_argument("-V", "--version", action="version", version=version("pyshacl-turbo"))
     args = parser.parse_args(argv)
+    try:
+        select(args.conformance)
+    except NotImplementedError as error:
+        print(error, file=sys.stderr)
+        return 3
+    except (TypeError, ValueError) as error:
+        print(error, file=sys.stderr)
+        return 2
     if args.server or (not args.rules and _server_requested(os.environ)):
         return _no_server()
     if not args.data:
@@ -136,6 +148,7 @@ def main(argv=None):
         name: getattr(args, name)
         for name in [
             "shacl_graph",
+            "conformance",
             "ont_graph",
             "inference",
             "advanced",

@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from rdflib.namespace import RDF, RDFS, SH
 
+from ._profiles import _UNSET, select
 from .target_data import prepare_target_data
 
 
@@ -85,6 +86,7 @@ class Shape:
     def set_advanced(self, value):
         self._advanced = bool(value)
 
-    def focus_nodes(self, data_graph, debug=False):
-        data = prepare_target_data(data_graph)
+    def focus_nodes(self, data_graph, debug=False, *, conformance=_UNSET):
+        info = select(conformance, data_graph, retained=self.sg.conformance)
+        data = prepare_target_data(data_graph, conformance=info.requested)
         return data._focus_nodes(self.sg._compile(), self.node, self._advanced)

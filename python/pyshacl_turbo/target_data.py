@@ -3,6 +3,7 @@
 from rdflib import BNode, Literal, URIRef
 
 from . import _native
+from ._profiles import _UNSET, select
 from .rdf import decode, input_graph
 
 
@@ -13,15 +14,24 @@ class TargetData:
     Cached target sets belong to this snapshot and the immutable compiled shapes.
     """
 
-    def __init__(self, data_graph):
+    def __init__(self, data_graph, *, conformance=_UNSET):
+        self._conformance = select(conformance, data_graph)
         data = input_graph(data_graph, direct=True)
-        self._native = _native.TargetData(data.source, data.format, data.base)
+        self._native = _native.TargetData(
+            data.source, data.format, data.base, conformance=self.conformance.requested
+        )
         self._blank_nodes = data.blank_nodes
         self._results = {}
         self._targeting_indexes = {}
 
+    @property
+    def conformance(self):
+        """The immutable policy of this snapshot and its retained target sets."""
+        return self._conformance
+
     def _focus_nodes(self, compiled, node, advanced):
-        key = (compiled, node, advanced)
+        compiled._native.require_conformance(self.conformance.canonical)
+        key = (compiled, self.conformance.policy_id, compiled.conformance.policy_id, node, advanced)
         if key not in self._results:
             output = compiled._native.focus_nodes(node.n3(), self._native, advanced)
             result = decode(output, compiled._blank_nodes | self._blank_nodes, preserve_ids=True)
@@ -29,6 +39,7 @@ class TargetData:
         return set(self._results[key])
 
     def _targeting(self, compiled, node, skip):
+        compiled._native.require_conformance(self.conformance.canonical)
         if not isinstance(node, (URIRef, BNode, Literal)):
             raise TypeError("node must be an RDFLib IRI, blank node, or literal")
         if isinstance(skip, (str, BNode, Literal)):
@@ -36,7 +47,7 @@ class TargetData:
         skip = frozenset(skip)
         if any(not isinstance(shape, (URIRef, BNode)) for shape in skip):
             raise TypeError("skip must contain only shape IRIs or blank nodes")
-        key = (compiled, skip)
+        key = (compiled, self.conformance.policy_id, compiled.conformance.policy_id, skip)
         if key not in self._targeting_indexes:
             output = compiled._native.targeting_index(
                 self._native, sorted(shape.n3() for shape in skip)
@@ -52,10 +63,14 @@ class TargetData:
         return list(self._targeting_indexes[key].get(node, ()))
 
 
-def prepare_target_data(data_graph):
+def prepare_target_data(data_graph, *, conformance=_UNSET):
     """Snapshot data once for repeated ``Shape.focus_nodes`` calls.
 
     Preparing an existing TargetData returns it unchanged. Prepare the original
     graph again when its mutations should become visible.
     """
-    return data_graph if isinstance(data_graph, TargetData) else TargetData(data_graph)
+    if isinstance(data_graph, TargetData):
+        info = select(conformance, retained=data_graph.conformance)
+        data_graph._native.require_conformance(info.canonical)
+        return data_graph
+    return TargetData(data_graph, conformance=conformance)
