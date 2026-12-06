@@ -39,7 +39,8 @@ class Runner:
             ont_graph,
         )
         select(options.get("conformance", _UNSET), retained=self._conformance)
-        options["conformance"] = self._conformance.requested
+        if conformance is not _UNSET or "conformance" in options:
+            options["conformance"] = self._conformance.requested
         self._load_default_options(options)
         self.options = options
         self.logger = options["logger"]

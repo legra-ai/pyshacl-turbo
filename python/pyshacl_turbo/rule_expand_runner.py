@@ -38,6 +38,7 @@ class RuleExpandRunner(Runner):
             if key not in {"logger", "use_js", "inference", "inplace", "advanced"}
         }
         options["max_validation_depth"] = self.make_executor().max_validation_depth
+        options["conformance"] = self.conformance.requested
         shacl_rules(
             target.impl, shacl_graph=self.shacl_graph, inplace=True, advanced=True, **options
         )

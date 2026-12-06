@@ -53,6 +53,7 @@ class Validator(Runner):
             if key not in {"logger", "use_js", "sparql_mode", "inference", "inplace"}
         }
         native = _shared_runtime(target.impl) is not None
+        options["conformance"] = self.conformance.requested
         return _validate_direct(
             target.impl,
             shacl_graph=self.shacl_graph,

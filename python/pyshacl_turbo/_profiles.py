@@ -10,8 +10,12 @@ __all__ = ["ConformanceInfo", "inspect_conformance", "resolve_conformance"]
 
 
 def _owner(value):
+    from .shapes_graph import ShapesGraph
+
+    if isinstance(value, ShapesGraph):
+        value = value.graph
     while isinstance(value, DataGraph):
-        value = value._view
+        value = value.impl
     if isinstance(value, (runtime.Graph, runtime.Dataset)):
         return value.store.backend
     if isinstance(value, (runtime.Store, runtime.Transaction)):

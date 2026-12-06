@@ -54,10 +54,11 @@ def provider(monkeypatch):
         yield True, REPORT, "Validation Report\nConforms: True\n", []
         calls.append(("accept", owner))
 
-    def compile_native(*args, _policy):
+    def compile_native(*args, _policy, conformance):
         assert _policy is turbo._native._REGEX_POLICY
+        assert conformance == "current"
         calls.append(("compile", args))
-        return native.from_input(*args, _policy=_policy)
+        return native.from_input(*args, _policy=_policy, conformance=conformance)
 
     turbo._compile_native.cache_clear()
     monkeypatch.setattr(turbo._native, "CompiledShapes", SimpleNamespace(from_input=compile_native))
@@ -89,8 +90,9 @@ def test_shared_identity_failure_precedes_compilation(provider, monkeypatch, rul
 
 @pytest.mark.parametrize("rules", [False, True])
 def test_shared_compiler_failure_precedes_execution(provider, monkeypatch, rules):
-    def invalid(*args, _policy):
+    def invalid(*args, _policy, conformance):
         assert _policy is turbo._native._REGEX_POLICY
+        assert conformance == "current"
         raise ValueError("invalid shape path")
 
     monkeypatch.setattr(turbo._native, "CompiledShapes", SimpleNamespace(from_input=invalid))
@@ -112,8 +114,9 @@ def test_failed_report_decode_never_accepts_shared_output(provider, monkeypatch)
 
 @pytest.mark.parametrize("rules", [False, True])
 def test_shared_compile_failure_retains_public_failure_type(provider, monkeypatch, rules):
-    def invalid(*args, _policy):
+    def invalid(*args, _policy, conformance):
         assert _policy is turbo._native._REGEX_POLICY
+        assert conformance == "current"
         raise turbo.ValidationFailure("invalid shape declaration")
 
     monkeypatch.setattr(turbo._native, "CompiledShapes", SimpleNamespace(from_input=invalid))
@@ -158,10 +161,11 @@ def test_standalone_top_level_still_compiles_eagerly(monkeypatch):
     native = turbo._native.CompiledShapes
     calls = []
 
-    def compile_native(*args, _policy):
+    def compile_native(*args, _policy, conformance):
         assert _policy is turbo._native._REGEX_POLICY
+        assert conformance == "current"
         calls.append(args)
-        return native.from_input(*args, _policy=_policy)
+        return native.from_input(*args, _policy=_policy, conformance=conformance)
 
     monkeypatch.setattr(turbo._native, "CompiledShapes", SimpleNamespace(from_input=compile_native))
     assert not turbo.validate(Graph(), shacl_graph=SHAPES)[0]

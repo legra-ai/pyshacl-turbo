@@ -123,6 +123,9 @@ def test_runner_selection_is_retained_and_checked_before_preparation(runner):
     assert instance.conformance.requested == CURRENT
     assert instance.shacl_graph.conformance.requested == CURRENT
     instance.run()
+    explicit = runner(data, shacl_graph=Graph(), conformance=CURRENT)
+    assert explicit.options["conformance"] == CURRENT
+    explicit.run()
     with pytest.raises(ValueError):
         runner(data, shacl_graph=object(), options={"conformance": "latest"})
     with pytest.raises(NotImplementedError):
@@ -173,3 +176,13 @@ def test_cli_current_profile(tmp_path):
     source = tmp_path / "empty.ttl"
     source.write_text("")
     assert main([str(source), "--conformance", "current"]) == 0
+
+
+def test_artifact_identity_guard_rejects_a_different_declared_policy():
+    from pyshacl_turbo._profiles import select
+
+    # A declared target is not activated by comparing its metadata.
+    declared = inspect_conformance("rdf=1.1")
+    assert not declared.available
+    with pytest.raises(ValueError, match="compiled artifact policy"):
+        select("current", retained=declared)
