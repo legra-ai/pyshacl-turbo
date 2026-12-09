@@ -30,7 +30,15 @@ def test_filtered_checkout_preserves_unread_history_and_rejects_republication(
     old.write_bytes(b"immutable historical report\n" * 10000)
     bench.run("git", "-C", source, "add", ".")
     tree = bench.run("git", "-C", source, "write-tree")
-    head = bench.run("git", "-C", source, "commit-tree", tree, "-m", "fixture")
+    head = bench.run(
+        "git",
+        "-C",
+        source,
+        "commit-tree",
+        tree,
+        "-m",
+        "test(history): seed immutable report fixture",
+    )
     bench.run("git", "-C", source, "update-ref", "HEAD", head)
     old_blob = bench.run("git", "-C", source, "rev-parse", f"HEAD:{old_path}")
 
