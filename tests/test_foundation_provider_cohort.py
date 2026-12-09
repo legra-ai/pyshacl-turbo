@@ -47,3 +47,19 @@ def test_locked_provider_is_the_original_tested_publication(canonical_release_pr
     assert provider["source"] == {"registry": "https://pypi.org/simple"}
     assert provider["sdist"]["hash"] == SDIST
     assert {wheel["hash"] for wheel in provider["wheels"]} == WHEELS
+
+
+def test_locked_owl_peer_preserves_the_reference_graph_ledger(canonical_release_project):
+    """The coverage execution peer includes the isolated OWL alias regression."""
+    lock = tomllib.loads((canonical_release_project / "uv.lock").read_text())
+    selected = [row for row in lock["package"] if row["name"] == "owlrl-turbo"]
+    assert len(selected) == 1
+    peer = selected[0]
+    assert peer["version"] == "0.2.0a8"
+    assert peer["source"] == {"registry": "https://pypi.org/simple"}
+    assert peer["sdist"]["hash"] == (
+        "sha256:71e9e041040e920c5edb9d2edf16930a091858287e7735d71868fadfe617c1e6"
+    )
+    assert {wheel["hash"] for wheel in peer["wheels"]} == {
+        "sha256:401d9fedf9d221228764b81b343370bd75f1b53312b1902ff6fce47309be915c"
+    }
