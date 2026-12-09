@@ -7,12 +7,13 @@ Scoped Conventional Commit headers are required, including initial history.
 
 ## Release policy
 
-This repository is in alpha. Every release is a patch release, features and
+Automated releases are always patch releases, features and
 breaking changes included: release planning and preparation both use
 `release-bump: patch`, which caps each releasable change at a patch, so
 releases publish automatically without a release-approval review. Keep
-breaking-change markers accurate. A minor or major release happens only when
-the owner explicitly calls for one; never request one.
+breaking-change markers accurate. Whether a minor or major release is needed is a
+manual decision the owner makes; automation and agents never make or request
+it.
 
 The prepared revision must pass Python/Rust checks, complete Python line and
 branch coverage, the corrected non-JS compatibility inventory, regex/evaluator
