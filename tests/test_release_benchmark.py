@@ -142,6 +142,50 @@ def test_candidate_gate_uses_pinned_baselines_and_keeps_published_health_monitor
     assert "continue-on-error" not in step
 
 
+def test_published_health_environment_installs_one_canonical_engine(tmp_path, monkeypatch):
+    monkeypatch.setenv("UV_PYTHON", sys.executable)
+    for package in ("RDFLIB", "PYSHACL", "OWLRL"):
+        monkeypatch.setenv(f"{package}_TURBO_ALIAS", "0")
+    bench = module()
+    matrix = json.loads((bench.ROOT / "benchmarks/releases.json").read_text())
+    published = next(env for env in matrix["environments"] if env["id"] == "latest-published")
+    _, installed = bench.setup(published, tmp_path, None, "3.13")
+    assert installed["shared_protocols"] == {"dataset": 1, "validation": 1}
+    engines = installed["engine_sources"]
+    assert engines["dataset"] and engines["dataset"] == engines["validation"]
+    assert installed["packages"]["rdflib-turbo"]["native_sha256"]
+    assert installed["uv_lock_sha256"]
+
+
+def test_identity_rejects_different_shared_engines(monkeypatch):
+    from importlib import metadata
+    from types import SimpleNamespace
+
+    bench = module()
+    distributions = [
+        SimpleNamespace(metadata={"Name": name}, version="1", files=[], read_text=lambda _: None)
+        for name in bench.TURBO
+    ]
+    monkeypatch.setattr(metadata, "distributions", lambda: distributions)
+    monkeypatch.setitem(
+        sys.modules,
+        "rdflib_turbo",
+        SimpleNamespace(
+            _native=SimpleNamespace(SHARED_SHACL_PROTOCOL=1, SHACL_ENGINE_FINGERPRINT="dataset")
+        ),
+    )
+    monkeypatch.setitem(
+        sys.modules,
+        "pyshacl_turbo",
+        SimpleNamespace(
+            SHARED_DATASET_PROTOCOL=1,
+            _native=SimpleNamespace(SHACL_ENGINE_FINGERPRINT="different"),
+        ),
+    )
+    with pytest.raises(RuntimeError, match="different canonical SHACL engine sources"):
+        bench.identity()
+
+
 @pytest.mark.parametrize("platform_name", ["posix", "nt"])
 def test_setup_selects_the_native_platform_virtual_environment_interpreter(
     tmp_path, monkeypatch, platform_name
