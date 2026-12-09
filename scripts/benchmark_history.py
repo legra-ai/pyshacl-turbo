@@ -222,7 +222,8 @@ def expected_tree(checkout, base, additions):
                 input_bytes=base64.b64decode(addition["contents"], validate=True),
             )
             git("update-index", "--add", "--cacheinfo", "100644", blob, addition["path"])
-        return git("write-tree")
+        # Unchanged immutable blobs remain promised by the authoritative remote.
+        return git("write-tree", "--missing-ok")
 
 
 def publish_additions(
@@ -312,6 +313,36 @@ def additions(directory, run_id):
     ]
 
 
+def clone_history(url, checkout, run_id):
+    """Retain the complete tree while fetching only metadata read by the publisher."""
+    run(
+        "git",
+        "clone",
+        "--depth",
+        "1",
+        "--single-branch",
+        "--branch",
+        "benchmark-results",
+        "--filter=blob:none",
+        "--no-checkout",
+        url,
+        checkout,
+    )
+    if run("git", "-C", checkout, "ls-tree", "--name-only", "HEAD", "--", f"runs/{run_id}"):
+        raise ValueError(f"Run already exists: {run_id}")
+    run(
+        "git",
+        "-C",
+        checkout,
+        "sparse-checkout",
+        "set",
+        "--no-cone",
+        "/.benchmark-history-format.json",
+        "/history.json",
+    )
+    run("git", "-C", checkout, "checkout", "--quiet", "HEAD")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifacts", required=True, type=Path)
@@ -333,17 +364,7 @@ def main():
             raise RuntimeError(
                 "Initialize the signed artifact branch with scripts/init_benchmark_history.py before publishing"
             )
-        run(
-            "git",
-            "clone",
-            "--depth",
-            "1",
-            "--single-branch",
-            "--branch",
-            "benchmark-results",
-            url,
-            checkout,
-        )
+        clone_history(url, checkout, args.run_id)
         if json.loads((checkout / ".benchmark-history-format.json").read_text()) != FORMAT:
             raise RuntimeError("The benchmark-results branch is not owned by this publisher")
         head = run("git", "-C", checkout, "rev-parse", "HEAD")
