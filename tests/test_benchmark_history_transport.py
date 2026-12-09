@@ -4,7 +4,6 @@ import base64
 import json
 import random
 import sys
-from pathlib import Path
 
 import pytest
 from test_benchmark_history import artifacts, module
@@ -173,15 +172,15 @@ def test_main_uses_bounded_signed_transport_for_complete_reports(tmp_path, monke
     def run(*arguments):
         if arguments[1] == "ls-remote":
             return HEAD + " refs/heads/benchmark-results"
-        if arguments[1] == "clone":
-            checkout = Path(arguments[-1])
-            checkout.mkdir()
-            (checkout / ".benchmark-history-format.json").write_text(json.dumps(bench.FORMAT))
-            return ""
         assert arguments[-2:] == ("rev-parse", "HEAD")
         return HEAD
 
+    def clone_history(url, checkout, run_id):
+        checkout.mkdir()
+        (checkout / ".benchmark-history-format.json").write_text(json.dumps(bench.FORMAT))
+
     monkeypatch.setattr(bench, "run", run)
+    monkeypatch.setattr(bench, "clone_history", clone_history)
     monkeypatch.setattr(bench, "api", execute)
     monkeypatch.setattr(bench, "expected_tree", lambda checkout, base, batch: "c" * 40)
     monkeypatch.setattr(bench, "MAX_COMMIT_REQUEST_BYTES", limit, raising=False)
