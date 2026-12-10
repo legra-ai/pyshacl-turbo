@@ -6,6 +6,8 @@ Timing and whole-process peak RSS are descriptive measurements on shared CI mach
 
 | Date | Platform | Candidate versions | Report | Raw evidence | CI run |
 |---|---|---|---|---|---|
+| 2026-12-10T20:08:21.730302+00:00 | ubuntu-latest | owlrl-turbo 0.2.0a8, pyshacl-turbo 0.10.19, rdflib-turbo 0.2.0a62 | [report](runs/48632566433-1/ubuntu-latest/releases.md) | [JSON.gz](runs/48632566433-1/ubuntu-latest/releases.json.gz) | [run](https://github.com/legra-ai/pyshacl-turbo/actions/runs/48632566433) |
+| 2026-12-10T20:05:21.562695+00:00 | macos-latest | owlrl-turbo 0.2.0a8, pyshacl-turbo 0.10.19, rdflib-turbo 0.2.0a62 | [report](runs/48632566433-1/macos-latest/releases.md) | [JSON.gz](runs/48632566433-1/macos-latest/releases.json.gz) | [run](https://github.com/legra-ai/pyshacl-turbo/actions/runs/48632566433) |
 | 2026-12-10T00:28:21.295305+00:00 | macos-latest | owlrl-turbo 0.2.0a8, pyshacl-turbo 0.10.19, rdflib-turbo 0.2.0a62 | [report](runs/48424487714-1/macos-latest/releases.md) | [JSON.gz](runs/48424487714-1/macos-latest/releases.json.gz) | [run](https://github.com/legra-ai/pyshacl-turbo/actions/runs/48424487714) |
 | 2026-12-10T00:20:52.394678+00:00 | ubuntu-latest | owlrl-turbo 0.2.0a8, pyshacl-turbo 0.10.19, rdflib-turbo 0.2.0a62 | [report](runs/48424487714-1/ubuntu-latest/releases.md) | [JSON.gz](runs/48424487714-1/ubuntu-latest/releases.json.gz) | [run](https://github.com/legra-ai/pyshacl-turbo/actions/runs/48424487714) |
 | 2026-12-09T23:25:48.682534+00:00 | macos-latest | owlrl-turbo 0.2.0a8, pyshacl-turbo 0.10.19, rdflib-turbo 0.2.0a62 | [report](runs/48424398050-1/macos-latest/releases.md) | [JSON.gz](runs/48424398050-1/macos-latest/releases.json.gz) | [run](https://github.com/legra-ai/pyshacl-turbo/actions/runs/48424398050) |
