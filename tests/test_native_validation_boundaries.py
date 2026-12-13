@@ -36,7 +36,6 @@ from rdflib import Graph
         "sh:rule [a sh:SPARQLRule]",
         "sh:rule [a sh:SPARQLRule; sh:construct 1]",
         'sh:rule [a sh:SPARQLRule; sh:construct "SELECT ?this WHERE {}"]',
-        "sh:rule [a sh:TripleRule; sh:subject sh:this; sh:predicate ex:p]",
         "sh:rule [a ex:UnsupportedRule]",
         "sh:expression [sh:filterShape ex:Check]",
         "sh:expression [ex:unknown ()]",
@@ -49,6 +48,17 @@ def test_invalid_executable_declarations_fail_before_use(declaration):
     ex:S a sh:NodeShape; sh:targetNode ex:s; {declaration}.
     """
     with pytest.raises((ValueError, NotImplementedError)):
+        turbo.compile_shapes(Graph().parse(data=source, format="turtle"), advanced=True)
+
+
+def test_triple_rule_cardinality_fails_before_use_with_the_reference_error():
+    # pySHACL 0.40.2 raises RuntimeError("No sh:object") while loading the rule.
+    source = """@prefix sh: <http://www.w3.org/ns/shacl#>.
+    @prefix ex: <https://example.org/>.
+    ex:S a sh:NodeShape; sh:targetNode ex:s;
+        sh:rule [a sh:TripleRule; sh:subject sh:this; sh:predicate ex:p].
+    """
+    with pytest.raises(RuntimeError, match="^No sh:object$"):
         turbo.compile_shapes(Graph().parse(data=source, format="turtle"), advanced=True)
 
 
