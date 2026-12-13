@@ -23,7 +23,6 @@ from rdflib import Graph
         'sh:uniqueLang "invalid"',
         'sh:closed "invalid"',
         "sh:closed true; sh:ignoredProperties (1)",
-        'sh:equals "not an IRI"',
         "sh:lessThan [sh:inversePath ex:p]",
         "sh:property ex:MissingPath",
         "sh:sparql [sh:select 1]",
@@ -36,7 +35,6 @@ from rdflib import Graph
         "sh:rule [a sh:SPARQLRule]",
         "sh:rule [a sh:SPARQLRule; sh:construct 1]",
         'sh:rule [a sh:SPARQLRule; sh:construct "SELECT ?this WHERE {}"]',
-        "sh:rule [a sh:TripleRule; sh:subject sh:this; sh:predicate ex:p]",
         "sh:rule [a ex:UnsupportedRule]",
         "sh:expression [sh:filterShape ex:Check]",
         "sh:expression [ex:unknown ()]",
@@ -63,3 +61,29 @@ def test_invalid_length_declarations_raise_the_reference_constraint_error():
         "sh:minLength value must be a literal value with an integer.",
         "https://www.w3.org/TR/shacl/#MinLengthConstraintComponent",
     ]
+
+
+@pytest.mark.parametrize(
+    "declaration,error_type,message",
+    [
+        (
+            'sh:equals "not an IRI"',
+            turbo.ShapeLoadError,
+            "Values of a property path cannot be a Literal",
+        ),
+        (
+            "sh:rule [a sh:TripleRule; sh:subject sh:this; sh:predicate ex:p]",
+            RuntimeError,
+            "^No sh:object$",
+        ),
+    ],
+)
+def test_invalid_paths_and_incomplete_rules_keep_their_specific_load_errors(
+    declaration, error_type, message
+):
+    source = f"""@prefix sh: <http://www.w3.org/ns/shacl#>.
+    @prefix ex: <https://example.org/>.
+    ex:S a sh:NodeShape; sh:targetNode ex:s; {declaration}.
+    """
+    with pytest.raises(error_type, match=message):
+        turbo.compile_shapes(Graph().parse(data=source, format="turtle"), advanced=True)

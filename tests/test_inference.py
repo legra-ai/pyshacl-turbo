@@ -163,12 +163,15 @@ def test_key_requires_a_common_value_for_every_property():
 
 
 @pytest.mark.parametrize("key", ['("bad")', "ex:Broken"])
-def test_malformed_key_fails_without_committing_inference(key):
-    data = turbo.load_from_source(PREFIX + f"ex:C owl:hasKey {key}. ex:a a ex:C.")
-    before = set(data)
-    with pytest.raises(ValueError):
-        turbo.validate(data, shacl_graph=graph(""), inference="owlrl", inplace=True)
-    assert set(data) == before
+def test_malformed_key_is_inactive_like_the_reference(key):
+    # pySHACL 0.40.2 (owlrl 7.6.2) ignores a hasKey whose object is not a list of
+    # properties and still closes the rest of the graph; so does the provider.
+    source = PREFIX + f"ex:C owl:hasKey {key}. ex:a a ex:C."
+    reference = Graph().parse(data=source, format="turtle")
+    data = turbo.load_from_source(source)
+    expected = pyshacl.validate(reference, shacl_graph=Graph(), inference="owlrl", inplace=True)
+    actual = turbo.validate(data, shacl_graph=graph(""), inference="owlrl", inplace=True)
+    assert actual[0] == expected[0] is True
 
 
 @pytest.mark.parametrize("named_individual", [False, True])
