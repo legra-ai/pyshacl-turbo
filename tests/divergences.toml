@@ -84,9 +84,9 @@ adr = "docs/adr/0021-standard-rdf-inference-output.md"
 [[divergence]]
 suite = "w3c-shacl12"
 case = "core/node/datatype-003.ttl::datatype-003"
-kind = "gap"
+kind = "intentional"
 baseline = "pyshacl"
-reason = "Turbo rejects a SHACL 1.2 parameter form (a list-valued sh:datatype, sh:class, sh:nodeKind, sh:equals or sh:disjoint) at shape load; pySHACL loads the shapes and only fails the W3C expectation."
+reason = "Turbo passes the pinned W3C SHACL 1.2 expectation for list-valued sh:datatype alternatives; plain pySHACL still misses that expectation."
 adr = "docs/adr/0047-conformance-divergence-ledger.md"
 
 [[divergence]]
@@ -124,9 +124,9 @@ adr = "docs/adr/0047-conformance-divergence-ledger.md"
 [[divergence]]
 suite = "w3c-shacl12"
 case = "core/node/nodeKind-002.ttl::nodeKind-002"
-kind = "gap"
+kind = "intentional"
 baseline = "pyshacl"
-reason = "Turbo rejects a SHACL 1.2 parameter form (a list-valued sh:datatype, sh:class, sh:nodeKind, sh:equals or sh:disjoint) at shape load; pySHACL loads the shapes and only fails the W3C expectation."
+reason = "Turbo passes the pinned W3C SHACL 1.2 expectation for primitive sh:nodeKind alternatives; plain pySHACL still misses that expectation."
 adr = "docs/adr/0047-conformance-divergence-ledger.md"
 
 [[divergence]]
@@ -156,33 +156,33 @@ adr = "docs/adr/0047-conformance-divergence-ledger.md"
 [[divergence]]
 suite = "w3c-shacl12"
 case = "core/property/class-002.ttl::class-002"
-kind = "gap"
+kind = "intentional"
 baseline = "pyshacl"
-reason = "Turbo rejects a SHACL 1.2 parameter form (a list-valued sh:datatype, sh:class, sh:nodeKind, sh:equals or sh:disjoint) at shape load; pySHACL loads the shapes and only fails the W3C expectation."
+reason = "Turbo passes the pinned W3C SHACL 1.2 expectation for list-valued sh:class alternatives; plain pySHACL still misses that expectation."
 adr = "docs/adr/0047-conformance-divergence-ledger.md"
 
 [[divergence]]
 suite = "w3c-shacl12"
 case = "core/property/datatype-004.ttl::datatype-004"
-kind = "gap"
+kind = "intentional"
 baseline = "pyshacl"
-reason = "Turbo rejects a SHACL 1.2 parameter form (a list-valued sh:datatype, sh:class, sh:nodeKind, sh:equals or sh:disjoint) at shape load; pySHACL loads the shapes and only fails the W3C expectation."
+reason = "Turbo passes the pinned W3C SHACL 1.2 expectation for list-valued sh:datatype alternatives; plain pySHACL still misses that expectation."
 adr = "docs/adr/0047-conformance-divergence-ledger.md"
 
 [[divergence]]
 suite = "w3c-shacl12"
 case = "core/property/disjoint-002.ttl::disjoint-002"
-kind = "gap"
+kind = "intentional"
 baseline = "pyshacl"
-reason = "Turbo rejects a SHACL 1.2 parameter form (a list-valued sh:datatype, sh:class, sh:nodeKind, sh:equals or sh:disjoint) at shape load; pySHACL loads the shapes and only fails the W3C expectation."
+reason = "Turbo passes the pinned W3C SHACL 1.2 expectation for sh:disjoint sequence property paths; plain pySHACL still misses that expectation."
 adr = "docs/adr/0047-conformance-divergence-ledger.md"
 
 [[divergence]]
 suite = "w3c-shacl12"
 case = "core/property/equals-002.ttl::equals-002"
-kind = "gap"
+kind = "intentional"
 baseline = "pyshacl"
-reason = "Turbo rejects a SHACL 1.2 parameter form (a list-valued sh:datatype, sh:class, sh:nodeKind, sh:equals or sh:disjoint) at shape load; pySHACL loads the shapes and only fails the W3C expectation."
+reason = "Turbo passes the pinned W3C SHACL 1.2 expectation for sh:equals sequence property paths; plain pySHACL still misses that expectation."
 adr = "docs/adr/0047-conformance-divergence-ledger.md"
 
 [[divergence]]

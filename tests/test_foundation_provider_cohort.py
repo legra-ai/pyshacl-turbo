@@ -5,15 +5,15 @@ import tomllib
 from packaging.requirements import Requirement
 from packaging.version import Version
 
-PROVIDER = Version("0.2.0a62")
-# Original published provider artifacts, independently matched to successful CI
-# and source32bb9c351c7fbedd188d8ff19264aae0c29a6bb4, not candidate overrides.
-SDIST = "sha256:194ddc4abf8ff0c7bf8d40d90fd77396203354476be6d72d361b3baa5a5530d1"
+PROVIDER = Version("0.2.0a68")
+# Original published provider artifacts, matched to the PyPI registry
+# publication, not candidate overrides.
+SDIST = "sha256:3d30996287514c9a1e3177cfa89e6fbd10441ae8028886725c3f8557eee05e6a"
 WHEELS = {
-    "sha256:4ccec43f6bee6276a98bbb33d09ed3cb3c249afb1c2c0b4d124ac0782ffbe8e1",
-    "sha256:14638b48b3f55327f2ef5777e3c9401ad348a5c6745a20f3107ec607752538c6",
-    "sha256:81e66ad782c1ea1212d9dbb6fb1c8af17fe43bb67275319c31992608ad9f527c",
-    "sha256:9dec03404e8909ee1bb4240a9d000ad25f6d07cb838d0f818f1d42008893c734",
+    "sha256:2e9fff7c2060b6c168dd2d3f5e812fed7d07a362bef0c0d05cc7d4ad03c6fa42",
+    "sha256:38a027329329ae58aa5199f8b60ad6de2b894d058045c6bc12936ffd792f5bd5",
+    "sha256:826a7e9ed56542f04934ae00684a9cbbf87b53913f4491eda22157c4db24b719",
+    "sha256:61bc39653fda06646450a160b6071ffea1df38edf8bfafedae7ff1f57203c790",
 }
 
 
