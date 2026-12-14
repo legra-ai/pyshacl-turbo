@@ -211,8 +211,8 @@ def _dataset_preparation(operation, *args):
     try:
         return operation(*args)
     except RuntimeError as failure:
-        # Restore outside the public RuntimeError translator, preserving the
-        # actual first source exception without inspecting user error attributes.
+        # Preserve the first selected-source interruption across the public
+        # boundary without inspecting user error attributes.
         raise _native.SelectedSourceInterruption(failure, sys.exc_info()[2]) from None
 
 
