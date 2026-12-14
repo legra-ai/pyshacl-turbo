@@ -9,6 +9,7 @@ _VALUE_COMPARISON_POLICY = _bindings._VALUE_COMPARISON_POLICY
 CompiledShapes = _bindings.CompiledShapes
 TargetData = _bindings.TargetData
 ValidationFailure = _bindings.ValidationFailure
+ReportableRuntimeFailure = _bindings.ReportableRuntimeFailure
 ShapeLoadFailure = _bindings.ShapeLoadFailure
 ConstraintLoadFailure = _bindings.ConstraintLoadFailure
 parse_rdf = _bindings.parse_rdf
