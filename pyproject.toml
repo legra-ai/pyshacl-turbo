@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyshacl-turbo"
-version = "0.10.20"
+version = "0.10.21"
 description = "A Rust SHACL engine with Python bindings and pySHACL-compatible APIs"
 readme = "README.md"
 requires-python = ">=3.11,<3.16"
@@ -21,7 +21,7 @@ classifiers = [
 ]
 dependencies = [
     "rdflib[html]>=7.3,<8",
-    "rdflib-turbo==0.2.0a67",
+    "rdflib-turbo==0.2.0a68",
 ]
 
 [project.urls]
@@ -36,7 +36,7 @@ test = [
     "pyshacl[oxigraph]==0.40.2",
     "ruff>=0.12",
     "pyyaml>=6,<7",
-    "rdflib-turbo==0.2.0a67",
+    "rdflib-turbo==0.2.0a68",
     "owlrl-turbo>=0.2.0a1,<0.3",
 ]
 
