@@ -23,7 +23,8 @@ env:
 
 jobs:
   benchmark:
-    timeout-minutes: 45
+    # Include cold native builds and both measurement stages in the job budget.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

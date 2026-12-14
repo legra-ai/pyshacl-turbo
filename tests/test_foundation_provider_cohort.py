@@ -55,11 +55,13 @@ def test_locked_owl_peer_preserves_the_reference_graph_ledger(canonical_release_
     selected = [row for row in lock["package"] if row["name"] == "owlrl-turbo"]
     assert len(selected) == 1
     peer = selected[0]
-    assert peer["version"] == "0.2.0a8"
+    # The signed upstream release bundle at 4042472336ffba53e0e746302a415210e5fe2b87
+    # contains the same wheel and sdist bytes as PyPI.
+    assert peer["version"] == "0.2.0a10"
     assert peer["source"] == {"registry": "https://pypi.org/simple"}
     assert peer["sdist"]["hash"] == (
-        "sha256:71e9e041040e920c5edb9d2edf16930a091858287e7735d71868fadfe617c1e6"
+        "sha256:b570d1995c2594ceeab0c8ce6bf890b093676aa902e584e8fd633464bbd8d7d0"
     )
     assert {wheel["hash"] for wheel in peer["wheels"]} == {
-        "sha256:401d9fedf9d221228764b81b343370bd75f1b53312b1902ff6fce47309be915c"
+        "sha256:96797f62969cec1056cfca219cc3b689c1ee9a5ece62ea8466d0fbd0d3e2341e"
     }

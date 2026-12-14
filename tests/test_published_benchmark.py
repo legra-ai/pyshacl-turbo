@@ -89,6 +89,8 @@ def test_builder_receives_original_provider_and_owl_archives_without_git_guesses
 def test_shared_workflow_prepares_published_originals_and_requires_worker_oracles():
     document = yaml.safe_load((ROOT / ".github/workflows/shared-pipeline.yml").read_text())
     job = document["jobs"]["benchmark"]
+    # The job includes a cold native build before both required measurement stages.
+    assert job["timeout-minutes"] >= 90
     steps = job["steps"]
     prepare = next(
         i
