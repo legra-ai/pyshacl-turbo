@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyshacl-turbo"
-version = "0.10.23"
+version = "0.10.24"
 description = "A Rust SHACL engine with Python bindings and pySHACL-compatible APIs"
 readme = "README.md"
 requires-python = ">=3.11,<3.16"
