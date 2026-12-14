@@ -51,6 +51,14 @@ the pinned inventory. In the upstream suite, `bad_test_070` is locally corrected
 and the two native equivalents are first-party; only vendored cases count as
 upstream passes. Direct-contract probes are first-party.
 
+Provider dependencies use bounded compatible requirements; `uv.lock` selects the
+exact published provider used for verification and report freshness. A compatible
+requirement must admit that locked version. Coverage rejects missing, ambiguous,
+non-registry or out-of-range provider locks and verifies the original registry
+archives and installed payloads. Historical exact requirements remain valid
+measurement inputs. This separates consumer compatibility from reproducibility;
+no validation input is selected by a floating registry lookup.
+
 The direct-contract report names the measured pySHACL, facade and provider
 versions. A test fails when the reference or provider version differs from the
 pins, when the facade version is more than one release behind the project

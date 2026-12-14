@@ -108,10 +108,6 @@ def _failure_result(function):
         except ValidationFailure as failure:
             failure.message = str(failure)
             return False, failure, f"Validation Failure - {failure}"
-        except (NotImplementedError, ReportableRuntimeError):
-            raise
-        except RuntimeError as error:
-            raise ReportableRuntimeError(str(error)) from error
 
     return wrapped
 
