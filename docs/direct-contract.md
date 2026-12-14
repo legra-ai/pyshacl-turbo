@@ -1,9 +1,9 @@
 # Direct pySHACL comparison
 
-Reference: pySHACL 0.40.2. Turbo: 0.10.22 with rdflib-turbo 0.2.0a68.
-Measured: 2026-12-14T09:31:02.701397+00:00; installed shared native provider and pure Python facade.
+Reference: pySHACL 0.40.2. Turbo: 0.10.23 with rdflib-turbo 0.2.0a69.
+Measured: 2026-12-14T14:10:23.860106+00:00; installed shared native provider and pure Python facade.
 Platform: macOS-27.0.1-arm64-arm-64bit-Mach-O. Python: 3.13.18.
-Source fingerprint: `583f4989a07b1303707d0828f4417520bae8c2df5a2438ec2213a1c56838e023`.
+Source fingerprint: `1c41eaf86bbd6fa1fcc08c1172408fce2c47375a76e3fe9f458fcedba9344592`.
 
 Each row calls the actual public package without the upstream test bridge.
 RDF comparison preserves literal terms, graph scope and blank-node sharing;
@@ -16,53 +16,53 @@ observation encoding. Every timed repetition must match. Speedups are shown only
 when all measured observations agree; they apply to these small fixtures only.
 Reference errors/timeouts remain separate and never count as compatibility passes.
 
-Outcomes: {'equal': 56, 'reference_error': 1, 'different': 4, 'reference_timeout': 1}. This catalogue is not universal compatibility coverage.
+Outcomes: {'equal': 57, 'reference_error': 1, 'different': 3, 'reference_timeout': 1}. This catalogue is not universal compatibility coverage.
 Every probe is first-party. Each non-equal case is an entry in the
 [divergence ledger](../tests/divergences.toml); see ADR 0047.
 
 | Case | Outcome | Differences | Ledger | Speedup |
 | --- | --- | --- | --- | --- |
-| validate/graph/violation | equal |  |  | 0.78× |
-| validate/graph/conforming | equal |  |  | 0.32× |
-| validate/dataset/violation | equal |  |  | 3.96× |
-| validate/dataset/conforming | equal |  |  | 0.31× |
-| validate/store/violation | equal |  |  | 1.46× |
-| validate/store/conforming | equal |  |  | 0.78× |
-| validate/text/violation | equal |  |  | 0.68× |
-| validate/text/conforming | equal |  |  | 0.33× |
-| validate/bytes/violation | equal |  |  | 0.82× |
-| validate/bytes/conforming | equal |  |  | 1.28× |
-| validate/list | equal |  |  | 0.31× |
-| validate_each/list | equal |  |  | 0.76× |
-| validate/tuple | equal |  |  | 0.95× |
-| validate_each/tuple | equal |  |  | 0.50× |
-| validate/user-list | equal |  |  | 0.24× |
-| validate_each/user-list | equal |  |  | 0.91× |
+| validate/graph/violation | equal |  |  | 0.84× |
+| validate/graph/conforming | equal |  |  | 0.47× |
+| validate/dataset/violation | equal |  |  | 0.81× |
+| validate/dataset/conforming | equal |  |  | 0.41× |
+| validate/store/violation | equal |  |  | 0.73× |
+| validate/store/conforming | equal |  |  | 0.21× |
+| validate/text/violation | equal |  |  | 0.83× |
+| validate/text/conforming | equal |  |  | 0.51× |
+| validate/bytes/violation | equal |  |  | 0.87× |
+| validate/bytes/conforming | equal |  |  | 0.55× |
+| validate/list | equal |  |  | 0.70× |
+| validate_each/list | equal |  |  | 0.74× |
+| validate/tuple | equal |  |  | 0.76× |
+| validate_each/tuple | equal |  |  | 0.86× |
+| validate/user-list | equal |  |  | 0.80× |
+| validate_each/user-list | equal |  |  | 1.49× |
 | validate_each/reject-empty-list | equal |  |  | — |
 | validate_each/reject-graph | equal |  |  | — |
 | validate_each/reject-text | equal |  |  | — |
-| validate/legacy-positional | equal |  |  | 0.72× |
-| validate_each/legacy-positional | equal |  |  | 1.39× |
-| shacl_rules/legacy-positional | equal |  |  | 1.08× |
-| validate/rules-focus | equal |  |  | 0.67× |
-| shacl_rules/rules-focus | equal |  |  | 0.46× |
-| validate/rules-shape | equal |  |  | 0.40× |
-| shacl_rules/rules-shape | equal |  |  | 0.25× |
-| validate/rules-untargeted | equal |  |  | 0.92× |
-| shacl_rules/rules-untargeted | equal |  |  | 0.68× |
-| validate/rules-override-target | equal |  |  | 0.60× |
-| shacl_rules/rules-override-target | equal |  |  | 0.47× |
-| shacl_rules/serialize-trig | equal |  |  | 1.35× |
-| shacl_rules/serialize-turtle | equal |  |  | 0.34× |
-| shacl_rules/serialize-nt | equal |  |  | 0.35× |
-| shacl_rules/serialize-json-ld | equal |  |  | 0.82× |
+| validate/legacy-positional | equal |  |  | 0.79× |
+| validate_each/legacy-positional | equal |  |  | 0.80× |
+| shacl_rules/legacy-positional | equal |  |  | 0.36× |
+| validate/rules-focus | equal |  |  | 0.74× |
+| shacl_rules/rules-focus | equal |  |  | 0.63× |
+| validate/rules-shape | equal |  |  | 0.81× |
+| shacl_rules/rules-shape | equal |  |  | 0.45× |
+| validate/rules-untargeted | equal |  |  | 0.62× |
+| shacl_rules/rules-untargeted | equal |  |  | 0.46× |
+| validate/rules-override-target | equal |  |  | 0.59× |
+| shacl_rules/rules-override-target | equal |  |  | 0.55× |
+| shacl_rules/serialize-trig | equal |  |  | 0.74× |
+| shacl_rules/serialize-turtle | equal |  |  | 0.70× |
+| shacl_rules/serialize-nt | equal |  |  | 0.64× |
+| shacl_rules/serialize-json-ld | equal |  |  | 0.55× |
 | shacl_rules/serialize-xml | reference_error |  | intentional | — |
 | inference/rdfs/complete-closure | different | mutation | intentional | — |
 | inference/owlrl/complete-closure | different | mutation | intentional | — |
 | inference/both/complete-closure | different | mutation | intentional | — |
 | errors/shape-load | equal |  |  | — |
 | errors/constraint-load | equal |  |  | — |
-| errors/rule-load | different | error | gap | — |
+| errors/rule-load | equal |  |  | — |
 | reference/empty-document-autodetection | reference_timeout |  | intentional | — |
 | exports/validate | equal |  |  | — |
 | exports/validate_each | equal |  |  | — |

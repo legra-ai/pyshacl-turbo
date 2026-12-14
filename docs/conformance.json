@@ -3,7 +3,7 @@
   "ledger": {
     "direct-contract": {
       "intentional": 5,
-      "gap": 1
+      "gap": 0
     },
     "pyshacl-cli": {
       "intentional": 4,
@@ -212,12 +212,12 @@
     },
     "versions": {
       "pyshacl": "0.40.2",
-      "pyshacl-turbo": "0.10.22",
-      "rdflib-turbo": "0.2.0a68"
+      "pyshacl-turbo": "0.10.23",
+      "rdflib-turbo": "0.2.0a69"
     },
     "outcomes": {
-      "different": 4,
-      "equal": 56,
+      "different": 3,
+      "equal": 57,
       "reference_error": 1,
       "reference_timeout": 1
     }

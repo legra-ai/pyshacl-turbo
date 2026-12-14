@@ -5,15 +5,14 @@ import tomllib
 from packaging.requirements import Requirement
 from packaging.version import Version
 
-PROVIDER = Version("0.2.0a68")
-# Original published provider artifacts, matched to the PyPI registry
-# publication, not candidate overrides.
-SDIST = "sha256:3d30996287514c9a1e3177cfa89e6fbd10441ae8028886725c3f8557eee05e6a"
+PROVIDER = Version("0.2.0a69")
+# Exact original published registry artifacts; candidate overrides are excluded.
+SDIST = "sha256:eeaa352eef11b5007d9210b2d6c6c4aa533b5267e76d936f2f6617e27c188109"
 WHEELS = {
-    "sha256:2e9fff7c2060b6c168dd2d3f5e812fed7d07a362bef0c0d05cc7d4ad03c6fa42",
-    "sha256:38a027329329ae58aa5199f8b60ad6de2b894d058045c6bc12936ffd792f5bd5",
-    "sha256:826a7e9ed56542f04934ae00684a9cbbf87b53913f4491eda22157c4db24b719",
-    "sha256:61bc39653fda06646450a160b6071ffea1df38edf8bfafedae7ff1f57203c790",
+    "sha256:4a8b0c702550c330a2336c27a1193afaee099d3941edc833c9fedbc3abd91a7d",
+    "sha256:5cf42d9ff2b8079ebdd4730c9e9a39249123846a6eb767f97eff2207b6b0644e",
+    "sha256:8b661bd150a9787d7f03fabe362860e73870850afd143a4c4f32477ec974486c",
+    "sha256:911efdcc3829da903205af193e3e85997dbc356a5dcc6a3dc18f91d6448cad95",
 }
 
 
@@ -34,7 +33,7 @@ def test_runtime_and_test_consumers_admit_the_verified_provider(canonical_releas
         assert PROVIDER in requirement.specifier, (
             f"{role} consumer cannot resolve with verified shared foundation {PROVIDER}: {requirement}"
         )
-        assert str(requirement.specifier) == f"=={PROVIDER}", role
+        assert str(requirement.specifier) == "<0.3,>=0.2.0a69", role
         assert requirement.url is None, "Original release consumers require registry provenance"
 
 
@@ -55,13 +54,12 @@ def test_locked_owl_peer_preserves_the_reference_graph_ledger(canonical_release_
     selected = [row for row in lock["package"] if row["name"] == "owlrl-turbo"]
     assert len(selected) == 1
     peer = selected[0]
-    # The signed upstream release bundle at 4042472336ffba53e0e746302a415210e5fe2b87
-    # contains the same wheel and sdist bytes as PyPI.
-    assert peer["version"] == "0.2.0a10"
+    assert peer["version"] == "0.2.0a13"
     assert peer["source"] == {"registry": "https://pypi.org/simple"}
-    assert peer["sdist"]["hash"] == (
-        "sha256:b570d1995c2594ceeab0c8ce6bf890b093676aa902e584e8fd633464bbd8d7d0"
+    assert (
+        peer["sdist"]["hash"]
+        == "sha256:ad74adb90fe20f80af0f92a2e5d81ee9e3fbf8b6f28c4b6838efaf8e0edf34ff"
     )
     assert {wheel["hash"] for wheel in peer["wheels"]} == {
-        "sha256:96797f62969cec1056cfca219cc3b689c1ee9a5ece62ea8466d0fbd0d3e2341e"
+        "sha256:7c6ff6620c4cc6359f1d0c608d4fadfa8080d9163204d1184ee40b42386daf31",
     }

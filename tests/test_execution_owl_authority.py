@@ -30,8 +30,11 @@ class AuthorityTests(unittest.TestCase):
 
     def test_uv_rejects_a_requirement_that_excludes_the_locked_peer(self):
         manifest = (ROOT / "pyproject.toml").read_text()
-        original = "owlrl-turbo>=0.2.0a1,<0.3"
-        self.assertIn(original, manifest)
+        original = next(
+            value
+            for value in tomllib.loads(manifest)["project"]["optional-dependencies"]["test"]
+            if value.startswith("owlrl-turbo")
+        )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "pyproject.toml").write_text(

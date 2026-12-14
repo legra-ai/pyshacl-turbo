@@ -108,10 +108,8 @@ def _failure_result(function):
         except ValidationFailure as failure:
             failure.message = str(failure)
             return False, failure, f"Validation Failure - {failure}"
-        except (NotImplementedError, ReportableRuntimeError):
-            raise
-        except RuntimeError as error:
-            raise ReportableRuntimeError(str(error)) from error
+        except _native.ReportableRuntimeFailure as failure:
+            raise ReportableRuntimeError(str(failure)) from failure
 
     return wrapped
 
@@ -215,8 +213,8 @@ def _dataset_preparation(operation, *args):
     try:
         return operation(*args)
     except RuntimeError as failure:
-        # Restore outside the public RuntimeError translator, preserving the
-        # actual first source exception without inspecting user error attributes.
+        # Preserve the first selected-source interruption across the public
+        # boundary without inspecting user error attributes.
         raise _native.SelectedSourceInterruption(failure, sys.exc_info()[2]) from None
 
 
@@ -669,7 +667,7 @@ def validate(
         logging.getLogger("pyshacl-turbo").debug("Validating with the native Rust engine")
     if sparql_mode:
         if inference not in (None, "none") or ont_graph is not None or inplace:
-            raise RuntimeError(
+            raise ReportableRuntimeError(
                 "SPARQL Remote Graph Mode does not support inference, ontology inoculation or inplace"
             )
         if isinstance(data_graph, str) and data_graph.startswith(("http:", "https:")):
@@ -705,7 +703,9 @@ def validate(
                 conformance=info.requested,
             )
         if multi_data_graphs_mode not in (None, "combine"):
-            raise RuntimeError(f"Unknown multi_data_graphs_mode: {multi_data_graphs_mode}")
+            raise ReportableRuntimeError(
+                f"Unknown multi_data_graphs_mode: {multi_data_graphs_mode}"
+            )
         combined = Graph()
         for source in data_graph:
             source_graph = union(load_from_source(source, rdf_format=data_graph_format))

@@ -33,6 +33,10 @@ def pins():
     for requirement in project["dependencies"] + project["optional-dependencies"]["test"]:
         if match := re.fullmatch(r"([a-z-]+)(?:\[[a-z]+\])?==(\S+)", requirement):
             pinned[match[1]] = match[2]
+    lock = tomllib.loads((ROOT / "uv.lock").read_text())
+    pinned["rdflib-turbo"] = next(
+        row["version"] for row in lock["package"] if row["name"] == "rdflib-turbo"
+    )
     return project["version"], pinned
 
 

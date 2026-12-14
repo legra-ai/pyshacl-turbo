@@ -5,6 +5,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+from packaging.requirements import Requirement
 
 
 def helper():
@@ -19,11 +20,11 @@ def test_registry_project_is_not_an_explicit_local_provider_declaration(canonica
     root = canonical_release_project
     manifest = tomllib.loads((root / "pyproject.toml").read_text())
     (requirement,) = [
-        text for text in manifest["project"]["dependencies"] if text.startswith("rdflib-turbo==")
+        text for text in manifest["project"]["dependencies"] if text.startswith("rdflib-turbo")
     ]
     lock = tomllib.loads((root / "uv.lock").read_text())
     (provider,) = [entry for entry in lock["package"] if entry["name"] == "rdflib-turbo"]
-    assert provider["version"] == requirement.split("==")[1]
+    assert provider["version"] in Requirement(requirement).specifier
     assert provider["source"] == {"registry": "https://pypi.org/simple"}
     with pytest.raises(ValueError, match="explicit sibling editable provider declaration"):
         helper().declaration(root)
