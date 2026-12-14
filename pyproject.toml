@@ -21,7 +21,7 @@ classifiers = [
 ]
 dependencies = [
     "rdflib[html]>=7.3,<8",
-    "rdflib-turbo==0.2.0a68",
+    "rdflib-turbo>=0.2.0a69,<0.3",
 ]
 
 [project.urls]
@@ -36,8 +36,8 @@ test = [
     "pyshacl[oxigraph]==0.40.2",
     "ruff>=0.12",
     "pyyaml>=6,<7",
-    "rdflib-turbo==0.2.0a68",
-    "owlrl-turbo>=0.2.0a1,<0.3",
+    "rdflib-turbo>=0.2.0a69,<0.3",
+    "owlrl-turbo>=0.2.0a13,<0.3",
 ]
 
 [project.scripts]

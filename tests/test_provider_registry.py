@@ -37,7 +37,7 @@ def test_facade_pins_the_published_shared_engine_for_runtime_and_tests(canonical
         for requirement in project["optional-dependencies"]["test"]
         if requirement.startswith("rdflib-turbo")
     ]
-    assert test_pins == [f"rdflib-turbo=={version}"]
+    assert test_pins == [f"rdflib-turbo>={version},<0.3"]
 
 
 def test_root_lock_retains_the_declared_registry_provider(canonical_release_project):
@@ -178,3 +178,16 @@ def test_exact_companion_universal_wheel_selection_has_no_platform_or_latest_gue
             "owlrl-turbo",
             "0.1.0a3",
         )
+
+
+def test_compatible_provider_requirement_uses_the_exact_registry_lock(tmp_path):
+    path = tmp_path / "pyproject.toml"
+    path.write_text('[project]\ndependencies=["rdflib-turbo>=0.2.0a69,<0.3"]\n')
+    lock = tmp_path / "uv.lock"
+    lock.write_text(
+        '[[package]]\nname="rdflib-turbo"\nversion="0.2.0a69"\nsource={registry="https://pypi.org/simple"}\n'
+    )
+    assert module().declared_version(path) == "0.2.0a69"
+    lock.write_text(lock.read_text().replace("0.2.0a69", "0.2.0a68"))
+    with pytest.raises(ValueError):
+        module().declared_version(path)

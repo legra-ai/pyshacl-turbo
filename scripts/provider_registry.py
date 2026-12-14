@@ -59,9 +59,39 @@ def declared_version(manifest):
     if len(providers) != 1:
         raise ValueError("Coverage requires one exact runtime provider pin")
     match = re.fullmatch(rf"rdflib[-_]turbo\s*==\s*({VERSION})", providers[0], re.IGNORECASE)
-    if match is None:
-        raise ValueError("Coverage requires one exact runtime provider pin")
-    return match.group(1)
+    if match is not None:
+        return match.group(1)
+    compatible = re.fullmatch(
+        rf"rdflib[-_]turbo\s*>=\s*({VERSION})\s*,\s*<\s*(\d+\.\d+)",
+        providers[0],
+        re.IGNORECASE,
+    )
+    if compatible is None:
+        raise ValueError(
+            "Coverage requires one exact runtime provider pin or bounded compatible requirement"
+        )
+    lock = tomllib.loads(manifest.with_name("uv.lock").read_text())
+    selected = [row for row in lock["package"] if row["name"] == "rdflib-turbo"]
+    if len(selected) != 1 or selected[0]["source"] != {"registry": "https://pypi.org/simple"}:
+        raise ValueError("Coverage requires one original registry provider in the lock")
+    version = selected[0]["version"]
+
+    def key(value):
+        parts = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:(a|b|rc)(\d+))?", value)
+        if parts is None:
+            raise ValueError("Unsupported locked provider version")
+        major, minor, patch, phase, number = parts.groups()
+        return (
+            int(major),
+            int(minor),
+            int(patch),
+            {"a": 0, "b": 1, "rc": 2, None: 3}[phase],
+            int(number or 0),
+        )
+
+    if not key(compatible.group(1)) <= key(version) < key(compatible.group(2) + ".0"):
+        raise ValueError("Locked provider is outside the declared compatible requirement")
+    return version
 
 
 def wheel_tags(filename):
