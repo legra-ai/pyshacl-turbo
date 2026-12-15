@@ -1,0 +1,13 @@
+[project]
+name = "latest-published"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "owlrl-turbo>=0.2.0a1,<1",
+    "pyshacl-turbo>=0.7.1,<1",
+    "rdflib==7.6.0",
+    "rdflib-turbo>=0.2.0a23,<1",
+]
+
+[tool.uv]
+prerelease = "allow"
