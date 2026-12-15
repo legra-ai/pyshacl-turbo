@@ -264,3 +264,43 @@ kind = "intentional"
 baseline = "pyshacl"
 reason = "Superset: Turbo's pyshacl command also accepts --rules (its pyshacl_rules implementation) and expands the rules; pySHACL rejects the option with exit 2."
 adr = "docs/adr/0049-pyshacl-import-alias.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "core/node/uniqueValuesFor-001.ttl::uniqueValuesFor-001"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Turbo passes the pinned W3C SHACL 1.2 expectation for declared-target property-set uniqueness; plain pySHACL misses that expectation."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "core/node/uniqueValuesFor-002.ttl::uniqueValuesFor-002"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Turbo passes the pinned W3C SHACL 1.2 expectation for declared-target property-set uniqueness; plain pySHACL misses that expectation."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "core/node/uniqueValuesFor-003.ttl::uniqueValuesFor-003"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Turbo passes the pinned W3C SHACL 1.2 expectation for declared-target property-set uniqueness; plain pySHACL misses that expectation."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "core/node/uniqueValuesFor-005.ttl::uniqueValuesFor-005"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Turbo passes the pinned W3C SHACL 1.2 expectation for declared-target property-set uniqueness; plain pySHACL misses that expectation."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "core/node/uniqueValuesFor-006.ttl::uniqueValuesFor-006"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Turbo passes the pinned W3C SHACL 1.2 expectation for declared-target property-set uniqueness; plain pySHACL misses that expectation."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
