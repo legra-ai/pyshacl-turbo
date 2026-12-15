@@ -42,8 +42,16 @@ def fake_uv(monkeypatch, gate, source, *, fail=False):
                 return subprocess.CompletedProcess(command, 1, "", "No matching distribution")
             project = Path(command[command.index("--directory") + 1])
             project.mkdir(exist_ok=True)
+            selected = next(
+                (
+                    value.split("==", 1)[1]
+                    for value in command
+                    if value.startswith("rdflib-turbo==")
+                ),
+                "0.2.0a7",
+            )
             (project / "uv.lock").write_text(
-                f'version = 1\n[[package]]\nname = "rdflib-turbo"\nsource = {source}\n'
+                f'version = 1\n[[package]]\nname = "rdflib-turbo"\nversion = "{selected}"\nsource = {source}\n'
             )
         return subprocess.CompletedProcess(command, 0, "pair compatible", "")
 
@@ -279,3 +287,80 @@ def test_newly_published_companion_invalidates_cached_empty_index(tmp_path, monk
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+def test_locked_provider_is_an_explicit_registry_resolution_input(tmp_path, monkeypatch):
+    gate = load_gate()
+    artifact = wheel(tmp_path, "rdflib-turbo>=0.2.0a7,<0.3")
+    commands = fake_uv(monkeypatch, gate, '{ registry = "https://pypi.org/simple" }')
+    gate.verify(artifact, provider_version="0.2.0a7")
+    add = next(command for command, _ in commands if "add" in command)
+    assert "rdflib-turbo==0.2.0a7" in add
+    assert str(artifact.resolve()) in add
+
+
+def test_real_resolver_keeps_locked_provider_when_a_newer_release_exists(tmp_path, monkeypatch):
+    import hashlib
+    import threading
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+    gate = load_gate()
+    for name, version, dependency in (
+        ("rdflib_turbo", "0.1.0a2", ""),
+        ("rdflib_turbo", "0.1.0a3", ""),
+        (
+            "pyshacl_turbo",
+            "0.1.0a2",
+            'Requires-Dist: rdflib-turbo>=0.1.0a2,<0.2; extra == "test"\n',
+        ),
+    ):
+        artifact = tmp_path / f"{name}-{version}-py3-none-any.whl"
+        info = f"{name}-{version}.dist-info"
+        with zipfile.ZipFile(artifact, "w") as archive:
+            archive.writestr(
+                f"{info}/METADATA",
+                f"Metadata-Version: 2.4\nName: {name}\nVersion: {version}\nProvides-Extra: test\n{dependency}\n",
+            )
+            archive.writestr(
+                f"{info}/WHEEL", "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
+            )
+            archive.writestr(f"{info}/RECORD", "")
+    index = tmp_path / "simple/rdflib-turbo"
+    index.mkdir(parents=True)
+    index.joinpath("index.html").write_text(
+        "".join(
+            f'<a href="../../{path.name}#sha256={hashlib.sha256(path.read_bytes()).hexdigest()}">{path.name}</a>'
+            for path in sorted(tmp_path.glob("rdflib_turbo-*.whl"))
+        )
+    )
+
+    class QuietHandler(SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(tmp_path)))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    monkeypatch.setattr(gate, "INDEX", f"http://127.0.0.1:{server.server_port}/simple/")
+    # This exercises the actual uv solver and installed distribution, without
+    # needing a synthetic native SHACL implementation in the fixture wheel.
+    monkeypatch.setattr(
+        gate,
+        "PROBE",
+        "from importlib.metadata import version; assert version('rdflib-turbo') == '0.1.0a2'",
+    )
+    monkeypatch.setattr(subprocess, "Popen", subprocess.Popen)
+    if hasattr(subprocess, "_fork_exec"):
+        monkeypatch.setattr(subprocess, "_fork_exec", subprocess._fork_exec)
+    try:
+        consumer = tmp_path / "pyshacl_turbo-0.1.0a2-py3-none-any.whl"
+        gate.verify(consumer, provider_version="0.1.0a2")
+        # An incompatible locked release must fail resolution, never switch to
+        # the newer provider admitted by the wheel's compatible requirement.
+        with pytest.raises(RuntimeError, match="No solution found"):
+            gate.verify(consumer, provider_version="0.1.0a1")
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()

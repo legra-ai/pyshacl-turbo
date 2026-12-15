@@ -175,9 +175,13 @@ def requirement(wheel):
         raise ValueError("The wheel must declare a registry requirement for rdflib-turbo")
 
 
-def verify(wheel, *, receipt=False):
+def verify(wheel, *, receipt=False, provider_version=None):
     wheel = Path(wheel).resolve(strict=True)
     requirement(wheel)
+    if provider_version is not None and not re.fullmatch(
+        r"\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?", provider_version
+    ):
+        raise ValueError("Expected an exact published provider version")
     install()
     environment = {
         key: value
@@ -211,6 +215,7 @@ def verify(wheel, *, receipt=False):
                 "--default-index",
                 INDEX,
                 wheel,
+                *([f"rdflib-turbo=={provider_version}"] if provider_version is not None else []),
             ],
             environment,
         )
@@ -218,6 +223,8 @@ def verify(wheel, *, receipt=False):
         providers = [package for package in lock["package"] if package["name"] == "rdflib-turbo"]
         if len(providers) != 1 or providers[0].get("source") != {"registry": INDEX}:
             raise ValueError("The companion must resolve exclusively from the PyPI registry")
+        if provider_version is not None and providers[0]["version"] != provider_version:
+            raise ValueError("Resolved provider differs from the requested locked version")
         run([*uv, "sync", "--locked", "--default-index", INDEX], environment)
         evidence = run(
             [
@@ -241,7 +248,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wheel", type=Path)
     parser.add_argument("--receipt", action="store_true")
+    parser.add_argument("--provider-version")
     arguments = parser.parse_args()
-    result = verify(arguments.wheel, receipt=arguments.receipt)
+    result = verify(
+        arguments.wheel, receipt=arguments.receipt, provider_version=arguments.provider_version
+    )
     if arguments.receipt:
         print(json.dumps(result))

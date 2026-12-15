@@ -57,7 +57,11 @@ requirement must admit that locked version. Coverage rejects missing, ambiguous,
 non-registry or out-of-range provider locks and verifies the original registry
 archives and installed payloads. Historical exact requirements remain valid
 measurement inputs. This separates consumer compatibility from reproducibility;
-no validation input is selected by a floating registry lookup.
+no validation input is selected by a floating registry lookup. The installed-wheel
+capability probe receives that exact locked provider as a resolver input alongside
+the original facade wheel. Both declarations must resolve together; publication
+of another compatible provider cannot change the measured pair. The separate
+floating published-stack monitor remains unconstrained (ADR 0038).
 
 The direct-contract report names the measured pySHACL, facade and provider
 versions. A test fails when the reference or provider version differs from the
