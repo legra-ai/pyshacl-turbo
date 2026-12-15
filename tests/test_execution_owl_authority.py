@@ -10,6 +10,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from packaging.version import Version
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -21,6 +23,11 @@ def module(name):
 
 
 class AuthorityTests(unittest.TestCase):
+    def test_execution_peer_includes_published_maintenance(self):
+        lock = tomllib.loads((ROOT / "uv.lock").read_text())
+        (peer,) = [item for item in lock["package"] if item["name"] == "owlrl-turbo"]
+        self.assertGreaterEqual(Version(peer["version"]), Version("0.2.0a14"))
+
     def test_current_bounded_requirement_selects_the_exact_locked_registry_peer(self):
         lock = tomllib.loads((ROOT / "uv.lock").read_text())
         expected = next(

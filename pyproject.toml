@@ -37,7 +37,7 @@ test = [
     "ruff>=0.12",
     "pyyaml>=6,<7",
     "rdflib-turbo>=0.2.0a71,<0.3",
-    "owlrl-turbo>=0.2.0a13,<0.3",
+    "owlrl-turbo>=0.2.0a14,<0.3",
 ]
 
 [project.scripts]
