@@ -147,7 +147,7 @@ def resolve(source, wheel, output):
     request = {"provider_version": version, "facade_wheel_sha256": digest(wheel)}
     write(output / "request.json", request)
     # This real installed registry probe precedes source downloads and compilation.
-    receipt = load("check_registry_pair").verify(wheel, receipt=True)
+    receipt = load("check_registry_pair").verify(wheel, receipt=True, provider_version=version)
     if receipt["provider"] != version or receipt["engine_source"] != "crates/engine":
         raise ValueError("Registry capability does not match the declared owned provider")
     write(output / "registry-capability.json", receipt)

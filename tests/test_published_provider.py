@@ -29,8 +29,9 @@ def test_incapable_registry_provider_stops_before_download_or_compilation(tmp_pa
     wheel.write_bytes(b"original")
     original = helper.load
 
-    def unavailable(wheel, *, receipt):
+    def unavailable(wheel, *, receipt, provider_version):
         assert receipt is True
+        assert provider_version == "0.2.0a9"
         raise RuntimeError("Registry provider has no native SHACL bindings")
 
     monkeypatch.setattr(
