@@ -18,7 +18,7 @@
       "gap": 0
     },
     "w3c-shacl12": {
-      "intentional": 20,
+      "intentional": 25,
       "gap": 0
     }
   },
@@ -138,9 +138,9 @@
       "VALIDATE": {
         "pyshacl-turbo": {
           "error": 9,
-          "fail": 51,
+          "fail": 46,
           "not-run": 11,
-          "pass": 203
+          "pass": 208
         },
         "pyshacl": {
           "error": 11,
@@ -153,9 +153,9 @@
     "outcomes": {
       "pyshacl-turbo": {
         "error": 9,
-        "fail": 51,
+        "fail": 46,
         "not-run": 670,
-        "pass": 203
+        "pass": 208
       },
       "pyshacl": {
         "error": 11,
@@ -165,8 +165,8 @@
       }
     },
     "relations": {
-      "beyond-pyshacl": 20,
-      "pyshacl-parity": 913
+      "beyond-pyshacl": 25,
+      "pyshacl-parity": 908
     },
     "not_run": {
       "NODE_EXPRESSIONS": 276,
@@ -212,8 +212,8 @@
     },
     "versions": {
       "pyshacl": "0.40.2",
-      "pyshacl-turbo": "0.10.25",
-      "rdflib-turbo": "0.2.0a71"
+      "pyshacl-turbo": "0.10.27",
+      "rdflib-turbo": "0.2.1"
     },
     "outcomes": {
       "different": 3,
