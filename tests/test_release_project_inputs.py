@@ -114,6 +114,36 @@ def test_verified_original_is_read_without_rewriting_candidate_or_original(tmp_p
     } == before
 
 
+def stable_policy(candidate, monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location(
+        "stable_release_policy", root / "tests/test_stable_release_policy.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "ROOT", candidate)
+    return module.StableReleasePolicyTests()
+
+
+def test_stable_publication_policy_reads_verified_original_candidate_metadata(
+    tmp_path, monkeypatch
+):
+    candidate, _, _, environment = authority(tmp_path)
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+    policy = stable_policy(candidate, monkeypatch)
+    assert policy.version() == "0.7.0"
+    policy.test_next_publication_has_a_stable_three_component_version()
+
+
+def test_stable_publication_policy_rejects_candidate_without_authority(tmp_path, monkeypatch):
+    candidate, _, _, environment = authority(tmp_path)
+    for name in environment:
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(ValueError, match="original.*authority"):
+        stable_policy(candidate, monkeypatch).version()
+
+
 @pytest.mark.parametrize(
     "damage",
     [
