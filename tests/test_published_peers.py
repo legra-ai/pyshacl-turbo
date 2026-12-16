@@ -165,7 +165,7 @@ def test_original_peer_archive_metadata_must_match_locked_registry_identity(
     assert requested == [("pyshacl-turbo", "0.6.1")]
 
 
-@pytest.mark.parametrize("provider_path", ["../rdflib-turbo", "../rdflib-turbo-other"])
+@pytest.mark.parametrize("provider_path", [None, "../rdflib-turbo", "../rdflib-turbo-other"])
 def test_restore_keeps_original_declaration_peer_distinct_from_current_acceptance(
     tmp_path, monkeypatch, provider_path
 ):
@@ -180,7 +180,15 @@ def test_restore_keeps_original_declaration_peer_distinct_from_current_acceptanc
     declared.mkdir()
     (declared / "pyproject.toml").write_text(
         '[project]\nname="pyshacl-turbo"\nversion="0.6.1"\n'
-        f'[tool.uv.sources]\nrdflib-turbo={{path="{provider_path}",editable=true}}\n'
+        + (
+            'dependencies=["rdflib-turbo>=0.2.0a19,<0.3"]\n'
+            if provider_path is None
+            else f'[tool.uv.sources]\nrdflib-turbo={{path="{provider_path}",editable=true}}\n'
+        )
+    )
+    (declared / "uv.lock").write_text(
+        '[[package]]\nname="rdflib-turbo"\nversion="0.2.0a19"\n'
+        'source={registry="https://pypi.org/simple"}\n'
     )
     owl = tmp_path / "original-owl"
     owl.mkdir()
@@ -213,7 +221,7 @@ def test_restore_keeps_original_declaration_peer_distinct_from_current_acceptanc
         "prepare_yaml_test_dependency",
         lambda source, output: yaml_calls.append((source, output)) or yaml,
     )
-    if provider_path != "../rdflib-turbo":
+    if provider_path not in (None, "../rdflib-turbo"):
         with pytest.raises(ValueError, match="native source peer"):
             module.restore(native, tmp_path)
         assert native.is_dir()
