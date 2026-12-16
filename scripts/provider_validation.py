@@ -255,7 +255,22 @@ def installed_yaml_receipt(owner, wheel, project, env):
 
 def install_test_peers(project, owl_wheel, yaml_wheel, authority, env):
     """Install explicit original test wheels without rebuilding or changing owner selection."""
-    run(["uv", "add", "--project", project, "--no-sync", owl_wheel, yaml_wheel], env=env)
+    # This scratch project validates one already verified registry authority.
+    # Compatible facade requirements must not float to a different provider
+    # while adding the original test peers.
+    run(
+        [
+            "uv",
+            "add",
+            "--project",
+            project,
+            "--no-sync",
+            f"rdflib-turbo=={authority['provider_version']}",
+            owl_wheel,
+            yaml_wheel,
+        ],
+        env=env,
+    )
     lock = tomllib.loads((project / "uv.lock").read_text())
     providers = [package for package in lock["package"] if package["name"] == "rdflib-turbo"]
     if (

@@ -230,9 +230,33 @@ def test_explicit_original_owl_and_yaml_wheels_precede_one_no_build_sync(tmp_pat
     owl, yaml = tmp_path / "original-owl.whl", tmp_path / "original-yaml.whl"
     module.install_test_peers(project, owl, yaml, {"provider_version": "0.2.0a19"}, {"FROZEN": "1"})
     assert calls == [
-        (["uv", "add", "--project", project, "--no-sync", owl, yaml], {"env": {"FROZEN": "1"}}),
+        (
+            ["uv", "add", "--project", project, "--no-sync", "rdflib-turbo==0.2.0a19", owl, yaml],
+            {"env": {"FROZEN": "1"}},
+        ),
         (["uv", "sync", "--project", project, "--locked", "--no-build"], {"env": {"FROZEN": "1"}}),
     ]
+
+
+def test_peer_resolution_cannot_silently_replace_verified_provider(tmp_path, monkeypatch):
+    module = helper()
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "uv.lock").write_text(
+        '[[package]]\nname="rdflib-turbo"\nversion="0.2.1"\n'
+        'source={registry="https://pypi.org/simple"}\n'
+    )
+    calls = []
+    monkeypatch.setattr(module, "run", lambda command, **kwargs: calls.append(command))
+    with pytest.raises(ValueError, match="exact published native provider"):
+        module.install_test_peers(
+            project,
+            tmp_path / "owl.whl",
+            tmp_path / "yaml.whl",
+            {"provider_version": "0.2.0a71"},
+            {},
+        )
+    assert len(calls) == 1  # Never sync a substituted provider.
 
 
 def test_yaml_loaded_probe_executes_only_the_verified_owner_helper(tmp_path, monkeypatch):

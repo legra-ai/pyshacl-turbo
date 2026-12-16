@@ -264,3 +264,43 @@ kind = "intentional"
 baseline = "pyshacl"
 reason = "Superset: Turbo's pyshacl command also accepts --rules (its pyshacl_rules implementation) and expands the rules; pySHACL rejects the option with exit 2."
 adr = "docs/adr/0049-pyshacl-import-alias.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "core/node/uniqueValuesFor-001.ttl::uniqueValuesFor-001"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Beyond pySHACL: Turbo implements sh:uniqueValuesFor for single-property keys within shape targets and matches the original W3C validation report; pySHACL ignores this constraint."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "core/node/uniqueValuesFor-002.ttl::uniqueValuesFor-002"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Beyond pySHACL: Turbo implements sh:uniqueValuesFor for composite keys within shape targets and matches the original W3C validation report; pySHACL ignores this constraint."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "core/node/uniqueValuesFor-003.ttl::uniqueValuesFor-003"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Beyond pySHACL: Turbo implements sh:uniqueValuesFor for keys across targetSubjectsOf nodes and matches the original W3C validation report; pySHACL ignores this constraint."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "core/node/uniqueValuesFor-005.ttl::uniqueValuesFor-005"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Beyond pySHACL: Turbo implements sh:uniqueValuesFor for three nodes sharing a key and matches the original W3C validation report; pySHACL ignores this constraint."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "core/node/uniqueValuesFor-006.ttl::uniqueValuesFor-006"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Beyond pySHACL: Turbo implements sh:uniqueValuesFor for nested sh:node validation against the reached shape target set and matches the original W3C validation report; pySHACL ignores this constraint."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"

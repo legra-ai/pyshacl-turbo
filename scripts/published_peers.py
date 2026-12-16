@@ -251,8 +251,16 @@ def restore(owner, output):
     facade_name = adjacent_peer(owner, "pyshacl-turbo")
     declared = prepare_declaration_peer(owner, output / "peers/pyshacl-turbo")
     declared_source = Path(declared["source"]).resolve(strict=True)
-    if adjacent_peer(declared_source, "rdflib-turbo") != native_name:
-        raise ValueError("Git declaration peer names a different native source peer")
+    declaration_manifest = tomllib.loads((declared_source / "pyproject.toml").read_text())
+    sources = declaration_manifest.get("tool", {}).get("uv", {}).get("sources", {})
+    if "rdflib-turbo" in sources:
+        if adjacent_peer(declared_source, "rdflib-turbo") != native_name:
+            raise ValueError("Git declaration peer names a different native source peer")
+    else:
+        # Registry consumers have no adjacent source binding. Validate their
+        # explicit provider requirement and original locked registry selection;
+        # the declaration's Git/archive authority remains unchanged.
+        load("provider_registry").declared_version(declared_source / "pyproject.toml")
     if not declared_source.is_relative_to(output):
         raise ValueError("Git declaration peer is outside its output cohort")
     owl = original_peer("owlrl-turbo", owl_version, output / "peers/owlrl-turbo", owner=owner)
