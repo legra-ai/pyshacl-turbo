@@ -314,7 +314,7 @@ def test_companion_test_dependency_accepts_current_maintenance_alphas():
     requirement = next(
         Requirement(value) for value in requirements if Requirement(value).name == "owlrl-turbo"
     )
-    for supported in ("0.2.0a13", "0.2.0a14"):
+    for supported in ("0.2.0a14", "0.2.0a15"):
         assert requirement.specifier.contains(supported, prereleases=True)
-    for unsupported in ("0.2.0a12", "0.3.0"):
+    for unsupported in ("0.2.0a13", "0.3.0"):
         assert not requirement.specifier.contains(unsupported, prereleases=True)
