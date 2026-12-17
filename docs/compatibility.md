@@ -93,7 +93,9 @@ passes; the issue-70 fixture is locally corrected and the native equivalents
 are first-party. See [ADR 0047](adr/0047-conformance-divergence-ledger.md).
 
 The complete Python package has **100% line and branch coverage**, enforced by
-CI with no omitted package files. This measures executed Python API/CLI code,
+CI with no omitted package files. The pySHACL 0.40.2 code ported for
+`import pyshacl` is a separate package, `pyshacl_turbo_ported`, checked against
+pySHACL by the differential drop-in tests rather than by this measurement. This measures executed Python API/CLI code,
 not Rust coverage or universal SHACL compatibility. The coverage expansion found
 and fixed N-Quads CLI report serialization, lost namespace bindings in combined
 inputs, and acceptance of malformed DASH reports missing `sh:conforms`.
@@ -157,8 +159,13 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 
 ## Known limits
 
-- Existing applications still need to use `pyshacl_turbo` imports and
-  `pyshacl-turbo` commands. Public `Validator` and `RuleExpandRunner` classes are
+- Existing `import pyshacl` code runs on Turbo through the start-up alias
+  ([ADR 0049](adr/0049-pyshacl-import-alias.md)). `tests/test_dropin_surface.py`
+  compares the served modules, public names, class attributes and call signatures
+  with the pySHACL 0.40.2 source; `tests/dropin_known_gaps.txt` lists every
+  remaining difference and may only shrink. It currently holds the constraint,
+  function, rule, target and SHACL-JS modules and the `Shape`, `ShapesGraph`
+  and `Validator` members built on them. Public `Validator` and `RuleExpandRunner` classes are
   available at the package root and their corresponding modules, using the
   RDFLib-backed `DataGraph` adapter. `Shape` and `ShapesGraph` inspection and native
   focus-node discovery are available under the corresponding `pyshacl_turbo.shape`
@@ -171,8 +178,10 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   interface differences. Typed shape/constraint/rule load errors still differ.
 - `pyshacl_turbo.graph_abstraction` exposes live `DataGraph` and `RdfLibDataGraph`
   adapters for RDFLib Graph and Dataset inputs, preserving caller stores and
-  graph scopes. Native Store graphs are rejected before conversion; shared Store
-  adapters and optional PyOxigraph-backed DataGraph construction remain pending.
+  graph scopes. `DataGraph(store)` over a pyoxigraph `Store` returns pySHACL's
+  `OxigraphDataGraph` (served as `pyshacl.graph_abstraction`, ported from pySHACL
+  0.40.2), which validation accepts. Native rdflib-turbo Store graphs are rejected
+  before conversion.
 - SHACL-JS is planned and has not been implemented or measured. It is part of
   the complete replacement target, separate from the current non-JS suite.
 
@@ -230,7 +239,9 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   querying targets and values at the endpoint, preserving its graph scope,
   authentication, errors and read-only restrictions. This is an implementation
   gap in the complete replacement target, not a limitation of Rust or a permanent
-  exclusion. The pySHACL HTTP server is also not implemented.
+  exclusion. The pySHACL HTTP server (`pyshacl --server`, `pyshacl.sh_http`) is
+  pySHACL's own service, ported, validating with Turbo; it needs
+  `pyshacl-turbo[http]`. Its request's `ontology_graph` is ignored, as in pySHACL.
 
 All five published platform wheels, including Windows, pass installation and
 public API/CLI smoke checks. See [release evidence](releasing.md#initial-publication-evidence--2026-10-11).

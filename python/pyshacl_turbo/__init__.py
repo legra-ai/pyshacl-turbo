@@ -250,11 +250,11 @@ def _prepare_public_shapes(
     if isinstance(shapes, ShapesGraph):
         return data, shapes
     graph_input = isinstance(shapes, Graph)
-    if callable(getattr(shapes, "_compile_shared_shapes", None)):
-        if imports:
-            raise NotImplementedError("Native shapes OWL imports are not implemented")
+    if callable(getattr(shapes, "_compile_shared_shapes", None)) and not imports:
         graph = shapes
     else:
+        # A native shapes graph with owl:imports is read into a merged copy, like
+        # any other source, so the caller's graph is never written.
         _reject_native_store_graph(shapes)
         graph = load_from_source(shapes, rdf_format=shapes_format, do_owl_imports=imports)
     prepared = ShapesGraph(graph)
@@ -639,7 +639,7 @@ def validate(
     inplace=False,
     iterate_rules=False,
     max_rule_iterations=100,
-    max_validation_depth=15,
+    max_validation_depth=None,
     inference=None,
     ont_graph=None,
     js=False,
@@ -963,7 +963,7 @@ def _emit_recursion_warnings(messages):
     # Emit before committing rule/inference additions. A warnings-as-errors
     # policy must leave the caller's Graph or Store untouched.
     for message in messages:
-        warnings.warn(message, ShapeRecursionWarning, stacklevel=3)
+        warnings.warn(ShapeRecursionWarning.reported(message), stacklevel=3)
 
 
 def _options(js, kwargs):
@@ -1051,7 +1051,23 @@ def _is_multi_data_graph_input(value):
     )
 
 
-def validate_each(data_graphs, *args, **kwargs):
+def validate_each(
+    data_graphs,
+    *args,
+    shacl_graph=None,
+    ont_graph=None,
+    advanced=False,
+    inference=None,
+    inplace=False,
+    abort_on_first=False,
+    allow_infos=False,
+    allow_warnings=False,
+    max_validation_depth=None,
+    sparql_mode=False,
+    focus_nodes=None,
+    use_shapes=None,
+    **kwargs,
+):
     info = select(kwargs.get("conformance", _UNSET), data_graphs)
     kwargs["conformance"] = info.requested
     if not _is_multi_data_graph_input(data_graphs):
@@ -1059,6 +1075,20 @@ def validate_each(data_graphs, *args, **kwargs):
     data_graphs = list(data_graphs)
     if not data_graphs:
         raise ReportableRuntimeError("No data graphs were provided for validate_each.")
+    kwargs.update(
+        shacl_graph=shacl_graph,
+        ont_graph=ont_graph,
+        advanced=advanced,
+        inference=inference,
+        inplace=inplace,
+        abort_on_first=abort_on_first,
+        allow_infos=allow_infos,
+        allow_warnings=allow_warnings,
+        max_validation_depth=max_validation_depth,
+        sparql_mode=sparql_mode,
+        focus_nodes=focus_nodes,
+        use_shapes=use_shapes,
+    )
     return {index: validate(data, *args, **kwargs) for index, data in enumerate(data_graphs)}
 
 

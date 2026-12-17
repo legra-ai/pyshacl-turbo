@@ -1,6 +1,27 @@
-{
-  "source": "pySHACL 0.40.1, pyshacl/assets/shacl-shacl.ttl",
-  "upstream_revision": "469cca7a22a078b36c167c1e8dadecf5e5ec6c75",
-  "sha256": "2c8cc83fbfad967f1c926413dcccd8baf8695f744464270f0c79690b885f31ca",
-  "upstream": "https://github.com/RDFLib/pySHACL/blob/469cca7a22a078b36c167c1e8dadecf5e5ec6c75/pyshacl/assets/shacl-shacl.ttl"
-}
+[
+  {
+    "file": "shacl-shacl.ttl",
+    "source": "pySHACL 0.40.1, pyshacl/assets/shacl-shacl.ttl (unchanged in 0.40.2)",
+    "upstream_revision": "469cca7a22a078b36c167c1e8dadecf5e5ec6c75",
+    "sha256": "2c8cc83fbfad967f1c926413dcccd8baf8695f744464270f0c79690b885f31ca",
+    "upstream": "https://github.com/RDFLib/pySHACL/blob/469cca7a22a078b36c167c1e8dadecf5e5ec6c75/pyshacl/assets/shacl-shacl.ttl"
+  },
+  {
+    "file": "shacl.ttl",
+    "source": "pySHACL 0.40.2 wheel, pyshacl/assets/shacl.ttl",
+    "sha256": "42a1a591528872369418681c9653159a961b8c4a1033092af0834e8ac7e792b2",
+    "upstream": "https://pypi.org/project/pyshacl/0.40.2/"
+  },
+  {
+    "file": "schema.ttl.gz",
+    "source": "pySHACL 0.40.2 wheel, pyshacl/assets/schema.ttl, gzip -9 -n (sha256 of the uncompressed Turtle)",
+    "sha256": "309ef620ca45b4c2f068c1d26396b7dd0100479f3749980cd655588bfbe559cd",
+    "upstream": "https://pypi.org/project/pyshacl/0.40.2/"
+  },
+  {
+    "file": "dash.ttl",
+    "source": "pySHACL 0.40.2 wheel, pyshacl/assets/dash.ttl",
+    "sha256": "8491a81d90031aeb90d43d83af72c1d36faf31b9212fac42e067ded2ca9cb936",
+    "upstream": "https://pypi.org/project/pyshacl/0.40.2/"
+  }
+]

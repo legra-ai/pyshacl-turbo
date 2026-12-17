@@ -133,7 +133,7 @@ first-party native equivalents. Every difference from pySHACL is listed in
 <!-- conformance:end -->
 
 Current releases use the `pyshacl_turbo` import and `pyshacl-turbo` command.
-Remote SPARQL endpoint inputs and the HTTP server are not implemented, and some
+Remote SPARQL endpoint inputs are not implemented, and some
 public APIs, complete inference output and report text still differ from
 pySHACL. **SHACL-JS is planned.** Review the
 [known limits](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/compatibility.md#known-limits) and
@@ -176,12 +176,32 @@ conforms, report, text = validate(data, shacl_graph=shapes)
 
 A start-up hook in the wheel (`pyshacl_turbo_alias.pth`, standard library only,
 about 0.7 ms per interpreter start) points `import pyshacl` and its submodules at
-`pyshacl_turbo.compat`, which mirrors pySHACL 0.40.2's public import paths.
-`pyshacl.__version__` is that mirrored API version, `0.40.2`;
-`pyshacl.__turbo_version__` is the installed pyshacl-turbo version. A pySHACL
-module that Turbo does not provide, such as `pyshacl.sh_http`, raises
-`pyshacl_turbo_alias.TurboAliasError`, never a mixture of the two packages.
+`pyshacl_turbo.compat`, which serves pySHACL 0.40.2's modules at their import
+paths. `pyshacl.__version__` is that mirrored API version, `0.40.2`;
+`pyshacl.__turbo_version__` is the installed pyshacl-turbo version.
 `import pyshacl_turbo` keeps working unchanged.
+
+The served surface is checked against the pySHACL 0.40.2 source on every test
+run: every module, public name, class attribute and call signature (parameter
+names, kinds and defaults). What does not match yet is listed, item by item, in
+[tests/dropin_known_gaps.txt](https://github.com/legra-ai/pyshacl-turbo/blob/main/tests/dropin_known_gaps.txt);
+that list may only shrink. Today it holds pySHACL's constraint, function, rule,
+target and SHACL-JS modules (`pyshacl.constraints`, `pyshacl.functions`,
+`pyshacl.rules`, `pyshacl.target`, `pyshacl.extras`) and the parts of `Shape`,
+`ShapesGraph` and `Validator` built on them. Importing one of those modules
+raises `pyshacl_turbo_alias.TurboAliasError`, never a mixture of the two packages.
+
+Validation, rules, data-graph wrappers (including pyoxigraph `Store` data graphs),
+pre-inference and the expected-result checkers run on Turbo's engine. pySHACL's
+pure helper modules (`consts`, `rdfutil.*`, `helper.*`, `monkey`, `parameter`,
+`inference`, `sh_http`) are ported from pySHACL 0.40.2 under its Apache-2.0
+license into the wheel's `pyshacl_turbo_ported` package, which
+`pyshacl_turbo.compat` serves under the pySHACL names; each ported file names its
+source. `pyshacl.inference` subclasses `owlrl`'s
+closures, so it needs `owlrl` (install `pyshacl-turbo[owlrl]`); Turbo's own
+inference does not use it. The HTTP server (`pyshacl --server`,
+`pyshacl.sh_http`) needs `pyshacl-turbo[http]`, the same Sanic stack as
+`pyshacl[http]`.
 
 To use the real pySHACL instead, set either switch before Python imports
 `pyshacl`:
@@ -353,7 +373,8 @@ literal values remain objects, and triples with literal subjects are intentional
 excluded. This is a documented
 [inference contract](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/adr/0021-standard-rdf-inference-output.md);
 differences involving valid RDF remain subject to compatibility testing.
-`owlrl` is installed only by the reference-test extra, not as a runtime backend.
+`owlrl` is never a runtime backend: only the reference-test extra and the `owlrl`
+extra (for the ported `pyshacl.inference` closures) install it.
 
 Core and SPARQL patterns support Python-compatible regexes, including
 lookarounds and backreferences. Count and length bounds retain exact
@@ -533,6 +554,8 @@ pull requests, daily, and on manual dispatch:
 The [coverage reports](https://legra-ai.github.io/pyshacl-turbo/) update after
 successful main-branch CI, including the daily scheduled run. Python lines and
 branches are measured separately across the complete `pyshacl_turbo` package;
+the pySHACL code ported for `import pyshacl` lives in `pyshacl_turbo_ported`,
+outside that measurement, and is tested against pySHACL instead.
 CI requires **100% line and branch coverage**. Rust lines, regions and functions
 measure the native provider's owned source exercised by Rust and Python
 integration tests. The measurement binds the current façade source and original

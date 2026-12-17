@@ -113,9 +113,12 @@ class AliasFinder:
         found = importlib.util.find_spec(target_name)
         if found is None:
             raise TurboAliasError(self.alias, fullname)
+        # The target's origin: `python -m pyshacl` sets sys.argv[0] from it,
+        # and argparse reads sys.argv[0] while the command's parser is built.
         return importlib.machinery.ModuleSpec(
             fullname,
             AliasLoader(target_name),
+            origin=found.origin,
             is_package=found.submodule_search_locations is not None,
         )
 

@@ -1,5 +1,5 @@
-"""``pyshacl.rdfutil``: RDF loading helpers at their pySHACL import path."""
+"""``pyshacl.rdfutil``: pySHACL 0.40.2's own code, served from ``pyshacl_turbo_ported.rdfutil``."""
 
-from pyshacl_turbo.compat.rdfutil.load import load_from_source
+from pyshacl_turbo.compat._ported import mirror
 
-__all__ = ["load_from_source"]
+mirror(globals(), "pyshacl_turbo_ported.rdfutil")

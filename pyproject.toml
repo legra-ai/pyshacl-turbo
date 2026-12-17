@@ -22,6 +22,7 @@ classifiers = [
 dependencies = [
     "rdflib[html]>=7.3,<8",
     "rdflib-turbo>=0.2.1,<0.3",
+    "packaging>=21.3",
 ]
 
 [project.urls]
@@ -39,6 +40,14 @@ test = [
     "rdflib-turbo>=0.2.1,<0.3",
     "owlrl-turbo>=0.2.0a14,<0.3",
 ]
+http = [
+    "sanic>=22.12,<23",
+    "sanic-cors==2.2.0",
+    "sanic-ext>=23.3,<23.6",
+]
+owlrl = [
+    "owlrl>=7.6.2,<8",
+]
 
 [project.scripts]
 pyshacl-turbo = "pyshacl_turbo.cli:entrypoint"
@@ -53,6 +62,8 @@ packages = ["python/pyshacl_turbo"]
 # The start-up import alias (ADR 0049): a stdlib-only hook module and the .pth that installs it.
 "python/pyshacl_turbo_alias.py" = "pyshacl_turbo_alias.py"
 "python/pyshacl_turbo_alias.pth" = "pyshacl_turbo_alias.pth"
+# pySHACL 0.40.2 code served by pyshacl_turbo.compat under `import pyshacl` (ADR 0049).
+"python/pyshacl_turbo_ported" = "pyshacl_turbo_ported"
 
 [tool.hatch.build.targets.sdist]
 include = [
@@ -101,6 +112,11 @@ show_contexts = true
 
 [tool.ruff]
 line-length = 100
+
+[tool.ruff.lint.per-file-ignores]
+# pySHACL 0.40.2 code ported for the drop-in import surface (ADR 0049) keeps upstream's
+# spelling so it stays comparable with its source; it is formatted but not re-linted.
+"python/pyshacl_turbo_ported/**" = ["ALL"]
 
 [dependency-groups]
 dev = [

@@ -49,11 +49,39 @@ class ConstraintLoadError(ReportableRuntimeError):
 
 
 class ValidationWarning(RuntimeWarning):
-    pass
+    def __init__(self, message, link):
+        super().__init__()
+        self.message = message
+        self.link = link
+
+    @property
+    def args(self):
+        return [self.message, self.link]
+
+    def __str__(self):
+        return f"{self.message}\nFor reference, see {self.link}"
+
+    def __repr__(self):
+        return f"{self.__class__}: {self}"
 
 
 class ShapeRecursionWarning(ValidationWarning):
-    pass
+    LINK = "https://www.w3.org/TR/shacl/#shapes-recursion"
+
+    def __init__(self, evaluation_path):
+        path = "->".join(str(step) for step in evaluation_path)
+        super().__init__(
+            "Warning, A Recursive Shape was detected executing a recursive validation sequence "
+            f"{len(evaluation_path)} levels deep. Backing out.\n{path}",
+            self.LINK,
+        )
+
+    @classmethod
+    def reported(cls, message):
+        """The warning for a recursion message the native engine already formatted."""
+        warning = cls.__new__(cls)
+        ValidationWarning.__init__(warning, message, cls.LINK)
+        return warning
 
 
 class RuleLoadError(ReportableRuntimeError):
@@ -73,4 +101,17 @@ class RuleLoadError(ReportableRuntimeError):
 
 
 class ConstraintLoadWarning(RuntimeWarning):
-    pass
+    def __init__(self, message, link):
+        super().__init__()
+        self.message = message
+        self.link = link
+
+    @property
+    def args(self):
+        return [self.message, self.link]
+
+    def __str__(self):
+        return f"{self.message}\nFor reference, see {self.link}"
+
+    def __repr__(self):
+        return f"ConstraintLoadWarning: {self}"

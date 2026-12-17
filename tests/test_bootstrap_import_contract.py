@@ -21,15 +21,27 @@ def triples(graph):
 
 @pytest.mark.parametrize("operation", ("validate", "shacl_rules"))
 @pytest.mark.parametrize("graph_type", (NativeGraph, StoreDataset))
-def test_native_shape_import_rejection_precedes_bootstrap_writes(operation, graph_type):
-    source = graph_type()
-    source.add((EX.shape, SH.targetNode, EX.focus))
-    source.add((EX.shape, SH["class"], EX.Required))
+def test_native_shape_imports_read_a_copy_without_bootstrap_writes(operation, graph_type, tmp_path):
+    imported = tmp_path / "imported.ttl"
+    imported.write_text(
+        "@prefix sh: <http://www.w3.org/ns/shacl#> . "
+        "<urn:bootstrap-import:shape> sh:class <urn:bootstrap-import:Required> ."
+    )
+    source, reference = graph_type(), Graph()
+    for graph in (source, reference):
+        graph.add((EX.shape, SH.targetNode, EX.focus))
+        graph.add((EX.ontology, OWL.imports, URIRef(imported.as_uri())))
     before = set(source.triples((None, None, None)))
     namespaces = tuple(source.namespaces())
     data = Graph()
-    with pytest.raises(NotImplementedError, match="Native shapes OWL imports"):
-        getattr(turbo, operation)(data, shacl_graph=source, do_owl_imports=True)
+    observed = getattr(turbo, operation)(data, shacl_graph=source, do_owl_imports=True)
+    # The same as the ordinary-Graph path: the imported sh:class applies.
+    expected = getattr(turbo, operation)(Graph(), shacl_graph=reference, do_owl_imports=True)
+    if operation == "validate":
+        assert observed[0] is expected[0] is False
+        assert isomorphic(observed[1], expected[1])
+    else:
+        assert isomorphic(triples(observed), triples(expected))
     assert set(source.triples((None, None, None))) == before
     assert tuple(source.namespaces()) == namespaces
     assert not data

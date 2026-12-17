@@ -5,6 +5,7 @@ Native I/O explicitly uses the underlying graph to preserve its real scope.
 """
 
 import sys
+from importlib.util import find_spec
 
 from rdflib import URIRef
 from rdflib.graph import Dataset, Graph
@@ -29,8 +30,74 @@ def _reject_native_store_graph(graph):
 
 
 class DataGraph(Dataset):
+    """pySHACL's data-graph wrapper over an RDFLib graph or a pyoxigraph Store."""
+
     def __new__(cls, store, impl=None, locked_context=None):
-        return object.__new__(RdfLibDataGraph if cls is DataGraph else cls)
+        from .rdf import is_oxigraph_store
+
+        oxigraph = is_oxigraph_store(store)
+        selected = cls
+        if cls is DataGraph:
+            if oxigraph:
+                from .compat.graph_abstraction import OxigraphDataGraph
+
+                selected = OxigraphDataGraph
+            else:
+                selected = RdfLibDataGraph
+        self = object.__new__(selected)
+        self.is_oxigraph = oxigraph
+        self._default_union = False
+        return self
+
+    @classmethod
+    def is_multigraph(cls):
+        return False
+
+    @property
+    def default_union(self):
+        return self._default_union
+
+    @default_union.setter
+    def default_union(self, value):
+        self._default_union = value
+        impl = getattr(self, "impl", None)
+        if not self.is_oxigraph and isinstance(impl, Dataset):
+            impl.default_union = value
+
+    @property
+    def default_graph(self):
+        raise NotImplementedError("Default graph is not supported for this graph type")
+
+    @property
+    def namespace_manager(self):
+        raise NotImplementedError("Namespace manager is not supported for this graph type")
+
+    def query(self, **kwargs):
+        raise NotImplementedError("Query is not supported for this graph type")
+
+    @classmethod
+    def from_oxigraph_store(cls, store):
+        if find_spec("pyoxigraph") is None:
+            raise ValueError("pyoxigraph is not installed")
+        return cls(store, impl=None)
+
+    def register_custom_function(
+        self,
+        function_name,
+        rdflib_fn,
+        oxigraph_fn,
+        override=False,
+        raw=False,
+        is_aggregate=False,
+    ):
+        raise NotImplementedError("register_custom_function is not supported for this graph type")
+
+    def clone(self):
+        raise NotImplementedError("clone is not supported for this graph type")
+
+    @property
+    def identifier(self):
+        return self.impl.identifier
 
     @classmethod
     def from_rdflib_graph(cls, graph):
@@ -153,39 +220,50 @@ class RdfLibDataGraph(DataGraph):
     def __len__(self):
         return len(self._view)
 
-    def objects(self, subject=None, predicate=None, unique=False):
+    def objects(self, subject, predicate, unique=False):
         subjects = subject if isinstance(subject, (list, tuple)) else [subject]
         for item in subjects:
             yield from self._view.objects(item, predicate, unique=unique)
 
-    def subjects(self, predicate=None, object=None, unique=False):
-        objects = object if isinstance(object, (list, tuple)) else [object]
+    def subjects(self, predicate, object_, unique=False):
+        objects = object_ if isinstance(object_, (list, tuple)) else [object_]
         for item in objects:
             yield from self._view.subjects(predicate, item, unique=unique)
 
-    def predicate_objects(self, subject=None, unique=False):
+    def predicate_objects(self, subject, unique=False):
         return self._view.predicate_objects(subject, unique=unique)
 
-    def subject_objects(self, predicate=None, unique=False):
+    def subject_objects(self, predicate, unique=False):
         return self._view.subject_objects(predicate, unique=unique)
 
-    def subject_predicates(self, object=None, unique=False):
-        return self._view.subject_predicates(object, unique=unique)
+    def subject_predicates(self, object_, unique=False):
+        return self._view.subject_predicates(object_, unique=unique)
 
     def transitive_objects(self, subject, predicate, remember=None):
         return self._view.transitive_objects(subject, predicate, remember=remember)
 
-    def transitive_subjects(self, predicate, object, remember=None):
-        return self._view.transitive_subjects(predicate, object, remember=remember)
+    def transitive_subjects(self, predicate, object_, remember=None):
+        return self._view.transitive_subjects(predicate, object_, remember=remember)
 
-    def items(self, list):
-        return self._view.items(list)
+    def items(self, list_):
+        return self._view.items(list_)
 
     def bind(self, prefix, namespace, **kwargs):
         return self.impl.bind(prefix, namespace, **kwargs)
 
-    def query(self, *args, **kwargs):
-        return self.impl.query(*args, **kwargs)
+    def query(
+        self,
+        query_object,
+        processor="sparql",
+        result="sparql",
+        initNs=None,
+        initBindings=None,
+        use_store_provided=True,
+        **kwargs,
+    ):
+        return self.impl.query(
+            query_object, processor, result, initNs, initBindings, use_store_provided, **kwargs
+        )
 
     def get_context(self, identifier):
         return self.impl.graph(URIRef(identifier)) if self.is_multi_graph else self.impl

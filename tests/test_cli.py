@@ -2,6 +2,7 @@ import io
 import logging
 import runpy
 import sys
+import types
 
 import pytest
 from pyshacl_turbo import cli
@@ -188,13 +189,22 @@ def test_sparql_mode_passes_one_endpoint_to_validation(cli_files, capsys):
         (["data.ttl"], {"PYSHACL_HTTP": "true"}),
     ],
 )
-def test_the_http_server_is_reported_as_unavailable(arguments, environ, monkeypatch, capsys):
+def test_the_http_server_reports_missing_components(arguments, environ, monkeypatch, capsys):
     for name in ("PYSHACL_SERVER", "PYSHACL_HTTP"):
         monkeypatch.delenv(name, raising=False)
     for name, value in environ.items():
         monkeypatch.setenv(name, value)
     assert main(arguments) == 1
-    assert "does not provide the pySHACL HTTP server" in capsys.readouterr().err
+    assert "HTTP server components are not installed" in capsys.readouterr().err
+
+
+def test_the_http_server_runs_the_ported_service(monkeypatch):
+    started = []
+    module = types.ModuleType("pyshacl_turbo.compat.sh_http")
+    module.main = lambda: started.append(True) or 0
+    monkeypatch.setitem(sys.modules, "pyshacl_turbo.compat.sh_http", module)
+    assert main(["--server"]) == 0
+    assert started == [True]
 
 
 @pytest.mark.parametrize("value", ["0", "False", "no", ""])
