@@ -92,31 +92,18 @@ class Renderer:
 
     def candidates(self, node):
         if node not in self.cache:
-            options = {str(node)}
-            for manager in self.managers:
-                options.add(self.render(node, manager, 0))
-                if isinstance(node, Literal):
-                    options.add(self.literal(node, manager, with_value=False))
-            self.cache[node] = frozenset(options)
+            self.cache[node] = frozenset(self.options(node))
         return self.cache[node]
 
     def options(self, node):
         """Candidate renderings of node, most likely first, computed lazily."""
-        if node is None:
-            yield None
-            return
-        if node in self.cache:
-            yield from self.cache[node]
-            return
         seen = set()
         for manager in self.managers:
-            for option in (
-                self.render(node, manager, 0),
-                self.literal(node, manager, with_value=False)
-                if isinstance(node, Literal)
-                else None,
-            ):
-                if option is not None and option not in seen:
+            rendered = [self.render(node, manager, 0)]
+            if isinstance(node, Literal):
+                rendered.append(self.literal(node, manager, with_value=False))
+            for option in rendered:
+                if option not in seen:
                     seen.add(option)
                     yield option
         if str(node) not in seen:
@@ -127,12 +114,10 @@ class Renderer:
             return self.literal(node, manager)
         if isinstance(node, BNode):
             return self.blank(node, manager, depth + 1)
-        if isinstance(node, URIRef):
-            try:
-                return node.n3(namespace_manager=manager)
-            except Exception:  # noqa: BLE001 - mirrors the reference rendering fallback
-                return str(node)
-        return str(node)
+        try:
+            return node.n3(namespace_manager=manager)
+        except Exception:  # noqa: BLE001 - pySHACL falls back to the plain IRI
+            return str(node)
 
     def literal(self, node, manager, *, with_value=True):
         """pySHACL's ``stringify_literal``; the native text omits the converted value."""
@@ -164,8 +149,7 @@ class Renderer:
             objects = sorted(
                 self.render(value, manager, depth + 1) for value in graph.objects(node, predicate)
             )
-            if objects:
-                parts[predicate.n3(namespace_manager=manager)] = ", ".join(objects)
+            parts[predicate.n3(namespace_manager=manager)] = ", ".join(objects)
         return "[ {} ]".format(" ; ".join(f"{p} {o}" for p, o in sorted(parts.items())))
 
 
