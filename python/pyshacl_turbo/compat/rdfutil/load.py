@@ -4,6 +4,7 @@
 # any other change is noted where it is made.
 import http.client
 import os
+import gzip
 import pickle
 import platform
 import sys
@@ -78,7 +79,12 @@ def get_rdf_from_web(url: Union[URIRef, str]):
                 kind = "graph"
             else:
                 graph = rdflib.Graph()
-                graph.parse(g)
+                if g.endswith(".ttl.gz"):
+                    # Changed in the port: schema.org ships gzipped (1.2 MiB as Turtle).
+                    with gzip.open(g, "rb") as g_gzip:
+                        graph.parse(data=g_gzip.read(), format="turtle")
+                else:
+                    graph.parse(g)
                 # Changed in the port: pySHACL returns kind None here, which load_from_source
                 # then reads as a stream and fails on. pyshacl-turbo bakes in its graphs as
                 # Turtle (pySHACL uses pickles), so a parsed graph is returned as a graph.

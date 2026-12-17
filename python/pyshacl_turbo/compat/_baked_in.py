@@ -9,7 +9,7 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 BAKED_IN = {
     "shacl.ttl": ("http://www.w3.org/ns/shacl", "https://www.w3.org/ns/shacl"),
     "shacl-shacl.ttl": ("http://www.w3.org/ns/shacl-shacl", "https://www.w3.org/ns/shacl-shacl"),
-    "schema.ttl": ("http://datashapes.org/schema", "https://datashapes.org/schema"),
+    "schema.ttl.gz": ("http://datashapes.org/schema", "https://datashapes.org/schema"),
     "dash.ttl": ("http://datashapes.org/dash", "https://datashapes.org/dash"),
 }
 """Each asset and the graph IRIs that resolve to it (plus the ``.ttl`` spelling of the first)."""

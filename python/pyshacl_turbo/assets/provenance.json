@@ -13,8 +13,8 @@
     "upstream": "https://pypi.org/project/pyshacl/0.40.2/"
   },
   {
-    "file": "schema.ttl",
-    "source": "pySHACL 0.40.2 wheel, pyshacl/assets/schema.ttl",
+    "file": "schema.ttl.gz",
+    "source": "pySHACL 0.40.2 wheel, pyshacl/assets/schema.ttl, gzip -9 -n (sha256 of the uncompressed Turtle)",
     "sha256": "309ef620ca45b4c2f068c1d26396b7dd0100479f3749980cd655588bfbe559cd",
     "upstream": "https://pypi.org/project/pyshacl/0.40.2/"
   },
