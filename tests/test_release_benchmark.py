@@ -230,3 +230,13 @@ def test_setup_selects_the_native_platform_virtual_environment_interpreter(
         identity["uv_lock_sha256"]
         == bench.hashlib.sha256((project / "uv.lock").read_bytes()).hexdigest()
     )
+
+
+def test_phase_jobs_measure_each_product_alone_and_never_as_a_pipeline():
+    releases = module()
+    jobs = releases.phase_jobs([100])
+    assert {job["contract"] for job in jobs} == {"phase"}
+    assert {job["mode"] for job in jobs} == set(releases.TURBO)
+    assert not any(job["operation"].startswith("pipeline_") for job in jobs)
+    assert {job["operation"] for job in jobs} <= set(releases.companions.OPERATIONS)
+    releases.require_standard_parity({"observation": {}}, {"observation": {}}, contract="phase")

@@ -344,7 +344,8 @@ def prepare(job):
             ):
                 raise RuntimeError("Inference mutated the input despite copy-by-default")
             return {
-                "closure": graph_observation(value.to_rdflib().default_graph if native else value)
+                # Copy mode may place inferred facts in a separate inference graph.
+                "closure": graph_observation(logical_graph(value.to_rdflib()) if native else value)
             }
 
         return run, observe

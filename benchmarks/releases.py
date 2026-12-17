@@ -279,6 +279,42 @@ def compare_runs(reference, candidate):
     return companions.comparison_for_runs(reference, candidate)
 
 
+PHASES = {
+    # Each product's own public operation, measured alone in its own wheel set.
+    "rdflib-turbo": ("parse_turtle", "parse_nquads", "serialize_nt", "select", "construct"),
+    "owlrl-turbo": ("rdfs", "owlrl"),
+    "pyshacl-turbo": ("validate",),
+}
+
+
+PHASE_METHOD = (
+    "Serial isolated wheel environments; each product's own public operation measured "
+    "alone: RDFLib/rdflib-turbo parsing, serialization and SPARQL; OWL-RL/owlrl-turbo "
+    "copy-mode RDFS and OWL-RL closure of an already parsed dataset; pySHACL/pyshacl-turbo "
+    "validation of an already parsed graph with shapes prepared before timing. Inputs are "
+    "rebuilt outside timers. One warmup precedes retained timing samples. Independent cold "
+    "processes measure whole-process peak RSS before observation encoding. Full-output "
+    "speedups require stable, completely equal outputs. Phase times are independent and "
+    "must not be summed."
+)
+
+
+def phase_jobs(sizes):
+    """Independent single-product phases; never summed into a pipeline total."""
+    return [
+        {
+            "case": operation,
+            "mode": product,
+            "nodes": nodes,
+            "operation": operation,
+            "contract": "phase",
+        }
+        for nodes in sizes
+        for product, operations in PHASES.items()
+        for operation in operations
+    ]
+
+
 def release_jobs(sizes):
     pipelines = [
         {
@@ -361,6 +397,9 @@ def add_logical_inplace_comparisons(row, environments, reference):
 
 
 def require_standard_parity(reference, candidate, *, contract="pipeline"):
+    if contract == "phase":
+        # Full-output ratios already require completely equal observations.
+        return
     left, right = reference["observation"], candidate["observation"]
     if left["closure"]["ordinary"] != right["closure"]["ordinary"]:
         raise RuntimeError("Shared candidate changed the ordinary RDF inference closure")
@@ -447,6 +486,11 @@ def main():
     parser.add_argument("--timeout", type=float, default=180)
     parser.add_argument("--integration-tests", type=Path)
     parser.add_argument("--output", type=Path, default=ROOT / "benchmark-artifacts/releases.json")
+    parser.add_argument(
+        "--phases",
+        action="store_true",
+        help="Measure each product's own phase instead of the shared pipeline",
+    )
     parser.add_argument("--identity", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.identity:
@@ -479,7 +523,9 @@ def main():
         "source_revision": command(["git", "-C", ROOT, "rev-parse", "HEAD"]).strip(),
         "uv_version": command(["uv", "--version"]).strip(),
         "harness_sha256": harness_hashes(),
-        "method": "Serial isolated wheel environments; parse → in-place inference → validation, including shape compilation and full public report output. Shapes are parsed before timing. Python uses the original three libraries; shared Turbo retains one native dataset; historical Turbo includes RDFLib conversion. One warmup precedes retained timing samples. Independent cold processes measure whole-process peak RSS before observation encoding. Full-output speedups require stable, completely equal outputs. Generalized RDF differences remain visible. No timing threshold on shared CI runners. Closed literal fanout profiles separately measure only the public in-place OWL-RL invocation through a call-local owner; capture setup/cleanup and all observation encoding are outside timers. Raw full-API comparison remains unchanged. A separate logical_inplace_owlrl result excludes only independently validated container/return route fields; complete raw namespace order, caches, effects and context still must match, with full raw warm/cold stability.",
+        "method": PHASE_METHOD
+        if args.phases
+        else "Serial isolated wheel environments; parse → in-place inference → validation, including shape compilation and full public report output. Shapes are parsed before timing. Python uses the original three libraries; shared Turbo retains one native dataset; historical Turbo includes RDFLib conversion. One warmup precedes retained timing samples. Independent cold processes measure whole-process peak RSS before observation encoding. Full-output speedups require stable, completely equal outputs. Generalized RDF differences remain visible. No timing threshold on shared CI runners. Closed literal fanout profiles separately measure only the public in-place OWL-RL invocation through a call-local owner; capture setup/cleanup and all observation encoding are outside timers. Raw full-API comparison remains unchanged. A separate logical_inplace_owlrl result excludes only independently validated container/return route fields; complete raw namespace order, caches, effects and context still must match, with full raw warm/cold stability.",
     }
     executables = {}
     reference = next(env["id"] for env in envs if env["backend"] == "reference")
@@ -523,7 +569,7 @@ def main():
             report["environments"]["candidate"]["identity"] = installed
         # Builds, installs, and integration tests finish before any timed worker.
         rng = random.Random(20261017)
-        for job in release_jobs(args.nodes):
+        for job in (phase_jobs if args.phases else release_jobs)(args.nodes):
             row = {
                 "case": job["case"],
                 "mode": job["mode"],
