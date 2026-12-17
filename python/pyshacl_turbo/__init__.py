@@ -250,11 +250,11 @@ def _prepare_public_shapes(
     if isinstance(shapes, ShapesGraph):
         return data, shapes
     graph_input = isinstance(shapes, Graph)
-    if callable(getattr(shapes, "_compile_shared_shapes", None)):
-        if imports:
-            raise NotImplementedError("Native shapes OWL imports are not implemented")
+    if callable(getattr(shapes, "_compile_shared_shapes", None)) and not imports:
         graph = shapes
     else:
+        # A native shapes graph with owl:imports is read into a merged copy, like
+        # any other source, so the caller's graph is never written.
         _reject_native_store_graph(shapes)
         graph = load_from_source(shapes, rdf_format=shapes_format, do_owl_imports=imports)
     prepared = ShapesGraph(graph)
