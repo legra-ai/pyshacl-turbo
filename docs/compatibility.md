@@ -93,7 +93,9 @@ passes; the issue-70 fixture is locally corrected and the native equivalents
 are first-party. See [ADR 0047](adr/0047-conformance-divergence-ledger.md).
 
 The complete Python package has **100% line and branch coverage**, enforced by
-CI with no omitted package files. This measures executed Python API/CLI code,
+CI with no omitted package files. The pySHACL 0.40.2 code ported for
+`import pyshacl` is a separate package, `pyshacl_turbo_ported`, checked against
+pySHACL by the differential drop-in tests rather than by this measurement. This measures executed Python API/CLI code,
 not Rust coverage or universal SHACL compatibility. The coverage expansion found
 and fixed N-Quads CLI report serialization, lost namespace bindings in combined
 inputs, and acceptance of malformed DASH reports missing `sh:conforms`.

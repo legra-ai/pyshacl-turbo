@@ -1,21 +1,5 @@
-# Ported from pySHACL 0.40.2, pyshacl/helper/__init__.py.
-# Copyright the pySHACL authors; Apache License 2.0, see
-# pyshacl_turbo/assets/LICENSE.pyshacl.txt. Imports point at pyshacl_turbo.compat;
-# any other change is noted where it is made.
-import sys
+"""``pyshacl.helper``: pySHACL 0.40.2's own code, served from ``pyshacl_turbo_ported.helper``."""
 
-mod = sys.modules[__name__]
-setattr(mod, "SPARQLQueryHelperCls", None)
+from pyshacl_turbo.compat._ported import mirror
 
-
-def get_query_helper_cls():
-    # The SPARQLQueryHelper file is expensive to load due to regex compilation steps
-    # so we do it this way so its only loaded when something actually needs to use
-    # a SPARQLQueryHelper
-    SPARQLQueryHelperCls = getattr(mod, "SPARQLQueryHelperCls", None)
-    if SPARQLQueryHelperCls is None:
-        from .sparql_query_helper import SPARQLQueryHelper
-
-        SPARQLQueryHelperCls = SPARQLQueryHelper
-        setattr(mod, "SPARQLQueryHelperCls", SPARQLQueryHelperCls)
-    return SPARQLQueryHelperCls
+mirror(globals(), "pyshacl_turbo_ported.helper")

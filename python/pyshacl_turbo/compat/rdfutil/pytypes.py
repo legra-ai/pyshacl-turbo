@@ -1,9 +1,5 @@
-# Ported from pySHACL 0.40.2, pyshacl/rdfutil/pytypes.py.
-# Copyright the pySHACL authors; Apache License 2.0, see
-# pyshacl_turbo/assets/LICENSE.pyshacl.txt. Imports point at pyshacl_turbo.compat;
-# any other change is noted where it is made.
-from typing import Union
+"""``pyshacl.rdfutil.pytypes``: pySHACL 0.40.2's own code, served from ``pyshacl_turbo_ported.rdfutil.pytypes``."""
 
-from rdflib import Dataset, Graph
+from pyshacl_turbo.compat._ported import mirror
 
-GraphLike = Union[Dataset, Graph]
+mirror(globals(), "pyshacl_turbo_ported.rdfutil.pytypes")

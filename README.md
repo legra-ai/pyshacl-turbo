@@ -195,7 +195,9 @@ Validation, rules, data-graph wrappers (including pyoxigraph `Store` data graphs
 pre-inference and the expected-result checkers run on Turbo's engine. pySHACL's
 pure helper modules (`consts`, `rdfutil.*`, `helper.*`, `monkey`, `parameter`,
 `inference`, `sh_http`) are ported from pySHACL 0.40.2 under its Apache-2.0
-license; each ported file names its source. `pyshacl.inference` subclasses `owlrl`'s
+license into the wheel's `pyshacl_turbo_ported` package, which
+`pyshacl_turbo.compat` serves under the pySHACL names; each ported file names its
+source. `pyshacl.inference` subclasses `owlrl`'s
 closures, so it needs `owlrl` (install `pyshacl-turbo[owlrl]`); Turbo's own
 inference does not use it. The HTTP server (`pyshacl --server`,
 `pyshacl.sh_http`) needs `pyshacl-turbo[http]`, the same Sanic stack as
@@ -551,9 +553,9 @@ pull requests, daily, and on manual dispatch:
 
 The [coverage reports](https://legra-ai.github.io/pyshacl-turbo/) update after
 successful main-branch CI, including the daily scheduled run. Python lines and
-branches are measured separately across the complete `pyshacl_turbo` package,
-except the modules ported from pySHACL for `import pyshacl` (listed in
-`pyproject.toml`), which are tested against pySHACL instead;
+branches are measured separately across the complete `pyshacl_turbo` package;
+the pySHACL code ported for `import pyshacl` lives in `pyshacl_turbo_ported`,
+outside that measurement, and is tested against pySHACL instead.
 CI requires **100% line and branch coverage**. Rust lines, regions and functions
 measure the native provider's owned source exercised by Rust and Python
 integration tests. The measurement binds the current façade source and original
