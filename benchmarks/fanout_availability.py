@@ -81,7 +81,7 @@ def prepare(identity, backend):
 
 def measured(row, environments):
     """Only complete validated arms may participate in any comparison."""
-    if row["contract"] == "pipeline":
+    if row["contract"] in {"pipeline", "phase"}:
         return environments
     if row["contract"] != "inference":
         raise RuntimeError("Unknown job observation contract")

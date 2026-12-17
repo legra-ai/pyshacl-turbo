@@ -17,6 +17,12 @@ on:
         required: true
         default: '0.2.0a2'
         type: string
+      scope:
+        description: Shared trio pipeline, or each product's own phase measured alone
+        required: true
+        default: pipeline
+        type: choice
+        options: [pipeline, phases]
 
 permissions:
   contents: read
@@ -95,8 +101,19 @@ jobs:
       - name: Record runner hardware
         run: lscpu --json > "$RUNNER_TEMP/published-host.json" || exit 1
       - name: Measure published trio
+        env:
+          COMPARISON_SCOPE: ${{ inputs.scope }}
         run: |
-          uv run --no-project --python 3.15.2 python -I -B benchmarks/releases.py --matrix "$RUNNER_TEMP/published-matrix.json" --python 3.15.2 --nodes 100 1000 10000 --repeats 7 --memory-repeats 3 --timeout 900 --output "$RUNNER_TEMP/published-comparison/releases.json" || exit 1
+          scope_arguments=()
+          case "$COMPARISON_SCOPE" in
+              pipeline) ;;
+              phases) scope_arguments=(--phases) ;;
+              *)
+                  printf 'Unknown comparison scope: %s\n' "$COMPARISON_SCOPE" >&2
+                  exit 1
+                  ;;
+          esac
+          uv run --no-project --python 3.15.2 python -I -B benchmarks/releases.py --matrix "$RUNNER_TEMP/published-matrix.json" --python 3.15.2 --nodes 100 1000 10000 --repeats 7 --memory-repeats 3 --timeout 900 --output "$RUNNER_TEMP/published-comparison/releases.json" "${scope_arguments[@]}" || exit 1
       - uses: actions/upload-artifact@v7
         if: always()
         with:

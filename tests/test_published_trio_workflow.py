@@ -57,6 +57,9 @@ def test_published_comparison_is_manual_read_only_and_registry_only():
     assert "--python 3.15.2" in measure["run"]
     assert "--nodes 100 1000 10000 --repeats 7 --memory-repeats 3" in measure["run"]
     assert "--candidate-wheels" not in measure["run"]
+    assert data["on"]["workflow_dispatch"]["inputs"]["scope"]["default"] == "pipeline"
+    assert measure["env"]["COMPARISON_SCOPE"] == "${{ inputs.scope }}"
+    assert "phases) scope_arguments=(--phases) ;;" in measure["run"]
     assert "--integration-tests" not in measure["run"]
     upload = next(step for step in job["steps"] if "upload-artifact@" in step.get("uses", ""))
     assert upload["if"] == "always()"
