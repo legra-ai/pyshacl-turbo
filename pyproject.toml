@@ -56,12 +56,14 @@ pyshacl = "pyshacl_turbo_alias:validate_command"
 pyshacl_rules = "pyshacl_turbo_alias:rules_command"
 
 [tool.hatch.build.targets.wheel]
-packages = ["python/pyshacl_turbo", "python/pyshacl_turbo_ported"]
+packages = ["python/pyshacl_turbo"]
 
 [tool.hatch.build.targets.wheel.force-include]
 # The start-up import alias (ADR 0049): a stdlib-only hook module and the .pth that installs it.
 "python/pyshacl_turbo_alias.py" = "pyshacl_turbo_alias.py"
 "python/pyshacl_turbo_alias.pth" = "pyshacl_turbo_alias.pth"
+# pySHACL 0.40.2 code served by pyshacl_turbo.compat under `import pyshacl` (ADR 0049).
+"python/pyshacl_turbo_ported" = "pyshacl_turbo_ported"
 
 [tool.hatch.build.targets.sdist]
 include = [
