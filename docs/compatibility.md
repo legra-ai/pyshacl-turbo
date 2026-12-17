@@ -178,7 +178,26 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 
 - Report formatting is substantially closer but not byte-for-byte identical.
   The upstream blank-node description case and issue 286 now pass; see
-  [ADR 0011](adr/0011-literal-identity-and-report-graph-scope.md).
+  [ADR 0011](adr/0011-literal-identity-and-report-graph-scope.md). Known text
+  differences: a typed literal focus or value node prints as
+  `Literal("2002-10-10T12:00:00", datatype=xsd:dateTime)` without pySHACL's
+  ` = <converted value>` suffix, and an `sh:or` result message reads
+  `OrConstraintComponent violated at <focus>` instead of pySHACL's
+  `Node <focus> must conform to one or more shapes in ...`.
+- `Validator.run()` honours the reference extension hooks. It calls
+  `self.make_executor()` and validates with that executor's options
+  (`advanced_mode`, `abort_on_first`, `allow_infos`, `allow_warnings`,
+  `iterate_rules`, `max_validation_depth`, `focus_nodes`). When a subclass
+  overrides the `create_validation_report(sg, conforms, results)` classmethod,
+  `run()` passes it pySHACL-shaped `(description, result_node, triples)`
+  tuples and returns the override's report graph and text; `conforms` is the
+  validation outcome, as in pySHACL. Each description is the native engine's
+  rendering of that result. Copied objects (`sh:sourceShape`, `sh:focusNode`,
+  `sh:value`, `sh:resultPath`, `sh:sourceConstraint`,
+  `sh:sourceConstraintComponent`) arrive as `(source_graph, node)` pairs whose
+  source is the native report graph, which holds the copied descriptions.
+  Without an override the native report is returned directly; it equals the
+  default builder's output over the same tuples.
 - Native inference deliberately emits standard RDF only. Reference-generated
   triples with literal subjects are excluded; supporting them is not a remaining
   feature goal. See the [inference contract](adr/0021-standard-rdf-inference-output.md).
