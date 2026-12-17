@@ -1265,7 +1265,6 @@ name = "pyshacl-turbo"
 version = "0.10.28"
 source = { editable = "." }
 dependencies = [
-    { name = "owlrl" },
     { name = "packaging" },
     { name = "rdflib", extra = ["html"] },
     { name = "rdflib-turbo" },
@@ -1276,6 +1275,9 @@ http = [
     { name = "sanic" },
     { name = "sanic-cors" },
     { name = "sanic-ext" },
+]
+owlrl = [
+    { name = "owlrl" },
 ]
 oxigraph = [
     { name = "pyoxigraph" },
@@ -1301,7 +1303,7 @@ packaging = [
 
 [package.metadata]
 requires-dist = [
-    { name = "owlrl", specifier = ">=7.6.2,<8" },
+    { name = "owlrl", marker = "extra == 'owlrl'", specifier = ">=7.6.2,<8" },
     { name = "owlrl-turbo", marker = "extra == 'test'", specifier = ">=0.2.0a14,<0.3" },
     { name = "packaging", specifier = ">=21.3" },
     { name = "pyoxigraph", marker = "extra == 'oxigraph'", specifier = ">=0.5,<0.6" },
@@ -1317,7 +1319,7 @@ requires-dist = [
     { name = "sanic-cors", marker = "extra == 'http'", specifier = "==2.2.0" },
     { name = "sanic-ext", marker = "extra == 'http'", specifier = ">=23.3,<23.6" },
 ]
-provides-extras = ["oxigraph", "test", "http"]
+provides-extras = ["oxigraph", "test", "http", "owlrl"]
 
 [package.metadata.requires-dev]
 dev = [

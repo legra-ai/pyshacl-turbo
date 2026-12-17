@@ -22,7 +22,6 @@ classifiers = [
 dependencies = [
     "rdflib[html]>=7.3,<8",
     "rdflib-turbo>=0.2.1,<0.3",
-    "owlrl>=7.6.2,<8",
     "packaging>=21.3",
 ]
 
@@ -45,6 +44,9 @@ http = [
     "sanic>=22.12,<23",
     "sanic-cors==2.2.0",
     "sanic-ext>=23.3,<23.6",
+]
+owlrl = [
+    "owlrl>=7.6.2,<8",
 ]
 
 [project.scripts]

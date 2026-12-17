@@ -1,6 +1,7 @@
 """The start-up alias serves ``import pyshacl`` and can be turned off (ADR 0049)."""
 
 import importlib
+import importlib.util
 import os
 import runpy
 import subprocess
@@ -91,6 +92,13 @@ def test_the_finder_binds_the_alias_to_the_compatibility_module():
     )
     assert isinstance(finder.find_spec("pyshacl.rdfutil").loader, AliasLoader)
     assert finder.find_spec("pyshacl.rdfutil").submodule_search_locations is not None
+
+
+def test_the_alias_spec_carries_the_target_origin_for_python_dash_m():
+    # runpy sets sys.argv[0] from the spec origin; argparse reads it while
+    # `python -m pyshacl` builds pySHACL's parser at import time.
+    spec = AliasFinder(PYSHACL, {}).find_spec("pyshacl.__main__")
+    assert spec.origin == importlib.util.find_spec("pyshacl_turbo.compat.__main__").origin
 
 
 def test_a_module_the_compatibility_package_lacks_is_a_typed_error():

@@ -2,7 +2,7 @@
 # Copyright the pySHACL authors; Apache License 2.0, see
 # pyshacl_turbo/assets/LICENSE.pyshacl.txt. Imports point at pyshacl_turbo.compat;
 # any other change is noted where it is made.
-from typing import Optional, Union, overload
+from typing import Optional, Union
 
 import rdflib
 from rdflib.collection import Collection
@@ -247,28 +247,9 @@ def mix_graphs(
     return g
 
 
-@overload
-def clone_list(
-    graph: rdflib.Graph,
-    lnode: rdflib.BNode,
-    target_graph: rdflib.Graph,
-    keepid: bool = ...,
-    recursion: int = ...,
-    deep_clone: bool = ...,
-) -> rdflib.BNode: ...
-
-
-@overload
-def clone_list(
-    graph: rdflib.Graph,
-    lnode: rdflib.URIRef,
-    target_graph: rdflib.Graph,
-    keepid: bool = ...,
-    recursion: int = ...,
-    deep_clone: bool = ...,
-) -> rdflib.URIRef: ...
-
-
+# Changed in the port: pySHACL's two typing-only @overload stubs for clone_list (BNode in,
+# BNode out; URIRef in, URIRef out) are omitted; one definition keeps code references
+# unambiguous. Runtime behaviour is unchanged.
 def clone_list(graph, lnode, target_graph, keepid=False, recursion=0, deep_clone=False):
     # If deep_clone, copy all the contents (subjects, predicates) of a named member item
     if isinstance(lnode, rdflib.BNode):

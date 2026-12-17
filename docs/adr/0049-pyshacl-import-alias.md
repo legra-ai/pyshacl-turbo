@@ -95,7 +95,9 @@ under its Apache-2.0 license; each ported file names its source and any change,
 and they are excluded from the Python coverage gate and tested against pySHACL
 instead. `sh_http` is the real HTTP service validating with Turbo; without the
 `pyshacl-turbo[http]` components it raises pySHACL's own `RuntimeError`, and
-`pyshacl --server` exits 1 with that message.
+`pyshacl --server` exits 1 with that message. `pyshacl.inference` subclasses `owlrl`'s
+closures and needs the `pyshacl-turbo[owlrl]` extra; the wheel itself keeps
+running without owlrl, since Turbo's inference is native.
 `check_sht_result` unfolds both report descriptions through blank nodes, so a
 path node shared by several results equals separate copies, and requires every
 retained field and multiplicity to match.

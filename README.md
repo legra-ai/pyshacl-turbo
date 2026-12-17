@@ -195,8 +195,9 @@ Validation, rules, data-graph wrappers (including pyoxigraph `Store` data graphs
 pre-inference and the expected-result checkers run on Turbo's engine. pySHACL's
 pure helper modules (`consts`, `rdfutil.*`, `helper.*`, `monkey`, `parameter`,
 `inference`, `sh_http`) are ported from pySHACL 0.40.2 under its Apache-2.0
-license; each ported file names its source. `pyshacl.inference` needs `owlrl`,
-which pyshacl-turbo installs. The HTTP server (`pyshacl --server`,
+license; each ported file names its source. `pyshacl.inference` subclasses `owlrl`'s
+closures, so it needs `owlrl` (install `pyshacl-turbo[owlrl]`); Turbo's own
+inference does not use it. The HTTP server (`pyshacl --server`,
 `pyshacl.sh_http`) needs `pyshacl-turbo[http]`, the same Sanic stack as
 `pyshacl[http]`.
 
@@ -370,7 +371,8 @@ literal values remain objects, and triples with literal subjects are intentional
 excluded. This is a documented
 [inference contract](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/adr/0021-standard-rdf-inference-output.md);
 differences involving valid RDF remain subject to compatibility testing.
-`owlrl` is installed only by the reference-test extra, not as a runtime backend.
+`owlrl` is never a runtime backend: only the reference-test extra and the `owlrl`
+extra (for the ported `pyshacl.inference` closures) install it.
 
 Core and SPARQL patterns support Python-compatible regexes, including
 lookarounds and backreferences. Count and length bounds retain exact
