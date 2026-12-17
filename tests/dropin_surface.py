@@ -23,11 +23,13 @@ class Surface:
 
     def __init__(self, reference_name):
         self.reference_name = reference_name
+        self.reference_error = None
         try:
             self.reference = importlib.import_module(reference_name)
-        except (ImportError, RuntimeError):
+        except (ImportError, RuntimeError) as error:
             # Needs an optional pySHACL dependency: pyduktape2 (extras.js), sanic (sh_http).
             self.reference = None
+            self.reference_error = describe(error)
         self.mirror_name = MIRROR + reference_name[len(REFERENCE) :]
 
     @classmethod
@@ -75,10 +77,13 @@ class Surface:
     def gaps(self):
         try:
             mirror = importlib.import_module(self.mirror_name)
-        except ImportError:
-            yield f"module {self.reference_name}"
+        except (ImportError, RuntimeError) as error:
+            # Without the optional dependency, the mirror must fail exactly like pySHACL.
+            if self.reference_error is None or describe(error) != self.reference_error:
+                yield f"module {self.reference_name}"
             return
         if self.reference is None:
+            yield f"module {self.reference_name}"
             return
         for name in self.public_names():
             if not hasattr(self.reference, name):
@@ -88,6 +93,13 @@ class Surface:
                 yield f"name {qualified}"
                 continue
             yield from compare(qualified, getattr(self.reference, name), getattr(mirror, name))
+
+
+def describe(error):
+    """An import failure's kind and message; a missing module is compared by name."""
+    if isinstance(error, ModuleNotFoundError):
+        return ("ModuleNotFoundError", error.name)
+    return (type(error).__name__, str(error))
 
 
 def compare(qualified, reference, mirror):

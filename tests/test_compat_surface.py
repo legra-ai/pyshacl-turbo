@@ -37,7 +37,7 @@ TURBO_ONLY = {".validator_conformance": {"SHT", "compare_sht_report"}}
 def test_every_compat_name_exists_at_the_reference_path(path):
     mirror = importlib.import_module("pyshacl_turbo.compat" + path)
     reference = importlib.import_module("pyshacl" + path)
-    names = set(mirror.__all__) - TURBO_ONLY.get(path, set())
+    names = set(getattr(mirror, "__all__", ())) - TURBO_ONLY.get(path, set())
     assert names <= set(dir(reference)), names - set(dir(reference))
     for name in names:
         assert getattr(mirror, name) is not None

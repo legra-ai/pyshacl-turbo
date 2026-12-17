@@ -95,9 +95,11 @@ def test_the_finder_binds_the_alias_to_the_compatibility_module():
 
 def test_a_module_the_compatibility_package_lacks_is_a_typed_error():
     with pytest.raises(TurboAliasError) as error:
-        AliasFinder(PYSHACL, {}).find_spec("pyshacl.sh_http")
+        AliasFinder(PYSHACL, {}).find_spec("pyshacl.not_a_pyshacl_module")
     message = str(error.value)
-    assert error.value.name == "pyshacl.sh_http" and isinstance(error.value, ImportError)
+    assert error.value.name == "pyshacl.not_a_pyshacl_module" and isinstance(
+        error.value, ImportError
+    )
     assert "pyshacl-turbo" in message and "real pyshacl distribution" in message
     assert "PYSHACL_TURBO_ALIAS=0" in message and "TURBO_ALIAS=0" in message
 
@@ -156,8 +158,14 @@ def test_the_startup_hook_loads_no_engine_code():
 
 
 def test_an_unprovided_module_names_both_distributions_in_a_child():
-    status, _, err = python("import pyshacl.sh_http", alias_env())
+    status, _, err = python("import pyshacl.not_a_pyshacl_module", alias_env())
     assert status == 1 and "TurboAliasError" in err and "PYSHACL_TURBO_ALIAS=0" in err
+
+
+def test_the_http_server_module_reports_missing_components_like_pyshacl():
+    status, _, err = python("import pyshacl.sh_http", alias_env())
+    assert status == 1 and "TurboAliasError" not in err
+    assert "The optional PySHACL HTTP server components are not installed." in err
 
 
 def test_the_compatibility_package_marks_itself():

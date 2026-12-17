@@ -14,7 +14,9 @@ from . import shacl_rules, validate, validate_each
 from ._profiles import select
 
 
-def table(headers, rows):
+def table(headers, rows, *, center=False):
+    """A PrettyTable-style text table; cells wrap at 25 characters, as in pySHACL."""
+
     def split(value):
         text = str(value)
         return [text[i : i + 25] for i in range(0, len(text), 25)] or [""]
@@ -22,13 +24,14 @@ def table(headers, rows):
     cells = [[split(value) for value in row] for row in [headers, *rows]]
     widths = [max(len(line) for row in cells for line in row[i]) for i in range(len(headers))]
     border = "+" + "+".join("-" * (width + 2) for width in widths) + "+"
+    align = str.center if center else str.ljust
     result = [border]
     for index, row in enumerate(cells):
         for line in range(max(map(len, row))):
             result.append(
                 "| "
                 + " | ".join(
-                    (column[line] if line < len(column) else "").ljust(width)
+                    align(column[line] if line < len(column) else "", width)
                     for column, width in zip(row, widths)
                 )
                 + " |"
@@ -36,11 +39,12 @@ def table(headers, rows):
         if index == 0:
             result.append(border)
     result.append(border)
-    return "\n".join(result) + "\n"
+    return "\n".join(result)
 
 
 def report_table(conforms, report):
-    output = table(["Conforms"], [[conforms]])
+    """pySHACL's ``--format table`` output: a centred Conforms table, then the results."""
+    output = table(["Conforms"], [[conforms]], center=True) + "\n\n"
     if conforms:
         return output
     rows = []
@@ -58,22 +62,18 @@ def report_table(conforms, report):
             str(report.value(result, predicate) or "-").replace(str(SH), "") for predicate in fields
         ]
         rows.extend([[index, *values], [""] * 8])
-    return (
-        output
-        + "\n"
-        + table(
-            [
-                "No.",
-                "Severity",
-                "Focus Node",
-                "Result Path",
-                "Message",
-                "Component",
-                "Shape",
-                "Value",
-            ],
-            rows,
-        )
+    return output + table(
+        [
+            "No.",
+            "Severity",
+            "Focus Node",
+            "Result Path",
+            "Message",
+            "Component",
+            "Shape",
+            "Value",
+        ],
+        rows,
     )
 
 
@@ -137,7 +137,7 @@ def main(argv=None):
         print(error, file=sys.stderr)
         return 2
     if args.server or (not args.rules and _server_requested(os.environ)):
-        return _no_server()
+        return _server()
     if not args.data:
         print("Input Error. No DataGraph file or endpoint supplied.", file=sys.stderr)
         parser.print_usage(sys.stderr)
@@ -206,14 +206,17 @@ def _server_requested(environ):
     return bool(value) and value.lower() not in {"0", "f", "n", "false", "no"}
 
 
-def _no_server():
-    # pySHACL exits 1 when its optional HTTP server components are missing.
-    print(
-        "pyshacl-turbo does not provide the pySHACL HTTP server; set PYSHACL_TURBO_ALIAS=0 "
-        "and install pyshacl[http] to run it.",
-        file=sys.stderr,
-    )
-    return 1
+def _server():
+    """Start pySHACL's HTTP server (``pyshacl[http]`` components) with this engine.
+
+    Like pySHACL, a missing ``sanic`` stack is a one-line error and exit status 1.
+    """
+    try:
+        from .compat.sh_http import main as http_main
+    except RuntimeError as error:
+        print(error, file=sys.stderr)
+        return 1
+    return http_main()
 
 
 def _validation_output(result, rdf_format):

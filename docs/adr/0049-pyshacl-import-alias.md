@@ -44,7 +44,8 @@ the path finder, so it wins even when the real pySHACL is installed. For
 `pyshacl_turbo.compat[.<sub>]` and binds the alias to that same module object
 (identity and `isinstance` agree). It also serves `python -m pyshacl` and
 `python -m pyshacl.cli`. A name the compatibility package does not provide
-(for example `pyshacl.sh_http`, the HTTP server) raises `TurboAliasError`, an
+(today one of the constraint, function, rule, target or SHACL-JS modules in
+`tests/dropin_known_gaps.txt`) raises `TurboAliasError`, an
 `ImportError` that names both distributions and the switch; it never falls
 through to a mixture of the two packages.
 
@@ -76,8 +77,25 @@ working.
 `check_dash_result`, `extract_query_and_expected_result`,
 `evaluate_query_testcase`); `pyshacl.validator`, `pyshacl.shape`,
 `pyshacl.shapes_graph`, `pyshacl.rule_expand_runner`; `pyshacl.cli.main` and
-`pyshacl.cli_rules.main`. pySHACL internals (constraint classes, `rdfutil`
-clone/compare/stringify helpers, `sh_http`) are not mirrored.
+`pyshacl.cli_rules.main`.
+
+**Everything importable (owner decision, 2026-12-17).** The goal is every
+pySHACL 0.40.2 module, public name and call signature under `import pyshacl`,
+not a curated subset. `tests/test_dropin_surface.py` walks the pySHACL 0.40.2
+source and compares each module, public name, class attribute and signature
+(parameter names, kinds and defaults; annotations ignored) with
+`pyshacl_turbo.compat`; `tests/dropin_known_gaps.txt` lists every remaining
+difference and may only shrink. Behaviour routes onto Turbo where Turbo has the
+capability: validation, rules, `DataGraph` (including pySHACL's
+`OxigraphDataGraph` for a pyoxigraph `Store`), `run_type` pre-inference, the
+expected-result checkers and the commands. pySHACL's pure helper modules
+(`consts`, `pytypes`, `rdfutil.*`, `helper.*`, `monkey`, `parameter`,
+`inference`, `sh_http` and its argument parsers) are ported from pySHACL 0.40.2
+under its Apache-2.0 license; each ported file names its source and any change,
+and they are excluded from the Python coverage gate and tested against pySHACL
+instead. `sh_http` is the real HTTP service validating with Turbo; without the
+`pyshacl-turbo[http]` components it raises pySHACL's own `RuntimeError`, and
+`pyshacl --server` exits 1 with that message.
 `check_sht_result` unfolds both report descriptions through blank nodes, so a
 path node shared by several results equals separate copies, and requires every
 retained field and multiplicity to match.
@@ -91,8 +109,8 @@ the switch: Turbo with the alias on, the real pySHACL with it off (Turbo's
 script exits with a message naming the switch when pySHACL is absent). The `pyshacl` command accepts
 pySHACL's options, including `-q/--sparql-mode` (local inputs are rejected
 with pySHACL's message; remote endpoints raise `NotImplementedError`, exit 3)
-and `--server`/`PYSHACL_SERVER`, which exits 1 like a pySHACL without its
-optional HTTP components.
+and `--server`/`PYSHACL_SERVER`, which starts the HTTP service, or exits 1
+like a pySHACL without its optional HTTP components.
 
 **Differential gates keep comparing with pySHACL.** `tests/conftest.py`, the
 Makefile, `scripts/provider_validation.py` and every workflow set

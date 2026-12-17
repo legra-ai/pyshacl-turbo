@@ -107,6 +107,23 @@ def _literal_matches(expected, actual):
         return False
 
 
+def check_function_cases(expected):
+    """Evaluate each DASH FunctionTestCase natively; one bool per case."""
+    checks = []
+    for case in expected.subjects(RDF.type, DASH.FunctionTestCase):
+        expression = expected.value(case, DASH.expression, any=False)
+        result = expected.value(case, DASH.expectedResult, any=False)
+        if expression is None or result is None:
+            raise RuntimeError("FunctionTestCase requires dash:expression and dash:expectedResult")
+        query = query_prefixes(expected, case) + f"SELECT ({expression} AS ?result) WHERE {{}}"
+        snapshot = input_graph(expected)
+        actual = Result.parse(
+            StringIO(_native.query(snapshot.source, snapshot.format, query)), format="json"
+        )
+        checks.append([row.asdict().get("result") for row in actual] == [result])
+    return checks
+
+
 def check_dash_result(report, expected_graph, expanded_data):
     expected = union(expected_graph)
     data = None
@@ -149,17 +166,7 @@ def check_dash_result(report, expected_graph, expanded_data):
             # This is the expected-result checker, never a validator fallback.
             matches = False
         checks.append(matches)
-    for case in expected.subjects(RDF.type, DASH.FunctionTestCase):
-        expression = expected.value(case, DASH.expression, any=False)
-        result = expected.value(case, DASH.expectedResult, any=False)
-        if expression is None or result is None:
-            raise RuntimeError("FunctionTestCase requires dash:expression and dash:expectedResult")
-        query = query_prefixes(expected, case) + f"SELECT ({expression} AS ?result) WHERE {{}}"
-        snapshot = input_graph(expected)
-        actual = Result.parse(
-            StringIO(_native.query(snapshot.source, snapshot.format, query)), format="json"
-        )
-        checks.append([row.asdict().get("result") for row in actual] == [result])
+    checks.extend(check_function_cases(expected))
     if not checks:
         raise RuntimeError("Expected graph contains no DASH test cases")
     return all(checks)

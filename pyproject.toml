@@ -22,6 +22,8 @@ classifiers = [
 dependencies = [
     "rdflib[html]>=7.3,<8",
     "rdflib-turbo>=0.2.1,<0.3",
+    "owlrl>=7.6.2,<8",
+    "packaging>=21.3",
 ]
 
 [project.urls]
@@ -38,6 +40,11 @@ test = [
     "pyyaml>=6,<7",
     "rdflib-turbo>=0.2.1,<0.3",
     "owlrl-turbo>=0.2.0a14,<0.3",
+]
+http = [
+    "sanic>=22.12,<23",
+    "sanic-cors==2.2.0",
+    "sanic-ext>=23.3,<23.6",
 ]
 
 [project.scripts]
@@ -89,6 +96,31 @@ testpaths = ["tests"]
 source = ["pyshacl_turbo", "pyshacl_turbo_alias"]
 branch = true
 relative_files = true
+omit = [
+    # pySHACL 0.40.2 code ported for the drop-in import surface (ADR 0049); pySHACL's
+    # own code, verified against pySHACL by tests/test_dropin_*.py, not by this gate.
+    "*/pyshacl_turbo/compat/_cli_parser.py",
+    "*/pyshacl_turbo/compat/_report_comparison.py",
+    "*/pyshacl_turbo/compat/consts.py",
+    "*/pyshacl_turbo/compat/graph_abstraction.py",
+    "*/pyshacl_turbo/compat/helper/__init__.py",
+    "*/pyshacl_turbo/compat/helper/expression_helper.py",
+    "*/pyshacl_turbo/compat/helper/path_helper.py",
+    "*/pyshacl_turbo/compat/helper/sparql_query_helper.py",
+    "*/pyshacl_turbo/compat/inference/__init__.py",
+    "*/pyshacl_turbo/compat/inference/custom_rdfs_closure.py",
+    "*/pyshacl_turbo/compat/monkey/__init__.py",
+    "*/pyshacl_turbo/compat/parameter.py",
+    "*/pyshacl_turbo/compat/rdfutil/__init__.py",
+    "*/pyshacl_turbo/compat/rdfutil/clone.py",
+    "*/pyshacl_turbo/compat/rdfutil/compare.py",
+    "*/pyshacl_turbo/compat/rdfutil/consts.py",
+    "*/pyshacl_turbo/compat/rdfutil/inoculate.py",
+    "*/pyshacl_turbo/compat/rdfutil/load.py",
+    "*/pyshacl_turbo/compat/rdfutil/pytypes.py",
+    "*/pyshacl_turbo/compat/rdfutil/stringify.py",
+    "*/pyshacl_turbo/compat/sh_http.py",
+]
 
 [tool.coverage.report]
 fail_under = 100
@@ -101,6 +133,31 @@ show_contexts = true
 
 [tool.ruff]
 line-length = 100
+
+[tool.ruff.lint.per-file-ignores]
+# pySHACL 0.40.2 code ported for the drop-in import surface (ADR 0049) keeps upstream's
+# spelling so it stays comparable with its source; it is formatted but not re-linted.
+"python/pyshacl_turbo/compat/_cli_parser.py" = ["ALL"]
+"python/pyshacl_turbo/compat/_report_comparison.py" = ["ALL"]
+"python/pyshacl_turbo/compat/consts.py" = ["ALL"]
+"python/pyshacl_turbo/compat/graph_abstraction.py" = ["ALL"]
+"python/pyshacl_turbo/compat/helper/__init__.py" = ["ALL"]
+"python/pyshacl_turbo/compat/helper/expression_helper.py" = ["ALL"]
+"python/pyshacl_turbo/compat/helper/path_helper.py" = ["ALL"]
+"python/pyshacl_turbo/compat/helper/sparql_query_helper.py" = ["ALL"]
+"python/pyshacl_turbo/compat/inference/__init__.py" = ["ALL"]
+"python/pyshacl_turbo/compat/inference/custom_rdfs_closure.py" = ["ALL"]
+"python/pyshacl_turbo/compat/monkey/__init__.py" = ["ALL"]
+"python/pyshacl_turbo/compat/parameter.py" = ["ALL"]
+"python/pyshacl_turbo/compat/rdfutil/__init__.py" = ["ALL"]
+"python/pyshacl_turbo/compat/rdfutil/clone.py" = ["ALL"]
+"python/pyshacl_turbo/compat/rdfutil/compare.py" = ["ALL"]
+"python/pyshacl_turbo/compat/rdfutil/consts.py" = ["ALL"]
+"python/pyshacl_turbo/compat/rdfutil/inoculate.py" = ["ALL"]
+"python/pyshacl_turbo/compat/rdfutil/load.py" = ["ALL"]
+"python/pyshacl_turbo/compat/rdfutil/pytypes.py" = ["ALL"]
+"python/pyshacl_turbo/compat/rdfutil/stringify.py" = ["ALL"]
+"python/pyshacl_turbo/compat/sh_http.py" = ["ALL"]
 
 [dependency-groups]
 dev = [
