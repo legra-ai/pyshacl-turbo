@@ -31,6 +31,8 @@ def origin_summary(rows):
 
 def reconcile(observed, reference, ledger):
     """Every outcome that differs from the pinned reference run must be in the ledger."""
+    if observed["excluded"] == ["SHACL-JS"]:
+        reference = without_javascript(reference)
     statuses = {row["id"]: row["status"] for row in reference["cases"]}
     if set(statuses) != {row["id"] for row in observed["cases"]}:
         raise RuntimeError("The upstream reference inventory differs from the Turbo run")
@@ -40,7 +42,24 @@ def reconcile(observed, reference, ledger):
     )
 
 
+def javascript_case(case_id):
+    """Upstream SHACL-JS cases, which need pyduktape2 (CPython 3.6 to 3.13 wheels only)."""
+    return case_id.startswith(("test/test_js/", "test/issues/test_108.py"))
+
+
+def without_javascript(report):
+    """The report restricted to the cases that run without pyduktape2."""
+    cases = [row for row in report["cases"] if not javascript_case(row["id"])]
+    return {**report, "excluded": ["SHACL-JS"], "cases": cases}
+
+
 def check_report(observed, baseline):
+    if observed["excluded"] == ["SHACL-JS"] and baseline["excluded"] != observed["excluded"]:
+        print(
+            "SHACL-JS upstream cases skipped: pyduktape2 is not installed "
+            "(it publishes wheels only for CPython 3.6 to 3.13)."
+        )
+        baseline = without_javascript(baseline)
     for key in ("engine", "reference", "excluded"):
         if observed[key] != baseline[key]:
             raise RuntimeError(f"Changed upstream report contract: {key}")

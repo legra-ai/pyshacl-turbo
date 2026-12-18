@@ -66,6 +66,11 @@ error. This permits Python callbacks; it does not permit a Python evaluator.
 Validation without registered extensions stays fully native and must keep its
 measured performance.
 
-Until the engine can make those calls, a `ShapesGraph` with registered Python
-functions, target types or SHACL-JS refuses compilation with
-`NotImplementedError`; a registered extension is never silently ignored.
+The engine makes those calls through an extension host
+(`pyshacl_turbo._extensions.ExtensionHost`), handed to the native evaluator only
+when a validation needs it: a `ShapesGraph` with registered functions or target
+types, `js=True` / `use_js`, or a shapes graph whose vocabulary only an extension
+can evaluate (SHACL-JS, a `sh:SHACLFunction` without a SPARQL body, a target type
+that is not a SPARQL target type, a constraint component without a SPARQL
+validator). With no host, the engine never calls Python. `Shape.validate` takes
+blank-node shapes and blank-node or literal focus nodes as exact native terms.

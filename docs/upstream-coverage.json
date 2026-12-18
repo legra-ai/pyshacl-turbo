@@ -1,11 +1,9 @@
 {
   "reference": "pySHACL 0.40.1",
   "engine": "turbo",
-  "excluded": [
-    "SHACL-JS"
-  ],
+  "excluded": [],
   "summary": {
-    "passed": 403
+    "passed": 411
   },
   "origin_summary": {
     "first-party": {
@@ -15,7 +13,7 @@
       "passed": 1
     },
     "vendored": {
-      "passed": 400
+      "passed": 408
     }
   },
   "collection_errors": [],
@@ -128,6 +126,11 @@
     },
     {
       "id": "test/issues/test_098.py::test_98",
+      "status": "passed",
+      "origin": "vendored"
+    },
+    {
+      "id": "test/issues/test_108.py::test_108",
       "status": "passed",
       "origin": "vendored"
     },
@@ -729,6 +732,41 @@
     },
     {
       "id": "test/test_integers.py::test_validate_with_ontology_XFAIL_spaces",
+      "status": "passed",
+      "origin": "vendored"
+    },
+    {
+      "id": "test/test_js/test_js_constraint.py::test_js_constraint",
+      "status": "passed",
+      "origin": "vendored"
+    },
+    {
+      "id": "test/test_js/test_js_constraint_component.py::test_js_constraint_component",
+      "status": "passed",
+      "origin": "vendored"
+    },
+    {
+      "id": "test/test_js/test_js_constraint_path_component.py::test_js_constraint_path_component",
+      "status": "passed",
+      "origin": "vendored"
+    },
+    {
+      "id": "test/test_js/test_js_function.py::test_js_function",
+      "status": "passed",
+      "origin": "vendored"
+    },
+    {
+      "id": "test/test_js/test_js_rules.py::test_js_rules",
+      "status": "passed",
+      "origin": "vendored"
+    },
+    {
+      "id": "test/test_js/test_js_target.py::test_js_target",
+      "status": "passed",
+      "origin": "vendored"
+    },
+    {
+      "id": "test/test_js/test_js_target_type.py::test_js_target_type",
       "status": "passed",
       "origin": "vendored"
     },

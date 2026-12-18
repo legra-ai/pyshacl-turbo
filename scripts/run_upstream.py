@@ -1,13 +1,23 @@
-"""Run the locally corrected non-JS upstream suite, including parametrized cases."""
+"""Run the locally corrected upstream suite, including parametrized cases.
+
+The SHACL-JS cases (``test/test_js`` and issue 108) run where pyduktape2 is
+installed; pyduktape2 publishes wheels only for CPython 3.6 to 3.13.
+"""
 
 import argparse
 import ast
+import importlib.util
 import os
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def is_javascript_case(path):
+    """Upstream cases that need SHACL-JS, and so pyduktape2."""
+    return "test_js" in path.parts or path.name == "test_108.py"
 
 
 def main():
@@ -24,8 +34,9 @@ def main():
         parser.error("the reference pySHACL run uses RDFLib graphs")
     source = ROOT / "vendor/pyshacl/test"
     files = []
+    javascript = importlib.util.find_spec("pyduktape2") is not None
     for path in sorted(source.rglob("*.py")):
-        if "test_js" in path.parts or path.name == "test_108.py":
+        if not javascript and is_javascript_case(path):
             continue
         nodes = ast.walk(ast.parse(path.read_text()))
         if any(isinstance(n, ast.FunctionDef) and n.name.startswith("test_") for n in nodes):
@@ -40,6 +51,7 @@ def main():
         [str(ROOT / "tests/upstream_support"), str(source.parent), env.get("PYTHONPATH", "")]
     )
     env["PYSHACL_TURBO_UPSTREAM_REPORT"] = str(report.resolve())
+    env["PYSHACL_TURBO_UPSTREAM_JS"] = "1" if javascript else "0"
     # The suite's own `import pyshacl` selects the engine (ADR 0049): the
     # reference run turns the pyshacl-turbo alias off, the turbo run requires it.
     env.pop("TURBO_ALIAS", None)

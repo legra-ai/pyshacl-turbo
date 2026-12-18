@@ -31,7 +31,6 @@ from rdflib import Graph
         "sh:target [a sh:SPARQLTarget; sh:select 1]",
         'sh:target [a sh:SPARQLTarget; sh:select "ASK {}"]',
         'sh:target [a sh:SPARQLTarget; sh:select "SELECT ?wrong WHERE {}"]',
-        "sh:target [a ex:UnknownTarget]",
         "sh:rule [a sh:SPARQLRule]",
         "sh:rule [a sh:SPARQLRule; sh:construct 1]",
         'sh:rule [a sh:SPARQLRule; sh:construct "SELECT ?this WHERE {}"]',

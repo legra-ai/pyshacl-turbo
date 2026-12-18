@@ -1,0 +1,280 @@
+"""The extension host the native engine calls back into (ADR 0009 amendment).
+
+Validation stays native. The engine calls this host only at pySHACL's extension
+points: a SHACL function registered on the ShapesGraph (or a SHACL-JS function)
+called from a node expression or SPARQL, an ``sh:target`` declaration that is
+not a SPARQL target, the custom constraints of a shape (Python-registered
+constraint components, SHACL-JS constraints and components) and SHACL-JS rules.
+Each call uses pySHACL 0.40.2's own objects and argument conventions, and its
+exceptions propagate unchanged.
+
+Terms cross the boundary as exact term records ``(kind, value, datatype,
+language)``; native blank node identifiers are the RDFLib ones.
+"""
+
+import importlib.util
+import warnings
+
+from pyshacl_turbo_ported.consts import SH
+from rdflib import BNode, Literal, URIRef
+from rdflib.namespace import RDF, RDFS
+
+from .errors import RuleLoadError, ShapeLoadError
+from .graph_abstraction import DataGraph
+from .pytypes import SHACLExecutor
+from .rdf import decode
+
+_JS_TYPES = frozenset((SH.JSTarget,))
+
+
+def javascript_available():
+    """Whether SHACL-JS can run: pySHACL's ``js`` extra needs pyduktape2."""
+    if importlib.util.find_spec("pyduktape2") is not None:
+        return True
+    warnings.warn(
+        Warning('Extra "js" is not satisfied because requirement pyduktape2 is not installed.'),
+        stacklevel=3,
+    )
+    return False
+
+
+def term(record):
+    """The RDFLib term of a native term record."""
+    kind, value, datatype, language = record
+    if kind == 0:
+        return URIRef(value)
+    if kind == 1:
+        return BNode(value)
+    return Literal(value, language, URIRef(datatype) if datatype else None, normalize=False)
+
+
+def record(node):
+    """The native term record of an RDFLib term."""
+    if isinstance(node, URIRef):
+        return (0, str(node), None, None)
+    if isinstance(node, BNode):
+        return (1, str(node), None, None)
+    if isinstance(node, Literal):
+        datatype = str(node.datatype) if node.datatype is not None and not node.language else None
+        return (2, str(node), datatype, node.language)
+    raise TypeError(f"Extension returned {node!r} where an RDF term is required")
+
+
+def _has(values):
+    return next(iter(values), None) is not None
+
+
+def _optional_record(node):
+    return None if node is None else record(node)
+
+
+def _node(value):
+    # pySHACL result triples carry some objects as (graph, node) pairs.
+    return value[1] if isinstance(value, tuple) else value
+
+
+class ExtensionHost:
+    """pySHACL's registered extensions of one ShapesGraph, for one validation."""
+
+    def __init__(self, shapes_graph, *, js=False):
+        self.sg = shapes_graph
+        self.js = bool(js or shapes_graph.js_enabled)
+        self.executor = SHACLExecutor(advanced_mode=True)
+        self._functions = {}
+        self._custom = None
+        self._rules = {}
+
+    @classmethod
+    def required(cls, shapes_graph, uses_extensions, *, js=False, advanced=False):
+        """A host when validation needs one, else None (fully native validation)."""
+        if not (uses_extensions or js or shapes_graph._registered_extensions()):
+            return None
+        host = cls(shapes_graph, js=js)
+        if advanced:
+            host._gather_like_reference()
+        return host
+
+    def _gather_like_reference(self):
+        """Fail where pySHACL's advanced-mode gathering fails before validating."""
+        functions = set(self.sg.subjects(RDF.type, SH.SHACLFunction))
+        functions -= set(self.sg.subjects(RDF.type, SH.SPARQLFunction))
+        if self.js:
+            functions -= set(self.sg.subjects(RDF.type, SH.JSFunction))
+        if functions:
+            # pySHACL 0.40.2 takes len() of a generator for every remaining SHACLFunction.
+            raise TypeError("object of type 'generator' has no len()")
+        if not self.js:
+            self._refuse_javascript_rules()
+
+    def _refuse_javascript_rules(self):
+        # pySHACL gathers rules before validating: a JSRule without JavaScript fails then.
+        for _, rule in self.sg.subject_objects(SH.rule):
+            if (rule, RDF.type, SH.JSRule) in self.sg.graph:
+                raise RuleLoadError(
+                    "when using sh:rule, the Rule must be defined as either a TripleRule or "
+                    "SPARQLRule.",
+                    "https://www.w3.org/TR/shacl-af/#rules-syntax",
+                )
+
+    # Data
+    def data(self, converted):
+        """The data graph a callback receives, as pySHACL passes it."""
+        return DataGraph.from_rdflib(decode(converted, {}, preserve_ids=True))
+
+    # Functions
+    def _function(self, name):
+        if name in self._functions:
+            return self._functions[name]
+        found = None
+        registered = self.sg._shacl_functions.get(name)
+        node = URIRef(name)
+        if registered is not None:
+            found = registered
+        elif self.js and (node, RDF.type, SH.JSFunction) in self.sg.graph:
+            from pyshacl_turbo_ported.extras.js.function import JSFunction
+
+            function = JSFunction(node, self.sg)
+            found = (function.execute, function.get_optional_map())
+        self._functions[name] = found
+        return found
+
+    def function(self, name):
+        found = self._function(name)
+        return None if found is None else [bool(optional) for optional in found[1]]
+
+    def call_function(self, data, name, arguments):
+        function, _ = self._function(name)
+        return _optional_record(function(data, *(_optional_term(a) for a in arguments)))
+
+    # Targets
+    def targets(self, data, shape, declaration):
+        shape, declaration = term(shape), term(declaration)
+        # The engine keeps sh:select and sh:SPARQLTarget declarations to itself.
+        types = set(self.sg.objects(declaration, RDF.type))
+        if _has(self.sg.objects(declaration, SH.jsFunctionName)) or types & _JS_TYPES:
+            if not self.js:
+                # pySHACL 0.40.2 records an untyped target here and fails on it.
+                raise KeyError("type")
+            from pyshacl_turbo_ported.extras.js.target import JSTarget
+
+            return [record(node) for node in JSTarget(self.sg, declaration).find_targets(data)]
+        for target_type in types:
+            registered = self.sg._shacl_target_types.get(str(target_type))
+            if registered is not None:
+                return self._bound_targets(registered, shape, declaration, data)
+            if (target_type, RDFS.subClassOf, SH.Target) not in self.sg.graph:
+                continue
+            declared = set(self.sg.objects(target_type, RDF.type))
+            if SH.SPARQLTargetType in declared:
+                return None
+            if self.js and SH.JSTargetType in declared:
+                from pyshacl_turbo_ported.extras.js.target import JSTargetType
+
+                return self._bound_targets(
+                    JSTargetType(target_type, self.sg), shape, declaration, data
+                )
+        raise ShapeLoadError(
+            "None of these types match a TargetType: {}".format(" ".join(types)),
+            "https://www.w3.org/TR/shacl-af/#SPARQLTargetType",
+        )
+
+    def _bound_targets(self, target_type, shape, declaration, data):
+        bound = target_type.bind(self._shape(shape), declaration)
+        if bound.shacl_constraint_class() == SH.JSTargetType:
+            return [record(node) for node in bound.find_targets(data)]
+        results = bound.find_targets(data)
+        if not results or len(results.bindings) < 1:
+            return []
+        return [record(row["this"]) for row in results]
+
+    def _shape(self, node):
+        return self.sg.shapes_from_uris([node])[0]
+
+    # Constraints
+    def _components(self):
+        if self._custom is None:
+            if self.js and not self.sg.js_enabled:
+                self.sg.enable_js()
+            self._custom = _python_components(self.sg.custom_constraints)
+        return self._custom
+
+    def _applicable(self, shape):
+        found = []
+        for component in self._components():
+            mandatory = (p for p in component.parameters if not p.optional)
+            if all(_has(self.sg.objects(shape, p.path())) for p in mandatory):
+                found.append(component)
+        return found
+
+    def constrains(self, shape):
+        node = term(shape)
+        return bool((self.js and _has(self.sg.objects(node, SH.js))) or self._applicable(node))
+
+    def validate(self, data, shape, focus_values):
+        node = term(shape)
+        shape = self._shape(node)
+        focus_value_nodes = {
+            term(focus): {term(value) for value in values} for focus, values in focus_values
+        }
+        reports = []
+        if self.js and _has(self.sg.objects(node, SH.js)):
+            from pyshacl_turbo_ported.extras.js.constraint import JSConstraint
+
+            constraint = JSConstraint(shape)
+            reports.extend(
+                constraint.evaluate(self.executor, data, focus_value_nodes, [shape, constraint])[1]
+            )
+        for component in self._applicable(node):
+            validator = component.make_validator_for_shape(shape)
+            reports.extend(
+                validator.evaluate(self.executor, data, focus_value_nodes, [shape, validator])[1]
+            )
+        return [_result(report) for report in reports]
+
+    # Rules
+    def rule(self, data, shape, rule, focus):
+        node = term(rule)
+        executable = self._rules.get(node)
+        if executable is None:
+            from pyshacl_turbo_ported.extras.js.js_executable import JSExecutable
+
+            executable = self._rules[node] = JSExecutable(self.sg, node)
+        triples = executable.execute(data, {"this": term(focus)}, mode="construct")["_result"]
+        if triples is None or not isinstance(triples, (list, tuple)):
+            return []
+        return [tuple(record(t) for t in triple[:3]) for triple in triples]
+
+
+def _optional_term(value):
+    return None if value is None else term(value)
+
+
+def _python_components(components):
+    """Custom constraint components the native engine does not evaluate itself."""
+    from pyshacl_turbo_ported.constraints.sparql.sparql_based_constraint_components import (
+        SPARQLConstraintComponent,
+    )
+
+    return [c for c in components if not isinstance(c, SPARQLConstraintComponent)]
+
+
+def _result(report):
+    text, result, triples = report
+    values = {}
+    messages = []
+    for subject, predicate, value in triples:
+        if subject != result:
+            continue
+        if predicate == SH.resultMessage:
+            messages.append(record(_node(value)))
+        else:
+            values[predicate] = _node(value)
+    return (
+        record(values[SH.focusNode]),
+        record(values[SH.sourceConstraintComponent]),
+        _optional_record(values.get(SH.value)),
+        _optional_record(values.get(SH.resultPath)),
+        _optional_record(values.get(SH.sourceConstraint)),
+        messages,
+        text,
+    )
