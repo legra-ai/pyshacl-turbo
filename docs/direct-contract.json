@@ -2,31 +2,31 @@
   "schema": 1,
   "reference_version": "0.40.2",
   "turbo_version": "0.10.29",
-  "provider_version": "0.2.1",
-  "measured_at": "2026-12-17T11:09:56.632034+00:00",
+  "provider_version": "0.2.8",
+  "measured_at": "2026-12-18T06:14:57.432606+00:00",
   "build_kind": "installed shared native provider and pure Python facade",
   "performance_eligible": false,
   "measurement_scope": "finite direct-contract diagnostics; not an optimized pipeline benchmark",
-  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
   "python": "3.13.18",
-  "source_sha256": "783e7ffa8dd98e9bedbca22fe070a24557f7d81392f41ed4bbd482dc6be703c4",
+  "source_sha256": "4790effefa1eb053d3571c4286d64a27d9949a928b84bc27f1abd755475eefae",
   "source_scope": "pure Python, tests, scripts, vendor fixtures, pyproject.toml and uv.lock",
-  "native_binary_sha256": "700a794fa4d63ebc3ef70f69a75138b1d29fb70cc232441beae754baf258a545",
+  "native_binary_sha256": "bd4f8ad5e40605168c4d35eb3784043eaf93eb5c80b42ee5aaa6e4d4e32bbc59",
   "runtime_authority": {
     "native_binary": "/home/runner/work/_temp/compatibility-validation/project/.venv/lib/python3.13/site-packages/rdflib_turbo/_native.abi3.so",
-    "native_binary_sha256": "700a794fa4d63ebc3ef70f69a75138b1d29fb70cc232441beae754baf258a545",
-    "engine_fingerprint": "cfe88f2863f31d01fa1332411a280f1df3b5ab0cd82e3b73462304936802af8a",
-    "provider_version": "0.2.1",
+    "native_binary_sha256": "bd4f8ad5e40605168c4d35eb3784043eaf93eb5c80b42ee5aaa6e4d4e32bbc59",
+    "engine_fingerprint": "26d0859f8fe7eddf22a1865efc1930071eae12506a68e8475fa31a3611d22df8",
+    "provider_version": "0.2.8",
     "facade_version": "0.10.29",
     "artifact_verified": true,
-    "installed_pair_sha256": "af2b8cfb81c691a9538d15fdf674ab14ac0c4cc343cb6d80d4f47261ddd10b5f"
+    "installed_pair_sha256": "5b407875892deb32afa0631152383310c21017e729964fb7a71d462e1833b266"
   },
   "repeats": 1,
   "timeout_seconds": 10,
   "summary": {
-    "equal": 57,
+    "equal": 59,
     "reference_error": 1,
-    "different": 3,
+    "different": 5,
     "reference_timeout": 1
   },
   "unmeasured": [
@@ -43,7 +43,7 @@
       "id": "validate/graph/violation",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 1.012555753294582,
+      "speedup": 1.0241149236459928,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -61,7 +61,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1000237
+          963771
         ]
       },
       "pyshacl_turbo": {
@@ -81,7 +81,7 @@
           "warnings": []
         },
         "samples_ns": [
-          987834
+          941077
         ]
       }
     },
@@ -89,7 +89,7 @@
       "id": "validate/graph/conforming",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6817258342224307,
+      "speedup": 0.7006069577721372,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -107,7 +107,7 @@
           "warnings": []
         },
         "samples_ns": [
-          620438
+          562256
         ]
       },
       "pyshacl_turbo": {
@@ -127,7 +127,7 @@
           "warnings": []
         },
         "samples_ns": [
-          910099
+          802527
         ]
       }
     },
@@ -135,7 +135,7 @@
       "id": "validate/dataset/violation",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.8060524964633559,
+      "speedup": 0.8300004416283046,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -153,7 +153,7 @@
           "warnings": []
         },
         "samples_ns": [
-          821062
+          789352
         ]
       },
       "pyshacl_turbo": {
@@ -173,7 +173,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1018621
+          951026
         ]
       }
     },
@@ -181,7 +181,7 @@
       "id": "validate/dataset/conforming",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6485862685245934,
+      "speedup": 0.7067038703524421,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -199,7 +199,7 @@
           "warnings": []
         },
         "samples_ns": [
-          580283
+          588355
         ]
       },
       "pyshacl_turbo": {
@@ -219,7 +219,7 @@
           "warnings": []
         },
         "samples_ns": [
-          894689
+          832534
         ]
       }
     },
@@ -227,7 +227,7 @@
       "id": "validate/store/violation",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 1.0462509369115292,
+      "speedup": 0.9954504882047174,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -245,7 +245,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1070638
+          1023783
         ]
       },
       "pyshacl_turbo": {
@@ -265,7 +265,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1023309
+          1028462
         ]
       }
     },
@@ -273,7 +273,7 @@
       "id": "validate/store/conforming",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.8283691886628862,
+      "speedup": 0.8233589560514682,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -291,7 +291,7 @@
           "warnings": []
         },
         "samples_ns": [
-          787749
+          789924
         ]
       },
       "pyshacl": {
@@ -311,7 +311,7 @@
           "warnings": []
         },
         "samples_ns": [
-          652547
+          650391
         ]
       }
     },
@@ -319,7 +319,7 @@
       "id": "validate/text/violation",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.8625149506086741,
+      "speedup": 0.8626447061179917,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -334,7 +334,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1403789
+          1358011
         ]
       },
       "pyshacl": {
@@ -351,7 +351,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1210789
+          1171481
         ]
       }
     },
@@ -359,7 +359,7 @@
       "id": "validate/text/conforming",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6698432356950493,
+      "speedup": 0.6115752181289235,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -374,7 +374,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1128225
+          988456
         ]
       },
       "pyshacl_turbo": {
@@ -391,7 +391,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1684312
+          1616246
         ]
       }
     },
@@ -399,7 +399,7 @@
       "id": "validate/bytes/violation",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.8444682690444166,
+      "speedup": 0.852218540011766,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -414,7 +414,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1163391
+          1153096
         ]
       },
       "pyshacl_turbo": {
@@ -431,7 +431,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1377661
+          1353052
         ]
       }
     },
@@ -439,7 +439,7 @@
       "id": "validate/bytes/conforming",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.601178831007455,
+      "speedup": 0.6313909636743447,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -454,7 +454,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1681157
+          1583564
         ]
       },
       "pyshacl": {
@@ -471,7 +471,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1010676
+          999848
         ]
       }
     },
@@ -479,7 +479,7 @@
       "id": "validate/list",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.7021445208091476,
+      "speedup": 0.7219148292545884,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -523,7 +523,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1780491
+          1715683
         ]
       },
       "pyshacl": {
@@ -569,7 +569,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1250162
+          1238577
         ]
       }
     },
@@ -577,7 +577,7 @@
       "id": "validate_each/list",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.7474233748115396,
+      "speedup": 0.7452370844179901,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -621,7 +621,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1215066
+          1212968
         ]
       },
       "pyshacl_turbo": {
@@ -667,7 +667,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1625673
+          1627627
         ]
       }
     },
@@ -675,7 +675,7 @@
       "id": "validate/tuple",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6645244309800559,
+      "speedup": 0.6959077670631972,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -719,7 +719,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1917156
+          1731182
         ]
       },
       "pyshacl": {
@@ -765,7 +765,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1273997
+          1204743
         ]
       }
     },
@@ -773,7 +773,7 @@
       "id": "validate_each/tuple",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.7023411274100054,
+      "speedup": 0.7577007924461724,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -817,7 +817,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1721521
+          1598342
         ]
       },
       "pyshacl": {
@@ -863,7 +863,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1209095
+          1211065
         ]
       }
     },
@@ -871,7 +871,7 @@
       "id": "validate/user-list",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6741845476000363,
+      "speedup": 0.7266479317947789,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -915,7 +915,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1219225
+          1224340
         ]
       },
       "pyshacl_turbo": {
@@ -961,7 +961,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1808444
+          1684915
         ]
       }
     },
@@ -969,7 +969,7 @@
       "id": "validate_each/user-list",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.8144424404220852,
+      "speedup": 0.7392650808073139,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1013,7 +1013,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1676628
+          1633268
         ]
       },
       "pyshacl": {
@@ -1059,7 +1059,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1365517
+          1207418
         ]
       }
     },
@@ -1088,7 +1088,7 @@
           "warnings": []
         },
         "samples_ns": [
-          13565
+          13285
         ]
       },
       "pyshacl": {
@@ -1112,7 +1112,7 @@
           "warnings": []
         },
         "samples_ns": [
-          8906
+          8486
         ]
       }
     },
@@ -1144,7 +1144,7 @@
           "warnings": []
         },
         "samples_ns": [
-          48300
+          41708
         ]
       },
       "pyshacl": {
@@ -1171,7 +1171,7 @@
           "warnings": []
         },
         "samples_ns": [
-          8065
+          7875
         ]
       }
     },
@@ -1200,7 +1200,7 @@
           "warnings": []
         },
         "samples_ns": [
-          41027
+          40065
         ]
       },
       "pyshacl": {
@@ -1224,7 +1224,7 @@
           "warnings": []
         },
         "samples_ns": [
-          6352
+          5860
         ]
       }
     },
@@ -1232,7 +1232,7 @@
       "id": "validate/legacy-positional",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 1.0722523218636968,
+      "speedup": 1.0321628786554864,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1250,7 +1250,7 @@
           "warnings": []
         },
         "samples_ns": [
-          986169
+          944163
         ]
       },
       "pyshacl": {
@@ -1270,7 +1270,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1057422
+          974530
         ]
       }
     },
@@ -1278,7 +1278,7 @@
       "id": "validate_each/legacy-positional",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.7321410137153399,
+      "speedup": 0.7372156198201245,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1322,7 +1322,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1792081
+          1620454
         ]
       },
       "pyshacl": {
@@ -1368,7 +1368,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1312056
+          1194624
         ]
       }
     },
@@ -1376,7 +1376,7 @@
       "id": "shacl_rules/legacy-positional",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6167852100780171,
+      "speedup": 0.5583860893610604,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1395,7 +1395,7 @@
           "warnings": []
         },
         "samples_ns": [
-          551348
+          507253
         ]
       },
       "pyshacl_turbo": {
@@ -1416,7 +1416,7 @@
           "warnings": []
         },
         "samples_ns": [
-          893906
+          908427
         ]
       }
     },
@@ -1424,7 +1424,7 @@
       "id": "validate/rules-focus",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 1.0132159337516573,
+      "speedup": 0.9433476788096776,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1442,7 +1442,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1075244
+          1008966
         ]
       },
       "pyshacl_turbo": {
@@ -1462,7 +1462,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1061219
+          1069559
         ]
       }
     },
@@ -1470,7 +1470,7 @@
       "id": "shacl_rules/rules-focus",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.5778773106925932,
+      "speedup": 0.584674810861035,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1489,7 +1489,7 @@
           "warnings": []
         },
         "samples_ns": [
-          481889
+          468169
         ]
       },
       "pyshacl_turbo": {
@@ -1510,7 +1510,7 @@
           "warnings": []
         },
         "samples_ns": [
-          833895
+          800734
         ]
       }
     },
@@ -1518,7 +1518,7 @@
       "id": "validate/rules-shape",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.934752874338077,
+      "speedup": 0.8748872848257169,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1536,7 +1536,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1075465
+          1107881
         ]
       },
       "pyshacl": {
@@ -1556,7 +1556,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1005294
+          969271
         ]
       }
     },
@@ -1564,7 +1564,7 @@
       "id": "shacl_rules/rules-shape",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.5327397877458742,
+      "speedup": 0.5127451894493008,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1583,7 +1583,7 @@
           "warnings": []
         },
         "samples_ns": [
-          863399
+          825841
         ]
       },
       "pyshacl": {
@@ -1604,7 +1604,7 @@
           "warnings": []
         },
         "samples_ns": [
-          459967
+          423446
         ]
       }
     },
@@ -1612,7 +1612,7 @@
       "id": "validate/rules-untargeted",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.8559315138992953,
+      "speedup": 0.8362071387671621,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1630,7 +1630,7 @@
           "warnings": []
         },
         "samples_ns": [
-          904747
+          863082
         ]
       },
       "pyshacl_turbo": {
@@ -1650,7 +1650,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1057032
+          1032139
         ]
       }
     },
@@ -1658,7 +1658,7 @@
       "id": "shacl_rules/rules-untargeted",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.48379078159109257,
+      "speedup": 0.4680433566185686,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1677,7 +1677,7 @@
           "warnings": []
         },
         "samples_ns": [
-          388275
+          369714
         ]
       },
       "pyshacl_turbo": {
@@ -1698,7 +1698,7 @@
           "warnings": []
         },
         "samples_ns": [
-          802568
+          789914
         ]
       }
     },
@@ -1706,7 +1706,7 @@
       "id": "validate/rules-override-target",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.9248397065661101,
+      "speedup": 0.8389154673876625,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1724,7 +1724,7 @@
           "warnings": []
         },
         "samples_ns": [
-          956755
+          861338
         ]
       },
       "pyshacl_turbo": {
@@ -1744,7 +1744,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1034509
+          1026728
         ]
       }
     },
@@ -1752,7 +1752,7 @@
       "id": "shacl_rules/rules-override-target",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.4530527986312155,
+      "speedup": 0.47276467152543233,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1771,7 +1771,7 @@
           "warnings": []
         },
         "samples_ns": [
-          806555
+          787580
         ]
       },
       "pyshacl": {
@@ -1792,7 +1792,7 @@
           "warnings": []
         },
         "samples_ns": [
-          365412
+          372340
         ]
       }
     },
@@ -1800,7 +1800,7 @@
       "id": "shacl_rules/serialize-trig",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.7800321088482529,
+      "speedup": 0.7178982737590062,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1816,7 +1816,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1260340
+          1199463
         ]
       },
       "pyshacl_turbo": {
@@ -1834,7 +1834,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1615754
+          1670798
         ]
       }
     },
@@ -1842,7 +1842,7 @@
       "id": "shacl_rules/serialize-turtle",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6750247247595177,
+      "speedup": 0.6794137921866195,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1858,7 +1858,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1637023
+          1542047
         ]
       },
       "pyshacl": {
@@ -1876,7 +1876,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1105031
+          1047688
         ]
       }
     },
@@ -1884,7 +1884,7 @@
       "id": "shacl_rules/serialize-nt",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6475004048835418,
+      "speedup": 0.6179054157215572,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1900,7 +1900,7 @@
           "warnings": []
         },
         "samples_ns": [
-          851588
+          789182
         ]
       },
       "pyshacl_turbo": {
@@ -1918,7 +1918,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1315193
+          1277189
         ]
       }
     },
@@ -1926,7 +1926,7 @@
       "id": "shacl_rules/serialize-json-ld",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.5624196972033051,
+      "speedup": 0.5482296967868523,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1942,7 +1942,7 @@
           "warnings": []
         },
         "samples_ns": [
-          2062506
+          1816412
         ]
       },
       "pyshacl": {
@@ -1960,7 +1960,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1159994
+          995811
         ]
       }
     },
@@ -1984,7 +1984,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1526457
+          1406853
         ]
       },
       "pyshacl": {
@@ -2028,7 +2028,7 @@
           "warnings": []
         },
         "samples_ns": [
-          2337039
+          2262880
         ]
       },
       "pyshacl_turbo": {
@@ -2048,7 +2048,7 @@
           "warnings": []
         },
         "samples_ns": [
-          2825850
+          2577973
         ]
       }
     },
@@ -2076,7 +2076,7 @@
           "warnings": []
         },
         "samples_ns": [
-          9718415
+          9602688
         ]
       },
       "pyshacl": {
@@ -2096,7 +2096,7 @@
           "warnings": []
         },
         "samples_ns": [
-          26834957
+          27683961
         ]
       }
     },
@@ -2124,7 +2124,7 @@
           "warnings": []
         },
         "samples_ns": [
-          188359720
+          178113866
         ]
       },
       "pyshacl_turbo": {
@@ -2144,7 +2144,7 @@
           "warnings": []
         },
         "samples_ns": [
-          29479489
+          27769171
         ]
       }
     },
@@ -2178,7 +2178,7 @@
           "warnings": []
         },
         "samples_ns": [
-          425353
+          447341
         ]
       },
       "pyshacl_turbo": {
@@ -2207,7 +2207,7 @@
           "warnings": []
         },
         "samples_ns": [
-          317251
+          349065
         ]
       }
     },
@@ -2241,7 +2241,7 @@
           "warnings": []
         },
         "samples_ns": [
-          763794
+          685087
         ]
       },
       "pyshacl_turbo": {
@@ -2270,7 +2270,7 @@
           "warnings": []
         },
         "samples_ns": [
-          363037
+          362080
         ]
       }
     },
@@ -2301,7 +2301,7 @@
           "warnings": []
         },
         "samples_ns": [
-          514088
+          531819
         ]
       },
       "pyshacl_turbo": {
@@ -2327,7 +2327,7 @@
           "warnings": []
         },
         "samples_ns": [
-          340975
+          367770
         ]
       }
     },
@@ -2354,7 +2354,196 @@
           "warnings": []
         },
         "samples_ns": [
-          1340541
+          1350797
+        ]
+      }
+    },
+    {
+      "id": "report-text/typed-literal-values",
+      "origin": "first-party",
+      "status": "equal",
+      "speedup": 0.899538976601233,
+      "pyshacl": {
+        "state": "ok",
+        "observation": {
+          "type": "tuple",
+          "conforms": false,
+          "text": "Validation Report\nConforms: False\nResults (5):\nConstraint Violation in NodeKindConstraintComponent (http://www.w3.org/ns/shacl#NodeKindConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: Literal(\"-P1Y3M\" = -2 years, 9 months, 0:00:00, datatype=xsd:duration)\n\tValue Node: Literal(\"-P1Y3M\" = -2 years, 9 months, 0:00:00, datatype=xsd:duration)\n\tMessage: Value is not of Node Kind sh:IRI\nConstraint Violation in NodeKindConstraintComponent (http://www.w3.org/ns/shacl#NodeKindConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: Literal(\"2002-10-10T12:00:00+05:30\" = 2002-10-10 12:00:00+05:30, datatype=xsd:dateTime)\n\tValue Node: Literal(\"2002-10-10T12:00:00+05:30\" = 2002-10-10 12:00:00+05:30, datatype=xsd:dateTime)\n\tMessage: Value is not of Node Kind sh:IRI\nConstraint Violation in NodeKindConstraintComponent (http://www.w3.org/ns/shacl#NodeKindConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: Literal(\"J3wi\" = b'\\'|\"', datatype=xsd:base64Binary)\n\tValue Node: Literal(\"J3wi\" = b'\\'|\"', datatype=xsd:base64Binary)\n\tMessage: Value is not of Node Kind sh:IRI\nConstraint Violation in NodeKindConstraintComponent (http://www.w3.org/ns/shacl#NodeKindConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: Literal(\"P1DT2H30M5.5S\" = 1 day, 2:30:05.500000, datatype=xsd:dayTimeDuration)\n\tValue Node: Literal(\"P1DT2H30M5.5S\" = 1 day, 2:30:05.500000, datatype=xsd:dayTimeDuration)\n\tMessage: Value is not of Node Kind sh:IRI\nConstraint Violation in NodeKindConstraintComponent (http://www.w3.org/ns/shacl#NodeKindConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: Literal(\"ff5c\" = b'\\xff\\\\', datatype=xsd:hexBinary)\n\tValue Node: Literal(\"ff5c\" = b'\\xff\\\\', datatype=xsd:hexBinary)\n\tMessage: Value is not of Node Kind sh:IRI\n",
+          "report": {
+            "statements": 42,
+            "digest": "3ccb299ca2825b74f23ab14ecbe9b008f2c9a5e627a30a408e28e8c86fa265054d"
+          },
+          "mutation": {
+            "statements": 3,
+            "digest": "3bdba9b330cd40bc3157f1989c5a0954e6dba7c7bec8819a9e22f076ed7a48ad1"
+          },
+          "warnings": []
+        },
+        "samples_ns": [
+          1475091
+        ]
+      },
+      "pyshacl_turbo": {
+        "state": "ok",
+        "observation": {
+          "type": "tuple",
+          "conforms": false,
+          "text": "Validation Report\nConforms: False\nResults (5):\nConstraint Violation in NodeKindConstraintComponent (http://www.w3.org/ns/shacl#NodeKindConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: Literal(\"-P1Y3M\" = -2 years, 9 months, 0:00:00, datatype=xsd:duration)\n\tValue Node: Literal(\"-P1Y3M\" = -2 years, 9 months, 0:00:00, datatype=xsd:duration)\n\tMessage: Value is not of Node Kind sh:IRI\nConstraint Violation in NodeKindConstraintComponent (http://www.w3.org/ns/shacl#NodeKindConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: Literal(\"2002-10-10T12:00:00+05:30\" = 2002-10-10 12:00:00+05:30, datatype=xsd:dateTime)\n\tValue Node: Literal(\"2002-10-10T12:00:00+05:30\" = 2002-10-10 12:00:00+05:30, datatype=xsd:dateTime)\n\tMessage: Value is not of Node Kind sh:IRI\nConstraint Violation in NodeKindConstraintComponent (http://www.w3.org/ns/shacl#NodeKindConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: Literal(\"J3wi\" = b'\\'|\"', datatype=xsd:base64Binary)\n\tValue Node: Literal(\"J3wi\" = b'\\'|\"', datatype=xsd:base64Binary)\n\tMessage: Value is not of Node Kind sh:IRI\nConstraint Violation in NodeKindConstraintComponent (http://www.w3.org/ns/shacl#NodeKindConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: Literal(\"P1DT2H30M5.5S\" = 1 day, 2:30:05.500000, datatype=xsd:dayTimeDuration)\n\tValue Node: Literal(\"P1DT2H30M5.5S\" = 1 day, 2:30:05.500000, datatype=xsd:dayTimeDuration)\n\tMessage: Value is not of Node Kind sh:IRI\nConstraint Violation in NodeKindConstraintComponent (http://www.w3.org/ns/shacl#NodeKindConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: Literal(\"ff5c\" = b'\\xff\\\\', datatype=xsd:hexBinary)\n\tValue Node: Literal(\"ff5c\" = b'\\xff\\\\', datatype=xsd:hexBinary)\n\tMessage: Value is not of Node Kind sh:IRI\n",
+          "report": {
+            "statements": 42,
+            "digest": "3ccb299ca2825b74f23ab14ecbe9b008f2c9a5e627a30a408e28e8c86fa265054d"
+          },
+          "mutation": {
+            "statements": 3,
+            "digest": "3bdba9b330cd40bc3157f1989c5a0954e6dba7c7bec8819a9e22f076ed7a48ad1"
+          },
+          "warnings": []
+        },
+        "samples_ns": [
+          1639830
+        ]
+      }
+    },
+    {
+      "id": "report-text/logical-and-membership-messages",
+      "origin": "first-party",
+      "status": "equal",
+      "speedup": 1.6282155313665716,
+      "pyshacl": {
+        "state": "ok",
+        "observation": {
+          "type": "tuple",
+          "conforms": false,
+          "text": "Validation Report\nConforms: False\nResults (9):\nConstraint Violation in AndConstraintComponent (http://www.w3.org/ns/shacl#AndConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Node ex:a must conform to all shapes in ex:A\nConstraint Violation in ClosedConstraintComponent (http://www.w3.org/ns/shacl#ClosedConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:Person\n\tResult Path: rdf:type\n\tMessage: Node ex:a is closed. It cannot have value: ex:Person\nConstraint Violation in DisjointConstraintComponent (http://www.w3.org/ns/shacl#DisjointConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: [ sh:disjoint ex:q ; sh:equals ex:p ; sh:path ex:q ]\n\tFocus Node: ex:a\n\tValue Node: ex:z\n\tResult Path: ex:q\n\tMessage: Value of ex:a->ex:q == ex:z\nConstraint Violation in EqualsConstraintComponent (http://www.w3.org/ns/shacl#EqualsConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: [ sh:disjoint ex:q ; sh:equals ex:p ; sh:path ex:q ]\n\tFocus Node: ex:a\n\tValue Node: ex:z\n\tResult Path: ex:q\n\tMessage: Value of ex:a->ex:p != ex:z\nConstraint Violation in HasValueConstraintComponent (http://www.w3.org/ns/shacl#HasValueConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tMessage: Node ex:a value is not a in the set of values: ['ex:zz']\nConstraint Violation in InConstraintComponent (http://www.w3.org/ns/shacl#InConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Value ex:a not in list ['ex:x']\nConstraint Violation in NotConstraintComponent (http://www.w3.org/ns/shacl#NotConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Node ex:a must not conform to shape [ sh:nodeKind sh:IRI ]\nConstraint Violation in OrConstraintComponent (http://www.w3.org/ns/shacl#OrConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Node ex:a must conform to one or more shapes in ex:A , [ sh:nodeKind sh:Literal ]\nConstraint Violation in XoneConstraintComponent (http://www.w3.org/ns/shacl#XoneConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Node ex:a must conform to exactly one shape in ex:A\n",
+          "report": {
+            "statements": 79,
+            "digest": "76baf2b0183677320b8e4f88158c13f46db24b235441a3e49643bdddc317d93323"
+          },
+          "mutation": {
+            "statements": 4,
+            "digest": "5b97540c08576f923975bcd9f7bea2bd0fb5fe167eac3014517e6391faf13e39e"
+          },
+          "warnings": []
+        },
+        "samples_ns": [
+          3854600
+        ]
+      },
+      "pyshacl_turbo": {
+        "state": "ok",
+        "observation": {
+          "type": "tuple",
+          "conforms": false,
+          "text": "Validation Report\nConforms: False\nResults (9):\nConstraint Violation in AndConstraintComponent (http://www.w3.org/ns/shacl#AndConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Node ex:a must conform to all shapes in ex:A\nConstraint Violation in ClosedConstraintComponent (http://www.w3.org/ns/shacl#ClosedConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:Person\n\tResult Path: rdf:type\n\tMessage: Node ex:a is closed. It cannot have value: ex:Person\nConstraint Violation in DisjointConstraintComponent (http://www.w3.org/ns/shacl#DisjointConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: [ sh:disjoint ex:q ; sh:equals ex:p ; sh:path ex:q ]\n\tFocus Node: ex:a\n\tValue Node: ex:z\n\tResult Path: ex:q\n\tMessage: Value of ex:a->ex:q == ex:z\nConstraint Violation in EqualsConstraintComponent (http://www.w3.org/ns/shacl#EqualsConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: [ sh:disjoint ex:q ; sh:equals ex:p ; sh:path ex:q ]\n\tFocus Node: ex:a\n\tValue Node: ex:z\n\tResult Path: ex:q\n\tMessage: Value of ex:a->ex:p != ex:z\nConstraint Violation in HasValueConstraintComponent (http://www.w3.org/ns/shacl#HasValueConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tMessage: Node ex:a value is not a in the set of values: ['ex:zz']\nConstraint Violation in InConstraintComponent (http://www.w3.org/ns/shacl#InConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Value ex:a not in list ['ex:x']\nConstraint Violation in NotConstraintComponent (http://www.w3.org/ns/shacl#NotConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Node ex:a must not conform to shape [ sh:nodeKind sh:IRI ]\nConstraint Violation in OrConstraintComponent (http://www.w3.org/ns/shacl#OrConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Node ex:a must conform to one or more shapes in ex:A , [ sh:nodeKind sh:Literal ]\nConstraint Violation in XoneConstraintComponent (http://www.w3.org/ns/shacl#XoneConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Node ex:a must conform to exactly one shape in ex:A\n",
+          "report": {
+            "statements": 79,
+            "digest": "76baf2b0183677320b8e4f88158c13f46db24b235441a3e49643bdddc317d93323"
+          },
+          "mutation": {
+            "statements": 4,
+            "digest": "5b97540c08576f923975bcd9f7bea2bd0fb5fe167eac3014517e6391faf13e39e"
+          },
+          "warnings": []
+        },
+        "samples_ns": [
+          2367377
+        ]
+      }
+    },
+    {
+      "id": "report-text/invalid-html-literal",
+      "origin": "first-party",
+      "status": "different",
+      "different_fields": [
+        "text"
+      ],
+      "pyshacl_turbo": {
+        "state": "ok",
+        "observation": {
+          "type": "tuple",
+          "conforms": false,
+          "text": "Validation Report\nConforms: False\nResults (1):\nConstraint Violation in NodeKindConstraintComponent (http://www.w3.org/ns/shacl#NodeKindConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: Literal(\"<b>\" = <xml.dom.minidom.DocumentFragment, datatype=rdf:HTML)\n\tValue Node: Literal(\"<b>\" = <xml.dom.minidom.DocumentFragment, datatype=rdf:HTML)\n\tMessage: Value is not of Node Kind sh:IRI\n",
+          "report": {
+            "statements": 10,
+            "digest": "ea5dee0bc3e438e1f2ea5a4fba428ea3df84262b66b0aada3d059e93b11a28c5c"
+          },
+          "mutation": {
+            "statements": 3,
+            "digest": "3bdba9b330cd40bc3157f1989c5a0954e6dba7c7bec8819a9e22f076ed7a48ad1"
+          },
+          "warnings": []
+        },
+        "samples_ns": [
+          1931859
+        ]
+      },
+      "pyshacl": {
+        "state": "ok",
+        "observation": {
+          "type": "tuple",
+          "conforms": false,
+          "text": "Validation Report\nConforms: False\nResults (1):\nConstraint Violation in NodeKindConstraintComponent (http://www.w3.org/ns/shacl#NodeKindConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: Literal(\"<b>\", datatype=rdf:HTML)\n\tValue Node: Literal(\"<b>\", datatype=rdf:HTML)\n\tMessage: Value is not of Node Kind sh:IRI\n",
+          "report": {
+            "statements": 10,
+            "digest": "ea5dee0bc3e438e1f2ea5a4fba428ea3df84262b66b0aada3d059e93b11a28c5c"
+          },
+          "mutation": {
+            "statements": 3,
+            "digest": "3bdba9b330cd40bc3157f1989c5a0954e6dba7c7bec8819a9e22f076ed7a48ad1"
+          },
+          "warnings": []
+        },
+        "samples_ns": [
+          787580
+        ]
+      }
+    },
+    {
+      "id": "report-text/several-logical-lists",
+      "origin": "first-party",
+      "status": "different",
+      "different_fields": [
+        "report",
+        "text"
+      ],
+      "pyshacl_turbo": {
+        "state": "ok",
+        "observation": {
+          "type": "tuple",
+          "conforms": false,
+          "text": "Validation Report\nConforms: False\nResults (2):\nConstraint Violation in OrConstraintComponent (http://www.w3.org/ns/shacl#OrConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Node ex:a must conform to one or more shapes in (ex:A , [ sh:nodeKind sh:Literal ]) and (ex:A , ex:A)\nConstraint Violation in OrConstraintComponent (http://www.w3.org/ns/shacl#OrConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Node ex:a must conform to one or more shapes in (ex:A , [ sh:nodeKind sh:Literal ]) and (ex:A , ex:A)\n",
+          "report": {
+            "statements": 18,
+            "digest": "16e43d4978dbcffaf06037d859c96b7df2f4db63ee7a587d7c764c5998b6c53cc0"
+          },
+          "mutation": {
+            "statements": 3,
+            "digest": "3bdba9b330cd40bc3157f1989c5a0954e6dba7c7bec8819a9e22f076ed7a48ad1"
+          },
+          "warnings": []
+        },
+        "samples_ns": [
+          1245429
+        ]
+      },
+      "pyshacl": {
+        "state": "ok",
+        "observation": {
+          "type": "tuple",
+          "conforms": false,
+          "text": "Validation Report\nConforms: False\nResults (2):\nConstraint Violation in OrConstraintComponent (http://www.w3.org/ns/shacl#OrConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Node ex:a must conform to one or more shapes in (ex:A , ex:A) and (ex:A , [ sh:nodeKind sh:Literal ])\nConstraint Violation in OrConstraintComponent (http://www.w3.org/ns/shacl#OrConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tValue Node: ex:a\n\tMessage: Node ex:a must conform to one or more shapes in (ex:A , ex:A) and (ex:A , [ sh:nodeKind sh:Literal ])\n",
+          "report": {
+            "statements": 18,
+            "digest": "170c32e1f353c44dcad120be3f7324f636f39d1cd1c094ae4bcd05e4b58c5a4523"
+          },
+          "mutation": {
+            "statements": 3,
+            "digest": "3bdba9b330cd40bc3157f1989c5a0954e6dba7c7bec8819a9e22f076ed7a48ad1"
+          },
+          "warnings": []
+        },
+        "samples_ns": [
+          1728026
         ]
       }
     },
@@ -2362,13 +2551,13 @@
       "id": "exports/validate",
       "origin": "first-party",
       "status": "equal",
-      "pyshacl": {
+      "pyshacl_turbo": {
         "state": "ok",
         "observation": {
           "present": true
         }
       },
-      "pyshacl_turbo": {
+      "pyshacl": {
         "state": "ok",
         "observation": {
           "present": true
@@ -2379,13 +2568,13 @@
       "id": "exports/validate_each",
       "origin": "first-party",
       "status": "equal",
-      "pyshacl": {
+      "pyshacl_turbo": {
         "state": "ok",
         "observation": {
           "present": true
         }
       },
-      "pyshacl_turbo": {
+      "pyshacl": {
         "state": "ok",
         "observation": {
           "present": true
@@ -2447,13 +2636,13 @@
       "id": "exports/Shape",
       "origin": "first-party",
       "status": "equal",
-      "pyshacl_turbo": {
+      "pyshacl": {
         "state": "ok",
         "observation": {
           "present": true
         }
       },
-      "pyshacl": {
+      "pyshacl_turbo": {
         "state": "ok",
         "observation": {
           "present": true
@@ -2481,13 +2670,13 @@
       "id": "exports/__version__",
       "origin": "first-party",
       "status": "equal",
-      "pyshacl_turbo": {
+      "pyshacl": {
         "state": "ok",
         "observation": {
           "present": true
         }
       },
-      "pyshacl": {
+      "pyshacl_turbo": {
         "state": "ok",
         "observation": {
           "present": true
@@ -2498,7 +2687,7 @@
       "id": "cli/shapes-alias",
       "origin": "first-party",
       "status": "equal",
-      "pyshacl_turbo": {
+      "pyshacl": {
         "state": "ok",
         "observation": {
           "exit_code": 1,
@@ -2509,7 +2698,7 @@
           }
         }
       },
-      "pyshacl": {
+      "pyshacl_turbo": {
         "state": "ok",
         "observation": {
           "exit_code": 1,
@@ -2552,7 +2741,7 @@
       "id": "cli/allow-warnings-alias",
       "origin": "first-party",
       "status": "equal",
-      "pyshacl_turbo": {
+      "pyshacl": {
         "state": "ok",
         "observation": {
           "exit_code": 1,
@@ -2563,7 +2752,7 @@
           }
         }
       },
-      "pyshacl": {
+      "pyshacl_turbo": {
         "state": "ok",
         "observation": {
           "exit_code": 1,
@@ -2606,7 +2795,7 @@
       "id": "cli/max-depth",
       "origin": "first-party",
       "status": "equal",
-      "pyshacl": {
+      "pyshacl_turbo": {
         "state": "ok",
         "observation": {
           "exit_code": 1,
@@ -2617,7 +2806,7 @@
           }
         }
       },
-      "pyshacl_turbo": {
+      "pyshacl": {
         "state": "ok",
         "observation": {
           "exit_code": 1,
@@ -2714,7 +2903,7 @@
       "id": "cli/validate-each",
       "origin": "first-party",
       "status": "equal",
-      "pyshacl_turbo": {
+      "pyshacl": {
         "state": "ok",
         "observation": {
           "exit_code": 1,
@@ -2722,7 +2911,7 @@
           "stdout": "=== Validation result for 0 ===\nValidation Report\nConforms: False\nResults (1):\nConstraint Violation in MinCountConstraintComponent (http://www.w3.org/ns/shacl#MinCountConstraintComponent):\n\tSeverity: sh:Violation\n\tSource Shape: ex:S\n\tFocus Node: ex:a\n\tResult Path: ex:p\n\tMessage: Less than 1 values on ex:a->ex:p\n\n=== Validation result for 1 ===\nValidation Report\nConforms: True\n\n"
         }
       },
-      "pyshacl": {
+      "pyshacl_turbo": {
         "state": "ok",
         "observation": {
           "exit_code": 1,
@@ -2735,7 +2924,7 @@
       "id": "cli/rules-selection",
       "origin": "first-party",
       "status": "equal",
-      "pyshacl": {
+      "pyshacl_turbo": {
         "state": "ok",
         "observation": {
           "exit_code": 0,
@@ -2746,7 +2935,7 @@
           }
         }
       },
-      "pyshacl_turbo": {
+      "pyshacl": {
         "state": "ok",
         "observation": {
           "exit_code": 0,
@@ -2762,7 +2951,7 @@
       "id": "cli/no-input",
       "origin": "first-party",
       "status": "equal",
-      "pyshacl": {
+      "pyshacl_turbo": {
         "state": "ok",
         "observation": {
           "exit_code": 1,
@@ -2770,7 +2959,7 @@
           "stdout": ""
         }
       },
-      "pyshacl_turbo": {
+      "pyshacl": {
         "state": "ok",
         "observation": {
           "exit_code": 1,
