@@ -185,11 +185,12 @@ The served surface is checked against the pySHACL 0.40.2 source on every test
 run: every module, public name, class attribute and call signature (parameter
 names, kinds and defaults). What does not match yet is listed, item by item, in
 [tests/dropin_known_gaps.txt](https://github.com/legra-ai/pyshacl-turbo/blob/main/tests/dropin_known_gaps.txt);
-that list may only shrink. Today it holds pySHACL's constraint, function, rule,
-target and SHACL-JS modules (`pyshacl.constraints`, `pyshacl.functions`,
-`pyshacl.rules`, `pyshacl.target`, `pyshacl.extras`) and the parts of `Shape`,
-`ShapesGraph` and `Validator` built on them. Importing one of those modules
-raises `pyshacl_turbo_alias.TurboAliasError`, never a mixture of the two packages.
+that list may only shrink, and it is empty. pySHACL's constraint, function,
+rule, target and SHACL-JS modules (`pyshacl.constraints`, `pyshacl.functions`,
+`pyshacl.rules`, `pyshacl.target`, `pyshacl.extras`) are served as pySHACL's own
+code. Python extensions registered on a `ShapesGraph` (SHACL functions, target
+types, SHACL-JS) are not yet called by the native engine; validating with them
+raises `NotImplementedError` instead of ignoring them.
 
 Validation, rules, data-graph wrappers (including pyoxigraph `Store` data graphs),
 pre-inference and the expected-result checkers run on Turbo's engine. pySHACL's

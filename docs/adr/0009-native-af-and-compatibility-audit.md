@@ -53,3 +53,19 @@ The fail-fast recursion policy from ADR 0002 was retained at this checkpoint.
 The user subsequently authorized reference recursion and undefined-function
 semantics in [ADR 0012](0012-reference-recursion-and-expression-errors.md).
 Registered callback execution errors still propagate.
+
+## Amendment (2026-12-17): native callbacks for registered Python extensions
+
+Owner decision, verbatim choice: "Native callbacks". The shared Rust engine in
+rdflib-turbo calls back into Python only for extensions a caller registers in
+Python: SHACL functions and target types registered on a `ShapesGraph`, custom
+constraint components implemented in Python, SHACL-JS, and `Shape.validate`
+where it applies. Each callback is invoked by the native evaluator at the point
+the reference would call it, and its errors propagate like any other evaluation
+error. This permits Python callbacks; it does not permit a Python evaluator.
+Validation without registered extensions stays fully native and must keep its
+measured performance.
+
+Until the engine can make those calls, a `ShapesGraph` with registered Python
+functions, target types or SHACL-JS refuses compilation with
+`NotImplementedError`; a registered extension is never silently ignored.

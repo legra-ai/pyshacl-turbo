@@ -1,6 +1,5 @@
 """``pyshacl.errors``: the exception and warning classes at their pySHACL import path."""
 
-from pyshacl_turbo._native import ValidationFailure
 from pyshacl_turbo.errors import (
     ConstraintLoadError,
     ConstraintLoadWarning,
@@ -8,6 +7,7 @@ from pyshacl_turbo.errors import (
     RuleLoadError,
     ShapeLoadError,
     ShapeRecursionWarning,
+    ValidationFailure,
     ValidationWarning,
 )
 

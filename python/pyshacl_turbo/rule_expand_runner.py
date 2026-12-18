@@ -7,6 +7,7 @@ from .pytypes import SHACLExecutor
 
 
 class RuleExpandRunner(Runner):
+    _MIXIN_FLAG_MODULE = "pyshacl_turbo.compat.rule_expand_runner"
     _defaults: ClassVar[dict[str, Any]] = {
         "debug": False,
         "inference": "none",

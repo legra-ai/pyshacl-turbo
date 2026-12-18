@@ -291,3 +291,18 @@ def test_imported_core_component_declaration_uses_native_implementation():
     assert list(report.objects(None, SH.sourceConstraintComponent)) == [
         SH.MinCountConstraintComponent
     ]
+
+
+def test_validation_failure_has_pyshacl_class_shape():
+    from pyshacl_turbo.errors import ReportableRuntimeError
+
+    shapes = graph(
+        'ex:S sh:targetNode ex:s; sh:sparql [sh:select "SELECT $this WHERE { VALUES ?v {1} }"].'
+    )
+    with pytest.raises(turbo.ValidationFailure) as raised:
+        turbo.compile_shapes(shapes)
+    failure = raised.value
+    assert isinstance(failure, ReportableRuntimeError)
+    assert failure.args == [failure.message] and "VALUES" in str(failure)
+    assert repr(failure) == f"ValidationFailure: {failure.message}"
+    assert repr(turbo.ValidationFailure("m")) == "ValidationFailure: m"

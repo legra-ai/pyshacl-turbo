@@ -17,7 +17,6 @@ from rdflib.query import Result
 from rdflib.term import Node
 
 from pyshacl_turbo import _native
-from pyshacl_turbo._native import ValidationFailure
 from pyshacl_turbo.compat._report_comparison import (
     clean_validation_reports,
     compare_inferencing_reports,
@@ -28,7 +27,7 @@ from pyshacl_turbo.conformance import (
     check_function_cases,
     extract_query_and_expected_result,
 )
-from pyshacl_turbo.errors import ReportableRuntimeError
+from pyshacl_turbo.errors import ReportableRuntimeError, ValidationFailure
 from pyshacl_turbo.rdf import input_graph
 
 SHT = Namespace("http://www.w3.org/ns/shacl-test#")
