@@ -126,7 +126,7 @@ def test_committed_upstream_records_match_the_ledger_and_origins():
     gate.reconcile(observed, reference, Ledger.load())
     corrected = [row for row in observed["cases"] if row["origin"] == Origin.LOCALLY_CORRECTED]
     assert [row["id"] for row in corrected] == ["test/issues/bad_test_070.py::test_070"]
-    assert observed["origin_summary"][Origin.VENDORED] == {"passed": 400}
+    assert observed["origin_summary"][Origin.VENDORED] == {"passed": 408}
     for row in reference["cases"]:
         assert row["origin"] == gate.expected_origin(row)
     assert reference["origin_summary"] == gate.origin_summary(reference["cases"])

@@ -37,7 +37,7 @@ ADR_LINK = f"{BLOB}/docs/adr/0047-conformance-divergence-ledger.md"
 TITLES = {
     Suite.W3C_SHACL10: "W3C SHACL 1.0 (Graph inputs)",
     Suite.W3C_SHACL12: "W3C SHACL 1.2",
-    Suite.PYSHACL_UPSTREAM: "pySHACL upstream (non-JS)",
+    Suite.PYSHACL_UPSTREAM: "pySHACL upstream",
     Suite.DIRECT_CONTRACT: "Direct API/CLI contract",
     Suite.PYSHACL_CLI: "pySHACL commands (exit codes)",
 }
