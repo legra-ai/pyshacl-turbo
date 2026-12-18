@@ -176,11 +176,11 @@
     }
   },
   "pyshacl-upstream": {
-    "cases": 403,
+    "cases": 411,
     "origin": {
       "first-party": 2,
       "locally-corrected": 1,
-      "vendored": 400
+      "vendored": 408
     },
     "outcomes": {
       "pyshacl-turbo": {
@@ -191,7 +191,7 @@
           "passed": 1
         },
         "vendored": {
-          "passed": 400
+          "passed": 408
         }
       },
       "pyshacl": {
@@ -200,7 +200,7 @@
         },
         "vendored": {
           "failed": 2,
-          "passed": 400
+          "passed": 408
         }
       }
     }

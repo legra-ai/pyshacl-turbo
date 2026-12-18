@@ -35,7 +35,8 @@ aliases off, so the suite's `rdflib.Graph()` is an RDFLib graph, and with every
 alias on, so it is a native rdflib-turbo graph. Both runs must pass every case
 and reconcile with the divergence ledger.
 
-The complete non-JS upstream suite contains 403 parametrized cases, including
+The complete upstream suite contains 411 parametrized cases (403 without the
+SHACL-JS cases, which run where pyduktape2 installs: CPython 3.13 and older), including
 functions in package initializers and nonstandard filenames. See
 [upstream-coverage.json](upstream-coverage.json) for current case-level outcomes.
 The test bridge blocks reference validation and rule execution. Both engines run

@@ -5,7 +5,7 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white&style=flat)](https://github.com/legra-ai/pyshacl-turbo/blob/main/pyproject.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.99.1%2B-DEA584?logo=rust&logoColor=black&style=flat)](https://github.com/legra-ai/rdflib-turbo/blob/main/rust-toolchain.toml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=flat)](https://github.com/legra-ai/pyshacl-turbo/blob/main/LICENSE-MIT)
-[![pySHACL non-JS suite: 100% (403/403)](https://img.shields.io/badge/pySHACL%20non--JS%20suite-100%25-brightgreen?style=flat)](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/compatibility.md#measurements)
+[![pySHACL suite: 100% (411/411)](https://img.shields.io/badge/pySHACL%20suite-100%25-brightgreen?style=flat)](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/compatibility.md#measurements)
 [![Tests and wheels](https://img.shields.io/github/actions/workflow/status/legra-ai/pyshacl-turbo/ci.yml?branch=main&label=Tests%20and%20wheels&logo=github&style=flat)](https://github.com/legra-ai/pyshacl-turbo/actions/workflows/ci.yml)
 [![Compatibility](https://img.shields.io/github/actions/workflow/status/legra-ai/pyshacl-turbo/compatibility.yml?branch=main&label=Compatibility&logo=github&style=flat)](https://github.com/legra-ai/pyshacl-turbo/actions/workflows/compatibility.yml)
 [![Regex](https://img.shields.io/github/actions/workflow/status/legra-ai/pyshacl-turbo/regex.yml?branch=main&label=Regex&logo=github&style=flat)](https://github.com/legra-ai/pyshacl-turbo/actions/workflows/regex.yml)
@@ -91,7 +91,7 @@ on pySHACL or owlrl. Native execution releases the Python GIL.
 
 ## Compatibility
 
-The adapted pySHACL 0.40.1 non-JS regression suite passes **403/403 cases (100%)**,
+The adapted pySHACL 0.40.1 regression suite, including its SHACL-JS cases, passes **411/411 cases (100%)**,
 both with RDFLib graphs and with every turbo import alias on (native rdflib-turbo graphs).
 The W3C SHACL 1.0 suite passes **120/120 with RDF document inputs** and **119/120 with
 RDFLib Graph inputs**. See the [compatibility report](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/compatibility.md#measurements)
@@ -106,7 +106,7 @@ harness and the divergence ledger:
 | --- | --- | --- | --- | --- |
 | W3C SHACL 1.0 (Graph inputs) | 120 | 1 fail, 119 pass | 1 error, 1 fail, 118 pass | 2 / 0 |
 | W3C SHACL 1.2 | 933 | 9 error, 46 fail, 670 not-run, 208 pass | 11 error, 69 fail, 670 not-run, 183 pass | 25 / 0 |
-| pySHACL upstream (non-JS) | 403 | first-party: 2 passed; locally-corrected: 1 passed; vendored: 400 passed | locally-corrected: 1 passed; vendored: 2 failed, 400 passed | 2 / 0 |
+| pySHACL upstream | 411 | first-party: 2 passed; locally-corrected: 1 passed; vendored: 408 passed | locally-corrected: 1 passed; vendored: 2 failed, 408 passed | 2 / 0 |
 | Direct API/CLI contract | 66 | 5 different, 59 equal, 1 reference_error, 1 reference_timeout (compared with pySHACL) | — | 5 / 2 |
 | pySHACL commands (exit codes) | 28 | 4 different, 24 same (compared with pySHACL) | — | 4 / 0 |
 
@@ -550,7 +550,7 @@ pull requests, daily, and on manual dispatch:
 | Workflow | What it verifies |
 | --- | --- |
 | Tests and wheels | One original source archive rebuilt into one universal Python wheel. Full installed-wheel suites run on Linux Python 3.11/3.13, macOS Python 3.13 and Windows Python 3.13 against the exact declared published native provider. Isolated uv projects verify source, installed payloads, class identity and independent engine fingerprints. Compatibility, Regex and the native owner collector remain required at the same prepared revision. |
-| Compatibility | Pinned W3C Core/SPARQL cases through document and Graph APIs, the adapted non-JS pySHACL suite, and direct API/CLI comparisons. Suite adaptations are independently checked against both engines. Detailed reports are uploaded as artifacts. |
+| Compatibility | Pinned W3C Core/SPARQL cases through document and Graph APIs, the adapted pySHACL suite (SHACL-JS cases where pyduktape2 installs), and direct API/CLI comparisons. Suite adaptations are independently checked against both engines. Detailed reports are uploaded as artifacts. |
 | Regex | The attested native provider runs its patched matcher's upstream suite, default and Unicode profiles, Python-mode VM regressions and pinned formatting. |
 
 The [coverage reports](https://legra-ai.github.io/pyshacl-turbo/) update after
