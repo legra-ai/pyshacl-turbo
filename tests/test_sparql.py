@@ -69,7 +69,8 @@ def test_sparql_report_path_override():
 
 
 def test_forbidden_construct_inside_exists_is_detected():
-    with pytest.raises(ValueError, match="VALUES"):
+    # pySHACL raises its ValidationFailure, a ReportableRuntimeError.
+    with pytest.raises(turbo.ValidationFailure, match="VALUES"):
         turbo.compile_shapes(
             graph("""ex:S sh:targetNode ex:s; sh:sparql [
             sh:select "SELECT $this WHERE { FILTER EXISTS { VALUES ?v { 1 } } }"].""")

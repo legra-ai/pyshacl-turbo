@@ -163,14 +163,22 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   ([ADR 0049](adr/0049-pyshacl-import-alias.md)). `tests/test_dropin_surface.py`
   compares the served modules, public names, class attributes and call signatures
   with the pySHACL 0.40.2 source; `tests/dropin_known_gaps.txt` lists every
-  remaining difference and may only shrink. It currently holds the constraint,
-  function, rule, target and SHACL-JS modules and the `Shape`, `ShapesGraph`
-  and `Validator` members built on them. Public `Validator` and `RuleExpandRunner` classes are
+  remaining difference and may only shrink; it is now empty. pySHACL's
+  constraint, function, rule, target and SHACL-JS modules are served as
+  pySHACL's own code. Public `Validator` and `RuleExpandRunner` classes are
   available at the package root and their corresponding modules, using the
-  RDFLib-backed `DataGraph` adapter. `Shape` and `ShapesGraph` inspection and native
-  focus-node discovery are available under the corresponding `pyshacl_turbo.shape`
-  and `pyshacl_turbo.shapes_graph` modules; their full validation/plugin interfaces
-  are not implemented. `prepare_target_data(graph)` creates an immutable native
+  RDFLib-backed `DataGraph` adapter, and honour `USE_FULL_MIXIN` in
+  `pyshacl.validator` and `pyshacl.rule_expand_runner`. `Shape` and
+  `ShapesGraph` carry pySHACL's members and signatures: `Shape.validate` runs
+  natively for an IRI shape and IRI focus nodes (other inputs raise
+  `NotImplementedError`) and returns pySHACL's `(conforms, results)`;
+  `value_nodes`, `focus_nodes_sparql`, `advanced_target` and
+  `find_custom_constraints` are pySHACL's code. The `ShapesGraph` function and
+  target-type registries and `enable_js` behave as in pySHACL, but the native
+  engine cannot call registered Python extensions yet: validating or targeting
+  with a `ShapesGraph` that has any raises `NotImplementedError` rather than
+  ignoring them. `ValidationFailure` is pySHACL's class, a
+  `ReportableRuntimeError` built from a message. `prepare_target_data(graph)` creates an immutable native
   snapshot for repeated `Shape.focus_nodes(snapshot)` calls, sharing parsing and
   cached target sets. Prepare a new snapshot when source mutations should be
   visible. Ordinary Graph calls continue to read fresh data. Top-level

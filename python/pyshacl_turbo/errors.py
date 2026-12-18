@@ -65,6 +65,23 @@ class ValidationWarning(RuntimeWarning):
         return f"{self.__class__}: {self}"
 
 
+class ValidationFailure(ReportableRuntimeError):
+    """https://www.w3.org/TR/shacl/#failures: validation could not complete."""
+
+    def __init__(self, message):
+        self.message = message
+
+    @property
+    def args(self):
+        return [self.message]
+
+    def __str__(self):
+        return str(self.message)
+
+    def __repr__(self):
+        return f"ValidationFailure: {self.message}"
+
+
 class ShapeRecursionWarning(ValidationWarning):
     LINK = "https://www.w3.org/TR/shacl/#shapes-recursion"
 

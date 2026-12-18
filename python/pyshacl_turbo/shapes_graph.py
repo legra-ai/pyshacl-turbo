@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from threading import Lock
 from typing import ClassVar
 
+from pyshacl_turbo_ported.shapes_graph_registries import ShapesGraphRegistries
 from rdflib import BNode, Literal, URIRef
 from rdflib.graph import Dataset, Graph
 from rdflib.namespace import OWL, RDF, RDFS
@@ -16,7 +17,7 @@ from .shape import Shape
 _system_triples_lock = Lock()
 
 
-class ShapesGraph:
+class ShapesGraph(ShapesGraphRegistries):
     system_triples: ClassVar[list[tuple[URIRef, URIRef, URIRef]]] = [
         (OWL.Class, RDFS.subClassOf, RDFS.Class),
         (OWL.DatatypeProperty, RDFS.subClassOf, RDF.Property),
@@ -34,6 +35,7 @@ class ShapesGraph:
         self._compiled = None
         self._node_shape_cache = {}
         self._numeric_booleans = True
+        self._init_registries()
         self._add_system_triples()
 
     @property
@@ -48,9 +50,17 @@ class ShapesGraph:
                 if triple not in graph:
                     graph.add(triple)
 
+    def _require_native_only(self):
+        if self._registered_extensions():
+            raise NotImplementedError(
+                "This ShapesGraph has registered Python SHACL functions, target types or "
+                "SHACL-JS; native validation cannot call them yet"
+            )
+
     def _compile(self):
         from . import CompiledShapes
 
+        self._require_native_only()
         if self._compiled is None:
             self._compiled = CompiledShapes(
                 self.graph, advanced=True, conformance=self.conformance.requested
@@ -94,20 +104,20 @@ class ShapesGraph:
             list(self.shapes)
         return [self._node_shape_cache[node] for node in shapes_uris]
 
-    def objects(self, subject, predicate):
-        return self.graph.objects(subject, predicate)
+    def subjects(self, p, o):
+        return self.graph.subjects(p, o)
 
-    def subjects(self, predicate, object):
-        return self.graph.subjects(predicate, object)
+    def predicates(self, s, o):
+        return self.graph.predicates(s, o)
 
-    def predicates(self, subject, object):
-        return self.graph.predicates(subject, object)
+    def objects(self, s, p):
+        return self.graph.objects(s, p)
 
-    def predicate_objects(self, subject):
-        return self.graph.predicate_objects(subject)
+    def subject_objects(self, p):
+        return self.graph.subject_objects(p)
 
-    def subject_objects(self, predicate):
-        return self.graph.subject_objects(predicate)
+    def subject_predicates(self, o):
+        return self.graph.subject_predicates(o)
 
-    def subject_predicates(self, object):
-        return self.graph.subject_predicates(object)
+    def predicate_objects(self, s):
+        return self.graph.predicate_objects(s)

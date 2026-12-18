@@ -1,5 +1,6 @@
 """Private shared construction and native preparation for public runner types."""
 
+import importlib
 import logging
 
 from rdflib import URIRef
@@ -12,6 +13,9 @@ from .shapes_graph import ShapesGraph
 
 
 class Runner:
+    # The pySHACL module whose USE_FULL_MIXIN flag this runner reads at call time.
+    _MIXIN_FLAG_MODULE = "pyshacl_turbo.compat.validator"
+
     @classmethod
     def _load_default_options(cls, options_dict):
         for name, value in cls._defaults.items():
@@ -84,6 +88,12 @@ class Runner:
         from .rdf import merge_graph
 
         target = self.data_graph if self.inplace else self.data_graph.clone()
+        if importlib.import_module(self._MIXIN_FLAG_MODULE).USE_FULL_MIXIN:
+            from pyshacl_turbo_ported.rdfutil.clone import mix_datasets, mix_graphs
+
+            mix = mix_datasets if self.data_graph_is_multigraph else mix_graphs
+            mix(target.impl, self.ont_graph, "inplace")
+            return target
         schema = _prepare_data(Graph(), None, self.ont_graph, None, None, False)
         destination = (
             target.impl.graph(URIRef("urn:pyshacl:inoculation"))

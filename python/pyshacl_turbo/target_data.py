@@ -3,6 +3,7 @@
 from rdflib import BNode, Literal, URIRef
 
 from . import _native
+from ._failures import native_failures
 from ._profiles import _UNSET, select
 from .rdf import decode, input_graph
 
@@ -35,7 +36,8 @@ class TargetData:
         # A miss checks the native program/snapshot pair before evaluating targets.
         key = (compiled, node, advanced)
         if key not in self._results:
-            output = compiled._native.focus_nodes(node.n3(), self._native, advanced)
+            with native_failures():
+                output = compiled._native.focus_nodes(node.n3(), self._native, advanced)
             result = decode(output, compiled._blank_nodes | self._blank_nodes, preserve_ids=True)
             self._results[key] = frozenset(result.objects())
         return set(self._results[key])
@@ -52,9 +54,10 @@ class TargetData:
         # artifact. A different program/profile cannot hit this decoded index.
         key = (compiled, skip)
         if key not in self._targeting_indexes:
-            output = compiled._native.targeting_index(
-                self._native, sorted(shape.n3() for shape in skip)
-            )
+            with native_failures():
+                output = compiled._native.targeting_index(
+                    self._native, sorted(shape.n3() for shape in skip)
+                )
             result = decode(output, compiled._blank_nodes | self._blank_nodes, preserve_ids=True)
             index = {}
             for shape, _, focus in result:

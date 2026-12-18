@@ -14,6 +14,7 @@ from rdflib import BNode, Literal, URIRef
 from rdflib.graph import Dataset, Graph
 
 from . import _native
+from ._failures import native_failures
 from ._inference import inference_mode
 from ._profiles import (
     _UNSET,
@@ -28,6 +29,7 @@ from .errors import (
     ReportableRuntimeError,
     ShapeLoadError,
     ShapeRecursionWarning,
+    ValidationFailure,
     ValidationWarning,
 )
 from .graph_abstraction import DataGraph, _reject_native_store_graph
@@ -49,7 +51,6 @@ from .shapes_graph import ShapesGraph
 from .target_data import TargetData, prepare_target_data
 from .validator import Validator
 
-ValidationFailure = _native.ValidationFailure
 __version__ = version("pyshacl-turbo")
 SHARED_DATASET_PROTOCOL = 1
 
@@ -106,7 +107,6 @@ def _failure_result(function):
         try:
             return function(*args, **kwargs)
         except ValidationFailure as failure:
-            failure.message = str(failure)
             return False, failure, f"Validation Failure - {failure}"
         except _native.ReportableRuntimeFailure as failure:
             raise ReportableRuntimeError(str(failure)) from failure
@@ -151,7 +151,7 @@ def _compile_native(
     conformance="current",
     policy_id=None,
 ):
-    try:
+    with native_failures():
         return (
             _native.CompiledShapes.from_input(
                 source,
@@ -164,10 +164,6 @@ def _compile_native(
             ),
             source,
         )
-    except _native.ShapeLoadFailure as error:
-        raise ShapeLoadError(*error.args) from error
-    except _native.ConstraintLoadFailure as error:
-        raise ConstraintLoadError(*error.args) from error
 
 
 def _check_shared_engine(shared):
@@ -306,6 +302,7 @@ class CompiledShapes:
         self._advanced = advanced
         numeric_booleans = isinstance(shacl_graph, Graph)
         if isinstance(shacl_graph, ShapesGraph):
+            shacl_graph._require_native_only()
             numeric_booleans = shacl_graph._numeric_booleans
             shacl_graph = shacl_graph.graph
         compile_native = getattr(shacl_graph, "_compile_shared_shapes", None)
@@ -474,22 +471,23 @@ class CompiledShapes:
         # Core validation cannot execute rules, so its input relation is unchanged.
         write_data = inplace and self._advanced
 
-        conforms, report, text, expanded, recursion_warnings = self._native.validate(
-            data.source,
-            data.format,
-            data.base,
-            iterate_rules,
-            max_rule_iterations,
-            15 if max_validation_depth is None else max_validation_depth,
-            write_data,
-            allow_infos,
-            allow_warnings,
-            abort_on_first,
-            _expand_names(data.namespaces or dict(self._shape_namespaces), focus_nodes),
-            _expand_names(dict(self._shape_namespaces), use_shapes),
-            [(p, str(ns)) for p, ns in data.namespaces.items()],
-            _comparison_policy=_native._VALUE_COMPARISON_POLICY,
-        )
+        with native_failures():
+            conforms, report, text, expanded, recursion_warnings = self._native.validate(
+                data.source,
+                data.format,
+                data.base,
+                iterate_rules,
+                max_rule_iterations,
+                15 if max_validation_depth is None else max_validation_depth,
+                write_data,
+                allow_infos,
+                allow_warnings,
+                abort_on_first,
+                _expand_names(data.namespaces or dict(self._shape_namespaces), focus_nodes),
+                _expand_names(dict(self._shape_namespaces), use_shapes),
+                [(p, str(ns)) for p, ns in data.namespaces.items()],
+                _comparison_policy=_native._VALUE_COMPARISON_POLICY,
+            )
         if type(conforms) is not bool:
             raise TypeError("Native report conformance must be a boolean")
         _emit_recursion_warnings(recursion_warnings)
@@ -579,18 +577,19 @@ class CompiledShapes:
         ):
             raise TypeError("inplace=True requires an RDFLib Graph or pyoxigraph Store")
         data = _input(data_graph, data_graph_format, direct=True)
-        expanded, recursion_warnings = self._native.expand(
-            data.source,
-            data.format,
-            data.base,
-            iterate_rules,
-            max_rule_iterations,
-            15 if max_validation_depth is None else max_validation_depth,
-            _expand_names(data.namespaces or dict(self._shape_namespaces), focus_nodes),
-            _expand_names(dict(self._shape_namespaces), use_shapes),
-            inplace and isinstance(data_graph, Graph),
-            _comparison_policy=_native._VALUE_COMPARISON_POLICY,
-        )
+        with native_failures():
+            expanded, recursion_warnings = self._native.expand(
+                data.source,
+                data.format,
+                data.base,
+                iterate_rules,
+                max_rule_iterations,
+                15 if max_validation_depth is None else max_validation_depth,
+                _expand_names(data.namespaces or dict(self._shape_namespaces), focus_nodes),
+                _expand_names(dict(self._shape_namespaces), use_shapes),
+                inplace and isinstance(data_graph, Graph),
+                _comparison_policy=_native._VALUE_COMPARISON_POLICY,
+            )
         _emit_recursion_warnings(recursion_warnings)
         if inplace and isinstance(data_graph, Graph):
             commit_serialized(data_graph, expanded, data.blank_nodes)

@@ -7,7 +7,6 @@ from pathlib import Path, PurePath
 import pyshacl
 import pyshacl_turbo
 import pytest
-from pyshacl_turbo import _native
 from pyshacl_turbo.compat import validator_conformance as conformance
 from pyshacl_turbo.compat.rdfutil.load import path_from_uri
 from rdflib import BNode, Graph, Literal, URIRef
@@ -184,7 +183,7 @@ def test_sht_reports_keep_messages_and_details_when_expected():
 
 def test_sht_failures_are_expected_or_reported(caplog):
     sht, node = expected()
-    failure = _native.ValidationFailure("boom")
+    failure = pyshacl_turbo.ValidationFailure("boom")
     assert conformance.check_sht_result(failure, sht, conformance.SHT.Failure)
     with caplog.at_level(logging.ERROR):
         assert not conformance.check_sht_result(failure, sht, node)

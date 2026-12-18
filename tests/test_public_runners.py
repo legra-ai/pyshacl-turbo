@@ -167,6 +167,30 @@ def test_public_ontology_mixing_preserves_reference_scope_and_identity(
 
 
 @pytest.mark.parametrize("runner_name", ["Validator", "RuleExpandRunner"])
+@pytest.mark.parametrize("dataset", [False, True])
+def test_full_mixin_flag_mixes_the_whole_ontology_like_reference(runner_name, dataset, monkeypatch):
+    import importlib
+
+    module_name = "validator" if runner_name == "Validator" else "rule_expand_runner"
+    outputs = []
+    for engine, flags in (
+        (pyshacl, importlib.import_module(f"pyshacl.{module_name}")),
+        (turbo, importlib.import_module(f"pyshacl_turbo.compat.{module_name}")),
+    ):
+        monkeypatch.setattr(flags, "USE_FULL_MIXIN", True)
+        data, shapes = fixture(dataset)
+        ontology = Graph()
+        ontology.add((EX.thing, EX.label, Literal("not an axiom")))
+        runner = getattr(engine, runner_name)(
+            wrapped(engine.__name__, data), shacl_graph=shapes, ont_graph=ontology
+        )
+        result = runner.mix_in_ontology()
+        assert (EX.thing, EX.label, Literal("not an axiom")) in result
+        outputs.append(set(result))
+    assert outputs[0] == outputs[1]
+
+
+@pytest.mark.parametrize("runner_name", ["Validator", "RuleExpandRunner"])
 def test_runner_executor_options_match_reference(runner_name):
     executors = []
     for engine, module in ((pyshacl, "pyshacl"), (turbo, "pyshacl_turbo")):
