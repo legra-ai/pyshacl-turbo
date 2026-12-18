@@ -41,7 +41,7 @@ test = [
     "owlrl-turbo>=0.2.0a14,<0.3",
 ]
 http = [
-    "sanic>=22.12,<23",
+    "sanic>=22.12,<26",
     "sanic-cors==2.2.0",
     "sanic-ext>=23.3,<23.6",
 ]
