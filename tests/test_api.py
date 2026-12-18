@@ -1,6 +1,7 @@
 import pyshacl
 import pyshacl_turbo as turbo
 import pytest
+from pyshacl_turbo.errors import ConstraintLoadError
 from rdflib import Dataset, Graph, Literal, URIRef
 from rdflib.namespace import RDF, SH, XSD
 from test_compatibility import EX, PREFIXES, graph
@@ -256,18 +257,20 @@ def test_parameter_annotations_do_not_create_executable_shapes(typed):
     assert not turbo.validate(graph(""), shacl_graph=shapes)[0]
 
 
-def test_targeted_shape_still_rejects_component_without_validator():
+def test_targeted_shape_component_without_validator_fails_like_reference():
     shapes = graph("""ex:C a sh:ConstraintComponent;
       sh:parameter [sh:path ex:annotation].
       ex:S sh:targetNode ex:s; ex:annotation ex:Value.""")
-    with pytest.raises(NotImplementedError, match="No applicable validator"):
+    with pytest.raises(
+        ConstraintLoadError, match="must include one of a SPARQLConstraintComponent"
+    ):
         turbo.validate(graph(""), shacl_graph=shapes)
 
 
 @pytest.mark.parametrize(
     "role", ["ex:P sh:targetNode ex:s.", "ex:S sh:targetNode ex:s; sh:node ex:P."]
 )
-def test_parameter_used_as_shape_still_requires_a_validator(role):
+def test_parameter_used_as_shape_requires_a_validator_like_reference(role):
     shapes = graph(
         """ex:C a sh:ConstraintComponent;
       sh:parameter [sh:path ex:annotation].
@@ -276,7 +279,9 @@ def test_parameter_used_as_shape_still_requires_a_validator(role):
     """
         + role
     )
-    with pytest.raises(NotImplementedError, match="No applicable validator"):
+    with pytest.raises(
+        ConstraintLoadError, match="must include one of a SPARQLConstraintComponent"
+    ):
         turbo.validate(graph(""), shacl_graph=shapes)
 
 

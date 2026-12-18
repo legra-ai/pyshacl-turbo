@@ -4,7 +4,6 @@ import logging
 from decimal import Decimal
 
 from pyshacl_turbo_ported.shape_methods import ShapeMethods
-from rdflib import URIRef
 from rdflib.namespace import RDF, RDFS, SH
 
 from ._profiles import _UNSET, select
@@ -100,9 +99,10 @@ class Shape(ShapeMethods):
     def validate(self, executor, target_graph, focus=None, _evaluation_path=None):
         """Validate natively against this shape alone; pySHACL's ``(conforms, results)``.
 
-        With ``focus`` the given nodes are validated against the shape whatever
-        its targets; otherwise its targets are. ``executor.focus_nodes`` keeps
-        only the listed IRIs, as in pySHACL.
+        With ``focus`` the given nodes (IRIs, blank nodes or literals) are
+        validated against the shape whatever its targets; otherwise its targets
+        are. ``executor.focus_nodes`` keeps only the listed nodes, as in pySHACL.
+        A blank-node shape validates natively like an IRI shape.
         """
         from . import _validate_direct
         from ._results import NativeResults
@@ -112,19 +112,14 @@ class Shape(ShapeMethods):
         if focus is None:
             focus_list = list(self.focus_nodes(target_graph))
         elif isinstance(focus, (list, tuple, set, frozenset)):
-            focus_list = list(focus)
+            # pySHACL keys value nodes by focus node, so a repeated node counts once.
+            focus_list = list(dict.fromkeys(focus))
         else:
             focus_list = [focus]
         if executor.focus_nodes:
             focus_list = [node for node in focus_list if node in executor.focus_nodes]
         if not focus_list:
             return True, []
-        if not isinstance(self.node, URIRef) or not all(
-            isinstance(node, URIRef) for node in focus_list
-        ):
-            raise NotImplementedError(
-                "Shape.validate runs natively only for an IRI shape and IRI focus nodes"
-            )
         data = getattr(target_graph, "impl", target_graph)
         conforms, report, text = _validate_direct(
             data,

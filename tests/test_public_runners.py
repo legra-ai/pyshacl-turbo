@@ -4,6 +4,7 @@ import pyshacl
 import pyshacl_turbo as turbo
 import pytest
 from pyshacl.graph_abstraction import DataGraph as ReferenceDataGraph
+from pyshacl_turbo.errors import ReportableRuntimeError
 from rdflib import BNode, Dataset, Graph, Literal
 from rdflib.compare import isomorphic
 from rdflib.namespace import RDF, SH
@@ -287,10 +288,12 @@ def test_validator_rejects_raw_graph_and_unknown_execution_options_fail_fast():
     for cls in (pyshacl.Validator, turbo.Validator):
         with pytest.raises(RuntimeError, match="data_graph must be a DataGraph object"):
             cls(graph, shacl_graph=shapes)
-    with pytest.raises(NotImplementedError, match="SHACL-JS"):
+    with pytest.raises(ReportableRuntimeError, match="SPARQL Remote Graph Mode"):
         turbo.Validator(
-            wrapped("pyshacl_turbo", graph), shacl_graph=shapes, options={"use_js": True}
-        ).run()
+            wrapped("pyshacl_turbo", graph),
+            shacl_graph=shapes,
+            options={"use_js": True, "sparql_mode": True},
+        )
 
 
 def test_rule_runner_no_argument_run_matches_reference():

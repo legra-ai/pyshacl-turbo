@@ -2,8 +2,8 @@
 
 The public Python module is `pyshacl_turbo`. Runtime validation, rules, SPARQL,
 report construction and inference execute in Rust. The pinned differential
-reference is pySHACL 0.40.1. The goal is complete drop-in compatibility, including
-SHACL-JS as future work. Current implementation work focuses on non-JS gaps.
+reference is pySHACL 0.40.1. The goal is complete drop-in compatibility,
+including SHACL-JS.
 See [ADR 0020](adr/0020-measure-the-complete-public-contract.md).
 
 ## Measurements
@@ -35,7 +35,8 @@ aliases off, so the suite's `rdflib.Graph()` is an RDFLib graph, and with every
 alias on, so it is a native rdflib-turbo graph. Both runs must pass every case
 and reconcile with the divergence ledger.
 
-The complete non-JS upstream suite contains 403 parametrized cases, including
+The complete upstream suite contains 411 parametrized cases (403 without the
+SHACL-JS cases, which run where pyduktape2 installs: CPython 3.13 and older), including
 functions in package initializers and nonstandard filenames. See
 [upstream-coverage.json](upstream-coverage.json) for current case-level outcomes.
 The test bridge blocks reference validation and rule execution. Both engines run
@@ -170,14 +171,16 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   RDFLib-backed `DataGraph` adapter, and honour `USE_FULL_MIXIN` in
   `pyshacl.validator` and `pyshacl.rule_expand_runner`. `Shape` and
   `ShapesGraph` carry pySHACL's members and signatures: `Shape.validate` runs
-  natively for an IRI shape and IRI focus nodes (other inputs raise
-  `NotImplementedError`) and returns pySHACL's `(conforms, results)`;
+  natively for IRI and blank-node shapes and for IRI, blank-node and literal
+  focus nodes, and returns pySHACL's `(conforms, results)`;
   `value_nodes`, `focus_nodes_sparql`, `advanced_target` and
   `find_custom_constraints` are pySHACL's code. The `ShapesGraph` function and
-  target-type registries and `enable_js` behave as in pySHACL, but the native
-  engine cannot call registered Python extensions yet: validating or targeting
-  with a `ShapesGraph` that has any raises `NotImplementedError` rather than
-  ignoring them. `ValidationFailure` is pySHACL's class, a
+  target-type registries and `enable_js` behave as in pySHACL, and the native
+  engine calls what they hold where pySHACL calls it
+  ([ADR 0009 amendment](adr/0009-native-af-and-compatibility-audit.md)):
+  registered functions in node expressions, registered target types,
+  custom constraint components implemented in Python, and SHACL-JS functions,
+  constraints, constraint components, targets, target types and rules. `ValidationFailure` is pySHACL's class, a
   `ReportableRuntimeError` built from a message. `prepare_target_data(graph)` creates an immutable native
   snapshot for repeated `Shape.focus_nodes(snapshot)` calls, sharing parsing and
   cached target sets. Prepare a new snapshot when source mutations should be
@@ -190,8 +193,12 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   `OxigraphDataGraph` (served as `pyshacl.graph_abstraction`, ported from pySHACL
   0.40.2), which validation accepts. Native rdflib-turbo Store graphs are rejected
   before conversion.
-- SHACL-JS is planned and has not been implemented or measured. It is part of
-  the complete replacement target, separate from the current non-JS suite.
+- SHACL-JS runs through pySHACL's own SHACL-JS code (pyduktape2) called back by
+  the native engine. pyduktape2 publishes wheels only for CPython 3.6 to 3.13,
+  and its source distribution does not build, so on CPython 3.14 and later
+  `js=True` warns, as pySHACL does, that the `js` extra is not satisfied, and
+  runs without JavaScript. The upstream `test/test_js` cases run where
+  pyduktape2 is installed.
 
 - Report formatting is substantially closer but not byte-for-byte identical.
   The upstream blank-node description case and issue 286 now pass; see

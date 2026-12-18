@@ -49,4 +49,4 @@ def test_unrelated_parser_and_unsupported_errors_are_not_shape_errors():
         turbo.CompiledShapes(b"this is not RDF", shacl_graph_format="nt")
     assert not isinstance(parser.value, turbo.ReportableRuntimeError)
     with pytest.raises(NotImplementedError):
-        turbo.validate(Graph(), shacl_graph=Graph(), js=True)
+        turbo.validate("http://example.org/sparql", shacl_graph=Graph(), sparql_mode=True)

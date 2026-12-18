@@ -14,6 +14,8 @@ from rdflib import BNode, Literal, URIRef
 from rdflib.graph import Dataset, Graph
 
 from . import _native
+from ._extensions import ExtensionHost, javascript_available
+from ._extensions import record as term_record
 from ._failures import native_failures
 from ._inference import inference_mode
 from ._profiles import (
@@ -292,6 +294,8 @@ class CompiledShapes:
                 **({"conditional_shapes": True} if self._conditional_shapes else {}),
             )
             self._shared_spec = (source, advanced, namespaces, numeric_booleans)
+        # Whether validation needs an extension host even with nothing registered.
+        self._uses_extensions = self._native.uses_extensions
 
     @property
     def conformance(self):
@@ -301,8 +305,9 @@ class CompiledShapes:
     def _prepare(self, shacl_graph, shacl_graph_format, advanced):
         self._advanced = advanced
         numeric_booleans = isinstance(shacl_graph, Graph)
+        self._shapes_graph = None
         if isinstance(shacl_graph, ShapesGraph):
-            shacl_graph._require_native_only()
+            self._shapes_graph = shacl_graph
             numeric_booleans = shacl_graph._numeric_booleans
             shacl_graph = shacl_graph.graph
         compile_native = getattr(shacl_graph, "_compile_shared_shapes", None)
@@ -382,12 +387,18 @@ class CompiledShapes:
         _normalize_report_literals=None,
         _prepare_dataset=None,
         _ontology=None,
+        _js=False,
         conformance=_UNSET,
     ):
         select(conformance, data_graph, retained=self.conformance)
         runtime = _shared_runtime(data_graph)
         if _ontology is not None and runtime is None:
             raise TypeError("Native ontology inoculation requires a native source")
+        extensions = self._extensions(_js)
+        if runtime is not None and extensions is not None:
+            # Borrowed native validation never leaves Rust; extension callbacks
+            # validate through the standalone bindings instead.
+            runtime = None
         if runtime is not None:
             # Like pySHACL, a parsed graph ignores data_graph_format.
             from rdflib_turbo import _native as shared
@@ -487,6 +498,7 @@ class CompiledShapes:
                 _expand_names(dict(self._shape_namespaces), use_shapes),
                 [(p, str(ns)) for p, ns in data.namespaces.items()],
                 _comparison_policy=_native._VALUE_COMPARISON_POLICY,
+                extensions=extensions,
             )
         if type(conforms) is not bool:
             raise TypeError("Native report conformance must be a boolean")
@@ -509,6 +521,17 @@ class CompiledShapes:
     _validate = validate
     validate = _restore_selected_failure(validate)
 
+    def _extensions(self, js):
+        """The extension host of this validation; None keeps it fully native."""
+        shapes_graph = self._shapes_graph
+        if shapes_graph is None:
+            if not (js or self._uses_extensions):
+                return None
+            shapes_graph = self._shapes_graph = ShapesGraph(self.graph)
+        return ExtensionHost.required(
+            shapes_graph, self._uses_extensions, js=js, advanced=self._advanced
+        )
+
     def shacl_rules(
         self,
         data_graph,
@@ -523,6 +546,7 @@ class CompiledShapes:
         inference=None,
         _return_dataset=False,
         _ontology=None,
+        _js=False,
         conformance=_UNSET,
     ):
         select(conformance, data_graph, retained=self.conformance)
@@ -530,6 +554,10 @@ class CompiledShapes:
         inference = inference_mode(inference)
         if _ontology is not None and runtime is None:
             raise TypeError("Native ontology inoculation requires a native source")
+        extensions = self._extensions(_js)
+        if runtime is not None and extensions is not None and inference is None:
+            # Extension callbacks expand through the standalone bindings.
+            runtime = None
         if runtime is not None:
             # Like pySHACL, a parsed graph ignores data_graph_format.
             shared = runtime._native
@@ -589,6 +617,7 @@ class CompiledShapes:
                 _expand_names(dict(self._shape_namespaces), use_shapes),
                 inplace and isinstance(data_graph, Graph),
                 _comparison_policy=_native._VALUE_COMPARISON_POLICY,
+                extensions=extensions,
             )
         _emit_recursion_warnings(recursion_warnings)
         if inplace and isinstance(data_graph, Graph):
@@ -661,7 +690,9 @@ def validate(
     check_dash = kwargs.pop("check_dash_result", False)
     meta_shacl = kwargs.pop("meta_shacl", kwargs.pop("metashacl", False))
     abort_on_first = kwargs.pop("abort_on_error", abort_on_first)
-    _options(js, kwargs)
+    if sparql_mode and js:
+        raise ReportableRuntimeError("Cannot use SHACL-JS in SPARQL Remote Graph Mode.")
+    js = _options(js, kwargs)
     if debug:
         logging.getLogger("pyshacl-turbo").debug("Validating with the native Rust engine")
     if sparql_mode:
@@ -792,6 +823,7 @@ def validate(
         _normalize_report_literals=report_normalize,
         _prepare_dataset=dataset_preparation,
         _ontology=ontology,
+        _js=js,
     )
     borrowed_original = isinstance(data_graph, DataGraph) and data_graph.impl is original
     if (
@@ -846,7 +878,7 @@ def shacl_rules(
     **kwargs,
 ):
     info = select(conformance, data_graph, shacl_graph, ont_graph)
-    _options(js, kwargs)
+    js = _options(js, kwargs)
     caller_shapes = shacl_graph is not None
     if shacl_graph is None:
         shacl_graph, shacl_graph_format = data_graph, data_graph_format
@@ -920,6 +952,7 @@ def shacl_rules(
         use_shapes=use_shapes,
         inference=inference if native_rules else None,
         _ontology=ontology,
+        _js=js,
         **({"_return_dataset": True} if document else {}),
     )
     borrowed_result = isinstance(result, DataGraph) and result.impl is original
@@ -966,19 +999,23 @@ def _emit_recursion_warnings(messages):
 
 
 def _options(js, kwargs):
-    if js:
-        raise NotImplementedError("Unsupported SHACL-JS")
+    """Check the options; return whether SHACL-JS runs, as pySHACL decides it."""
     for option in ("meta_shacl", "check_dash_result", "metashacl"):
         if kwargs.pop(option, False):
             raise NotImplementedError(f"Unsupported option: {option}")
     if kwargs:
         raise TypeError(f"Unsupported options: {', '.join(sorted(kwargs))}")
+    return bool(js) and javascript_available()
 
 
 def _expand_names(graph, names):
     result = []
     namespaces = graph if isinstance(graph, dict) else dict(graph.namespaces())
     for name in names or []:
+        if isinstance(name, (BNode, Literal)):
+            # Blank-node shapes and non-IRI focus nodes cross as exact terms.
+            result.append(term_record(name))
+            continue
         prefix, sep, local = str(name).partition(":")
         result.append(
             str(namespaces[prefix]) + local if sep and prefix in namespaces else str(name)
