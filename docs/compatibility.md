@@ -195,12 +195,16 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 
 - Report formatting is substantially closer but not byte-for-byte identical.
   The upstream blank-node description case and issue 286 now pass; see
-  [ADR 0011](adr/0011-literal-identity-and-report-graph-scope.md). Known text
-  differences: a typed literal focus or value node prints as
-  `Literal("2002-10-10T12:00:00", datatype=xsd:dateTime)` without pySHACL's
-  ` = <converted value>` suffix, and an `sh:or` result message reads
-  `OrConstraintComponent violated at <focus>` instead of pySHACL's
-  `Node <focus> must conform to one or more shapes in ...`.
+  [ADR 0011](adr/0011-literal-identity-and-report-graph-scope.md). Typed literals print pySHACL's
+  ` = <converted value>` suffix (date-times, durations, binary values, XML and
+  HTML literals), and `sh:and`/`sh:or`/`sh:xone`/`sh:not`/`sh:closed`/
+  `sh:hasValue`/`sh:in`/`sh:equals`/`sh:disjoint` results carry pySHACL's
+  default messages. Two text gaps remain in the divergence ledger: an invalid
+  `rdf:HTML` literal still prints the converted-value suffix, and several
+  `sh:or`/`sh:and`/`sh:xone` lists or `sh:not` values may be listed in a
+  different order, because pySHACL follows RDFLib insertion order. pySHACL
+  itself prints `sh:in` members in Python set order, which varies between
+  processes.
 - `Validator.run()` honours the reference extension hooks. It calls
   `self.make_executor()` and validates with that executor's options
   (`advanced_mode`, `abort_on_first`, `allow_infos`, `allow_warnings`,

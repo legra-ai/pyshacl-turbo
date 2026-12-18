@@ -111,6 +111,40 @@ def catalogue():
     ):
         api(f"errors/{name}-load", shapes=shapes, options={"advanced": True}, error=True)
     api("reference/empty-document-autodetection", input="empty-document")
+    xsd = "http://www.w3.org/2001/XMLSchema#"
+    literals = " , ".join(
+        f'"{lexical}"^^<{xsd}{datatype}>'
+        for lexical, datatype in (
+            ("2002-10-10T12:00:00+05:30", "dateTime"),
+            ("-P1Y3M", "duration"),
+            ("P1DT2H30M5.5S", "dayTimeDuration"),
+            ("J3wi", "base64Binary"),
+            ("ff5C", "hexBinary"),
+        )
+    )
+    api(
+        "report-text/typed-literal-values",
+        shapes=f"ex:S sh:targetNode {literals}; sh:nodeKind sh:IRI.",
+    )
+    api(
+        "report-text/logical-and-membership-messages",
+        data=DATA + "ex:a ex:q ex:z.",
+        shapes="ex:A sh:nodeKind sh:Literal. ex:S sh:targetNode ex:a;"
+        " sh:or (ex:A [sh:nodeKind sh:Literal]); sh:and (ex:A); sh:xone (ex:A);"
+        " sh:not [sh:nodeKind sh:IRI]; sh:closed true; sh:hasValue ex:zz;"
+        " sh:in (ex:x); sh:property [sh:path ex:q; sh:equals ex:p; sh:disjoint ex:q].",
+        options={"advanced": True},
+    )
+    api(
+        "report-text/invalid-html-literal",
+        shapes='ex:S sh:targetNode "<b>"^^<http://www.w3.org/1999/02/22-rdf-syntax-ns#HTML>;'
+        " sh:nodeKind sh:IRI.",
+    )
+    api(
+        "report-text/several-logical-lists",
+        shapes="ex:A sh:nodeKind sh:Literal. ex:S sh:targetNode ex:a;"
+        " sh:or (ex:A ex:A), (ex:A [sh:nodeKind sh:Literal]).",
+    )
     for name in (
         "validate",
         "validate_each",
