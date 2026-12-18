@@ -1,3 +1,4 @@
+import pyshacl
 import pyshacl_turbo as turbo
 import pytest
 from rdflib import BNode, Graph, Literal
@@ -74,9 +75,15 @@ def test_failed_inplace_run_does_not_commit_partial_rule_results():
     assert set(data) == before
 
 
-def test_unknown_target_type_rejected():
-    with pytest.raises(NotImplementedError, match="target type"):
-        turbo.compile_shapes(graph("ex:S a sh:NodeShape; sh:target [a ex:Unknown]."), advanced=True)
+def test_unknown_target_type_fails_validation_like_reference():
+    shapes = "ex:S a sh:NodeShape; sh:target [a ex:Unknown]."
+    errors = []
+    for engine in (pyshacl, turbo):
+        with pytest.raises(Exception) as error:
+            engine.validate(graph(""), shacl_graph=graph(shapes), advanced=True)
+        errors.append((type(error.value).__name__, str(error.value)))
+    assert errors[0] == errors[1]
+    assert errors[1][0] == "ShapeLoadError" and "None of these types match" in errors[1][1]
 
 
 def test_missing_target_projection_fails_during_compilation():

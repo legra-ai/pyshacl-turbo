@@ -50,17 +50,9 @@ class ShapesGraph(ShapesGraphRegistries):
                 if triple not in graph:
                     graph.add(triple)
 
-    def _require_native_only(self):
-        if self._registered_extensions():
-            raise NotImplementedError(
-                "This ShapesGraph has registered Python SHACL functions, target types or "
-                "SHACL-JS; native validation cannot call them yet"
-            )
-
     def _compile(self):
         from . import CompiledShapes
 
-        self._require_native_only()
         if self._compiled is None:
             self._compiled = CompiledShapes(
                 self.graph, advanced=True, conformance=self.conformance.requested

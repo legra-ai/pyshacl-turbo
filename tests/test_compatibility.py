@@ -219,12 +219,8 @@ def test_inplace_preserves_existing_blank_nodes():
     assert set(data.subjects(RDF.type, EX.Person)) == {original}
 
 
-@pytest.mark.parametrize("feature", ["sh:js ex:JS"])
-def test_unsupported_features_never_silently_pass(feature):
-    with pytest.raises(NotImplementedError, match="Unsupported"):
-        turbo.validate(
-            graph(""), shacl_graph=graph(f"ex:S a sh:NodeShape; sh:targetNode ex:alice; {feature}.")
-        )
+def test_sh_js_without_javascript_is_ignored_like_reference():
+    compare(graph(""), graph("ex:S a sh:NodeShape; sh:targetNode ex:alice; sh:js ex:JS."))
 
 
 def test_complex_property_paths_validate():
@@ -236,10 +232,9 @@ def test_complex_property_paths_validate():
     )
 
 
-@pytest.mark.parametrize("options", [{"js": True}, {"typo": True}])
-def test_unsupported_options_rejected(options):
-    with pytest.raises((NotImplementedError, TypeError)):
-        turbo.validate(graph(""), shacl_graph=graph(""), **options)
+def test_unsupported_options_rejected():
+    with pytest.raises(TypeError):
+        turbo.validate(graph(""), shacl_graph=graph(""), typo=True)
 
 
 def test_dataset_preserves_named_graphs_for_sparql():

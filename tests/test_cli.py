@@ -99,19 +99,23 @@ def test_cli_preserves_validation_failure_text(cli_files, capsys, fmt):
     assert "Validation Failure" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("problem", ["missing-file", "invalid-shape", "js"])
+@pytest.mark.parametrize("problem", ["missing-file", "invalid-shape"])
 def test_cli_errors_use_documented_exit_codes(cli_files, capsys, problem):
     data, shapes = cli_files
     args = [str(data), "-s", str(shapes)]
     if problem == "missing-file":
         args[0] += ".missing"
-    elif problem == "invalid-shape":
-        shapes.write_text(PREFIXES + "ex:S a sh:PropertyShape; sh:path 42.")
     else:
-        args.append("--js")
-    assert main(args) == {"js": 3, "missing-file": 1, "invalid-shape": 2}[problem]
+        shapes.write_text(PREFIXES + "ex:S a sh:PropertyShape; sh:path 42.")
+    assert main(args) == {"missing-file": 1, "invalid-shape": 2}[problem]
     output = capsys.readouterr()
     assert output.err and not output.out
+
+
+def test_cli_js_option_validates_like_without_javascript_vocabulary(cli_files, capsys):
+    data, shapes = cli_files
+    assert main([str(data), "-s", str(shapes), "--js"]) == 1
+    assert "Conforms: False" in capsys.readouterr().out
 
 
 def test_cli_unreadable_input_uses_reference_input_error(cli_files, monkeypatch, capsys):

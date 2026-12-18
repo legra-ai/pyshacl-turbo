@@ -135,7 +135,7 @@ first-party native equivalents. Every difference from pySHACL is listed in
 Current releases use the `pyshacl_turbo` import and `pyshacl-turbo` command.
 Remote SPARQL endpoint inputs are not implemented, and some
 public APIs, complete inference output and report text still differ from
-pySHACL. **SHACL-JS is planned.** Review the
+pySHACL. SHACL-JS runs with `js=True` when pyduktape2 is installed. Review the
 [known limits](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/compatibility.md#known-limits) and
 [direct API and CLI comparison](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/direct-contract.md) before migrating.
 
@@ -188,9 +188,10 @@ names, kinds and defaults). What does not match yet is listed, item by item, in
 that list may only shrink, and it is empty. pySHACL's constraint, function,
 rule, target and SHACL-JS modules (`pyshacl.constraints`, `pyshacl.functions`,
 `pyshacl.rules`, `pyshacl.target`, `pyshacl.extras`) are served as pySHACL's own
-code. Python extensions registered on a `ShapesGraph` (SHACL functions, target
-types, SHACL-JS) are not yet called by the native engine; validating with them
-raises `NotImplementedError` instead of ignoring them.
+code. Extensions registered in Python on a `ShapesGraph` (SHACL functions, target
+types, custom constraint components) and SHACL-JS (`js=True` with pyduktape2,
+which publishes wheels for CPython up to 3.13) are called back by the native engine
+where pySHACL calls them. Validation with nothing registered never calls Python.
 
 Validation, rules, data-graph wrappers (including pyoxigraph `Store` data graphs),
 pre-inference and the expected-result checkers run on Turbo's engine. pySHACL's
