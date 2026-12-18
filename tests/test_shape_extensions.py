@@ -192,7 +192,12 @@ def test_unused_registered_extensions_validate_like_reference(register):
             sg.add_shacl_target_type(EX + "T", object())
         else:
             sg.enable_js()
-        conforms, report, _ = validator.run()
+        try:
+            conforms, report, _ = validator.run()
+        except ImportError as missing:
+            # Without pyduktape2, pySHACL's SHACL-JS modules cannot be imported.
+            seen.append(type(missing).__name__)
+            continue
         seen.append((conforms, len(report)))
         assert [s.node for s in sg.shapes]
     assert seen[0] == seen[1]

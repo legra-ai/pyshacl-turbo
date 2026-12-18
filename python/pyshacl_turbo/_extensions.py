@@ -12,6 +12,7 @@ Terms cross the boundary as exact term records ``(kind, value, datatype,
 language)``; native blank node identifiers are the RDFLib ones.
 """
 
+import importlib
 import importlib.util
 import warnings
 
@@ -79,6 +80,10 @@ class ExtensionHost:
     def __init__(self, shapes_graph, *, js=False):
         self.sg = shapes_graph
         self.js = bool(js or shapes_graph.js_enabled)
+        if self.js:
+            # pySHACL imports its SHACL-JS constraint (and so pyduktape2) as soon as
+            # a shape validates with JavaScript enabled; a missing pyduktape2 fails here.
+            importlib.import_module("pyshacl_turbo_ported.extras.js.constraint")
         self.executor = SHACLExecutor(advanced_mode=True)
         self._functions = {}
         self._custom = None
