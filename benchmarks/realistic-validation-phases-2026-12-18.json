@@ -1,0 +1,2012 @@
+{
+  "date": "2026-12-18T03:36:48.530919+00:00",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.18 (main, Oct 26 2026, 13:59:02) [Clang 23.1.3 ]",
+  "packages": {
+    "reference": {
+      "html5rdf": "1.2.1",
+      "prettytable": "3.19.0",
+      "packaging": "26.4",
+      "pyshacl": "0.40.2",
+      "pyparsing": "3.3.4",
+      "owlrl": "7.6.2",
+      "wcwidth": "0.9.6",
+      "rdflib": "7.6.0"
+    },
+    "turbo": {
+      "html5rdf": "1.2.1",
+      "rdflib-turbo": "0.2.7",
+      "owlrl-turbo": "0.2.1",
+      "pyshacl-turbo": "0.10.28",
+      "pyparsing": "3.3.4",
+      "rdflib": "7.6.0"
+    }
+  },
+  "source_revision": "83fe1c049705078ae51462d157d900ef68df6489",
+  "harness_sha256": {
+    "benchmarks/realistic_validation.py": "1dac5ed3452a2aa0b63ffee51157ad40c325bf755b444e8a970b4eef1407c137",
+    "benchmarks/realistic/workloads.py": "48e48116eab010ee9daa7a7e756633b24e84043979ddda00a340a000c8ffb713"
+  },
+  "runs": [
+    {
+      "workload": "core",
+      "nodes": 10000,
+      "violating": false,
+      "arms": {
+        "native": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            312243375,
+            218000334,
+            251636917
+          ],
+          "samples_cpu_ns": [
+            121897000,
+            103446000,
+            109115000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 48333,
+              "shape_compilation": 462625,
+              "report_decode": 351875,
+              "total": 312243375
+            },
+            {
+              "shape_preparation": 38208,
+              "shape_compilation": 466208,
+              "report_decode": 144792,
+              "total": 218000334
+            },
+            {
+              "shape_preparation": 33917,
+              "shape_compilation": 461833,
+              "report_decode": 111459,
+              "total": 251636917
+            }
+          ],
+          "peak_rss_bytes": 114130944,
+          "median_ms": 251.636917,
+          "median_cpu_ms": 109.115
+        },
+        "dropin": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            209434750,
+            267524250,
+            255977750
+          ],
+          "samples_cpu_ns": [
+            106140000,
+            119460000,
+            121063000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 39875,
+              "shape_compilation": 463250,
+              "report_decode": 150375,
+              "total": 209434750
+            },
+            {
+              "shape_preparation": 27583,
+              "shape_compilation": 390708,
+              "report_decode": 140167,
+              "total": 267524250
+            },
+            {
+              "shape_preparation": 27958,
+              "shape_compilation": 412333,
+              "report_decode": 135250,
+              "total": 255977750
+            }
+          ],
+          "peak_rss_bytes": 114671616,
+          "median_ms": 255.97775,
+          "median_cpu_ms": 119.46
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            2024158833,
+            2028136541,
+            2113817208
+          ],
+          "samples_cpu_ns": [
+            964588000,
+            928391000,
+            951724000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 35750,
+              "shape_compilation": 175375,
+              "input_conversion": 972077417,
+              "report_decode": 119208,
+              "total": 2024158833
+            },
+            {
+              "shape_preparation": 42917,
+              "shape_compilation": 199084,
+              "input_conversion": 846300791,
+              "report_decode": 139584,
+              "total": 2028136541
+            },
+            {
+              "shape_preparation": 47667,
+              "shape_compilation": 210792,
+              "input_conversion": 1012403750,
+              "report_decode": 118458,
+              "total": 2113817208
+            }
+          ],
+          "peak_rss_bytes": 212779008,
+          "median_ms": 2028.136541,
+          "median_cpu_ms": 951.724
+        }
+      },
+      "comparisons": {},
+      "parity": {}
+    },
+    {
+      "workload": "core",
+      "nodes": 10000,
+      "violating": true,
+      "arms": {
+        "dropin": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "8f3cfbc9e09232328ba8b810d8ec9dbf6e19f74b7337c11acf942e153303462d"
+            },
+            "structure": {
+              "triples": 7755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "e3c5d1641ac8be5549a34e444400d25ea6712927ea3c43adff0ab1b03dc2c0a4"
+            }
+          },
+          "samples_ns": [
+            258591417,
+            337323875,
+            316010333
+          ],
+          "samples_cpu_ns": [
+            160866000,
+            172575000,
+            166161000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 41125,
+              "shape_compilation": 422250,
+              "report_decode": 31763750,
+              "total": 258591417
+            },
+            {
+              "shape_preparation": 32500,
+              "shape_compilation": 456542,
+              "report_decode": 31403083,
+              "total": 337323875
+            },
+            {
+              "shape_preparation": 30417,
+              "shape_compilation": 387583,
+              "report_decode": 67183834,
+              "total": 316010333
+            }
+          ],
+          "peak_rss_bytes": 151240704,
+          "median_ms": 316.010333,
+          "median_cpu_ms": 166.161
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "8f3cfbc9e09232328ba8b810d8ec9dbf6e19f74b7337c11acf942e153303462d"
+            },
+            "structure": {
+              "triples": 7755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "e3c5d1641ac8be5549a34e444400d25ea6712927ea3c43adff0ab1b03dc2c0a4"
+            }
+          },
+          "samples_ns": [
+            1988697417,
+            1733561750,
+            1803426625
+          ],
+          "samples_cpu_ns": [
+            1041454000,
+            998824000,
+            1049688000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 62291,
+              "shape_compilation": 214792,
+              "input_conversion": 701106834,
+              "report_decode": 61018667,
+              "total": 1988697417
+            },
+            {
+              "shape_preparation": 51917,
+              "shape_compilation": 213583,
+              "input_conversion": 700023417,
+              "report_decode": 72260708,
+              "total": 1733561750
+            },
+            {
+              "shape_preparation": 1280500,
+              "shape_compilation": 217708,
+              "input_conversion": 754176000,
+              "report_decode": 66295292,
+              "total": 1803426625
+            }
+          ],
+          "peak_rss_bytes": 241860608,
+          "median_ms": 1803.426625,
+          "median_cpu_ms": 1041.454
+        },
+        "native": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "8f3cfbc9e09232328ba8b810d8ec9dbf6e19f74b7337c11acf942e153303462d"
+            },
+            "structure": {
+              "triples": 7755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "e3c5d1641ac8be5549a34e444400d25ea6712927ea3c43adff0ab1b03dc2c0a4"
+            }
+          },
+          "samples_ns": [
+            229497167,
+            383932917,
+            226564750
+          ],
+          "samples_cpu_ns": [
+            160174000,
+            191979000,
+            161327000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 52041,
+              "shape_compilation": 476000,
+              "report_decode": 31570875,
+              "total": 229497167
+            },
+            {
+              "shape_preparation": 32042,
+              "shape_compilation": 430542,
+              "report_decode": 84390292,
+              "total": 383932917
+            },
+            {
+              "shape_preparation": 30500,
+              "shape_compilation": 424416,
+              "report_decode": 32226125,
+              "total": 226564750
+            }
+          ],
+          "peak_rss_bytes": 147685376,
+          "median_ms": 229.497167,
+          "median_cpu_ms": 161.327
+        }
+      },
+      "comparisons": {},
+      "parity": {}
+    },
+    {
+      "workload": "nested",
+      "nodes": 10000,
+      "violating": false,
+      "arms": {
+        "native": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            190552625,
+            126549500,
+            320247125
+          ],
+          "samples_cpu_ns": [
+            137229000,
+            126551000,
+            141505000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 36292,
+              "shape_compilation": 375500,
+              "report_decode": 158500,
+              "total": 190552625
+            },
+            {
+              "shape_preparation": 35042,
+              "shape_compilation": 374584,
+              "report_decode": 117834,
+              "total": 126549500
+            },
+            {
+              "shape_preparation": 29708,
+              "shape_compilation": 333291,
+              "report_decode": 141541,
+              "total": 320247125
+            }
+          ],
+          "peak_rss_bytes": 144834560,
+          "median_ms": 190.552625,
+          "median_cpu_ms": 137.229
+        },
+        "dropin": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            339035833,
+            203073166,
+            246638709
+          ],
+          "samples_cpu_ns": [
+            160214000,
+            147701000,
+            150364000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 34500,
+              "shape_compilation": 350167,
+              "report_decode": 146250,
+              "total": 339035833
+            },
+            {
+              "shape_preparation": 35250,
+              "shape_compilation": 338666,
+              "report_decode": 157916,
+              "total": 203073166
+            },
+            {
+              "shape_preparation": 32917,
+              "shape_compilation": 320625,
+              "report_decode": 173875,
+              "total": 246638709
+            }
+          ],
+          "peak_rss_bytes": 143294464,
+          "median_ms": 246.638709,
+          "median_cpu_ms": 150.364
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            2412167042,
+            2011126667,
+            1610614292
+          ],
+          "samples_cpu_ns": [
+            1095888000,
+            1050992000,
+            963999000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 40250,
+              "shape_compilation": 158333,
+              "input_conversion": 1553915625,
+              "report_decode": 662375,
+              "total": 2412167042
+            },
+            {
+              "shape_preparation": 42916,
+              "shape_compilation": 164334,
+              "input_conversion": 1249786333,
+              "report_decode": 359167,
+              "total": 2011126667
+            },
+            {
+              "shape_preparation": 51541,
+              "shape_compilation": 175959,
+              "input_conversion": 920623834,
+              "report_decode": 4418833,
+              "total": 1610614292
+            }
+          ],
+          "peak_rss_bytes": 253837312,
+          "median_ms": 2011.126667,
+          "median_cpu_ms": 1050.992
+        }
+      },
+      "comparisons": {},
+      "parity": {}
+    },
+    {
+      "workload": "nested",
+      "nodes": 10000,
+      "violating": true,
+      "arms": {
+        "dropin": {
+          "observation": {
+            "conforms": false,
+            "results": 1600,
+            "graph": {
+              "triples": 15428,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "b2854a73c55332d588166f8407223434085d26763267b25c5627f70e2e13a2e3"
+            },
+            "structure": {
+              "triples": 13828,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "467fe78ac7f8da5b2b77fc02fae411d27bf2b0eecd55437cb65bf190e2f4841d"
+            }
+          },
+          "samples_ns": [
+            524422667,
+            761528167,
+            497968375
+          ],
+          "samples_cpu_ns": [
+            273255000,
+            300859000,
+            257011000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 45250,
+              "shape_compilation": 349417,
+              "report_decode": 189947959,
+              "total": 524422667
+            },
+            {
+              "shape_preparation": 32708,
+              "shape_compilation": 327667,
+              "report_decode": 251212625,
+              "total": 761528167
+            },
+            {
+              "shape_preparation": 32708,
+              "shape_compilation": 339875,
+              "report_decode": 152494167,
+              "total": 497968375
+            }
+          ],
+          "peak_rss_bytes": 189333504,
+          "median_ms": 524.422667,
+          "median_cpu_ms": 273.255
+        },
+        "native": {
+          "observation": {
+            "conforms": false,
+            "results": 1600,
+            "graph": {
+              "triples": 15428,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "b2854a73c55332d588166f8407223434085d26763267b25c5627f70e2e13a2e3"
+            },
+            "structure": {
+              "triples": 13828,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "467fe78ac7f8da5b2b77fc02fae411d27bf2b0eecd55437cb65bf190e2f4841d"
+            }
+          },
+          "samples_ns": [
+            437297750,
+            572484709,
+            514939417
+          ],
+          "samples_cpu_ns": [
+            257784000,
+            301499000,
+            278335000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 46666,
+              "shape_compilation": 385792,
+              "report_decode": 59612000,
+              "total": 437297750
+            },
+            {
+              "shape_preparation": 30875,
+              "shape_compilation": 361500,
+              "report_decode": 218512750,
+              "total": 572484709
+            },
+            {
+              "shape_preparation": 33708,
+              "shape_compilation": 356125,
+              "report_decode": 99255209,
+              "total": 514939417
+            }
+          ],
+          "peak_rss_bytes": 191512576,
+          "median_ms": 514.939417,
+          "median_cpu_ms": 278.335
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": false,
+            "results": 1600,
+            "graph": {
+              "triples": 15428,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "b2854a73c55332d588166f8407223434085d26763267b25c5627f70e2e13a2e3"
+            },
+            "structure": {
+              "triples": 13828,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "467fe78ac7f8da5b2b77fc02fae411d27bf2b0eecd55437cb65bf190e2f4841d"
+            }
+          },
+          "samples_ns": [
+            2123436667,
+            1994352250,
+            2136764000
+          ],
+          "samples_cpu_ns": [
+            1100713000,
+            1109942000,
+            1191479000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 55500,
+              "shape_compilation": 171083,
+              "input_conversion": 1214893917,
+              "report_decode": 115979833,
+              "total": 2123436667
+            },
+            {
+              "shape_preparation": 47125,
+              "shape_compilation": 175459,
+              "input_conversion": 1081724583,
+              "report_decode": 80095125,
+              "total": 1994352250
+            },
+            {
+              "shape_preparation": 45750,
+              "shape_compilation": 173209,
+              "input_conversion": 1004047084,
+              "report_decode": 304078917,
+              "total": 2136764000
+            }
+          ],
+          "peak_rss_bytes": 303071232,
+          "median_ms": 2123.436667,
+          "median_cpu_ms": 1109.942
+        }
+      },
+      "comparisons": {},
+      "parity": {}
+    },
+    {
+      "workload": "paths",
+      "nodes": 10000,
+      "violating": false,
+      "arms": {
+        "dropin": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            743486458,
+            804669625,
+            894276833
+          ],
+          "samples_cpu_ns": [
+            411659000,
+            434703000,
+            413503000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 33416,
+              "shape_compilation": 188917,
+              "report_decode": 157291,
+              "total": 743486458
+            },
+            {
+              "shape_preparation": 29667,
+              "shape_compilation": 181333,
+              "report_decode": 151583,
+              "total": 804669625
+            },
+            {
+              "shape_preparation": 32917,
+              "shape_compilation": 182958,
+              "report_decode": 200125,
+              "total": 894276833
+            }
+          ],
+          "peak_rss_bytes": 104284160,
+          "median_ms": 804.669625,
+          "median_cpu_ms": 413.503
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            1787253791,
+            1710581584,
+            1512189250
+          ],
+          "samples_cpu_ns": [
+            900301000,
+            867820000,
+            930836000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 42792,
+              "shape_compilation": 145458,
+              "input_conversion": 554421625,
+              "report_decode": 181708,
+              "total": 1787253791
+            },
+            {
+              "shape_preparation": 42917,
+              "shape_compilation": 149208,
+              "input_conversion": 594200834,
+              "report_decode": 217583,
+              "total": 1710581584
+            },
+            {
+              "shape_preparation": 41250,
+              "shape_compilation": 156209,
+              "input_conversion": 448936167,
+              "report_decode": 1573459,
+              "total": 1512189250
+            }
+          ],
+          "peak_rss_bytes": 160333824,
+          "median_ms": 1710.581584,
+          "median_cpu_ms": 900.301
+        },
+        "native": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            1492280917,
+            1896506750,
+            1469235417
+          ],
+          "samples_cpu_ns": [
+            402834000,
+            401995000,
+            394072000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 34750,
+              "shape_compilation": 211291,
+              "report_decode": 134375,
+              "total": 1492280917
+            },
+            {
+              "shape_preparation": 30000,
+              "shape_compilation": 199583,
+              "report_decode": 8735542,
+              "total": 1896506750
+            },
+            {
+              "shape_preparation": 27542,
+              "shape_compilation": 201833,
+              "report_decode": 149084,
+              "total": 1469235417
+            }
+          ],
+          "peak_rss_bytes": 100859904,
+          "median_ms": 1492.280917,
+          "median_cpu_ms": 401.995
+        }
+      },
+      "comparisons": {},
+      "parity": {}
+    },
+    {
+      "workload": "paths",
+      "nodes": 10000,
+      "violating": true,
+      "arms": {
+        "rdflib-graph": {
+          "observation": {
+            "conforms": false,
+            "results": 2889,
+            "graph": {
+              "triples": 25542,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "d0341f87f586d7d21892c4c7d17d2d1dee456ba4ced50a28abf10d5946230b27"
+            },
+            "structure": {
+              "triples": 22653,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "cb8c994717fc0fedbd46678f2abaa3cce74f8ff30845dac730103961bba3514e"
+            }
+          },
+          "samples_ns": [
+            5746624000,
+            3973060125,
+            3057536541
+          ],
+          "samples_cpu_ns": [
+            1107511000,
+            1140693000,
+            1027904000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 64333,
+              "shape_compilation": 168125,
+              "input_conversion": 1203921875,
+              "report_decode": 525320459,
+              "total": 5746624000
+            },
+            {
+              "shape_preparation": 40208,
+              "shape_compilation": 162250,
+              "input_conversion": 825578000,
+              "report_decode": 407852250,
+              "total": 3973060125
+            },
+            {
+              "shape_preparation": 43625,
+              "shape_compilation": 143042,
+              "input_conversion": 733881291,
+              "report_decode": 468014875,
+              "total": 3057536541
+            }
+          ],
+          "peak_rss_bytes": 228753408,
+          "median_ms": 3973.060125,
+          "median_cpu_ms": 1107.511
+        },
+        "dropin": {
+          "observation": {
+            "conforms": false,
+            "results": 2889,
+            "graph": {
+              "triples": 25542,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "d0341f87f586d7d21892c4c7d17d2d1dee456ba4ced50a28abf10d5946230b27"
+            },
+            "structure": {
+              "triples": 22653,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "cb8c994717fc0fedbd46678f2abaa3cce74f8ff30845dac730103961bba3514e"
+            }
+          },
+          "samples_ns": [
+            1033805292,
+            795934333,
+            918539709
+          ],
+          "samples_cpu_ns": [
+            550136000,
+            557721000,
+            585471000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 42833,
+              "shape_compilation": 192041,
+              "report_decode": 135541292,
+              "total": 1033805292
+            },
+            {
+              "shape_preparation": 35917,
+              "shape_compilation": 190125,
+              "report_decode": 236690583,
+              "total": 795934333
+            },
+            {
+              "shape_preparation": 31625,
+              "shape_compilation": 188375,
+              "report_decode": 149571709,
+              "total": 918539709
+            }
+          ],
+          "peak_rss_bytes": 201441280,
+          "median_ms": 918.539709,
+          "median_cpu_ms": 557.721
+        },
+        "native": {
+          "observation": {
+            "conforms": false,
+            "results": 2889,
+            "graph": {
+              "triples": 25542,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "d0341f87f586d7d21892c4c7d17d2d1dee456ba4ced50a28abf10d5946230b27"
+            },
+            "structure": {
+              "triples": 22653,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "cb8c994717fc0fedbd46678f2abaa3cce74f8ff30845dac730103961bba3514e"
+            }
+          },
+          "samples_ns": [
+            560758209,
+            607568459,
+            683979542
+          ],
+          "samples_cpu_ns": [
+            540513000,
+            546116000,
+            623195000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 55792,
+              "shape_compilation": 255791,
+              "report_decode": 96675333,
+              "total": 560758209
+            },
+            {
+              "shape_preparation": 30958,
+              "shape_compilation": 203625,
+              "report_decode": 124957625,
+              "total": 607568459
+            },
+            {
+              "shape_preparation": 35750,
+              "shape_compilation": 215875,
+              "report_decode": 171894708,
+              "total": 683979542
+            }
+          ],
+          "peak_rss_bytes": 200409088,
+          "median_ms": 607.568459,
+          "median_cpu_ms": 546.116
+        }
+      },
+      "comparisons": {},
+      "parity": {}
+    },
+    {
+      "workload": "logical",
+      "nodes": 10000,
+      "violating": false,
+      "arms": {
+        "dropin": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            82881084,
+            89223417,
+            81970750
+          ],
+          "samples_cpu_ns": [
+            78483000,
+            81559000,
+            77419000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 32166,
+              "shape_compilation": 242459,
+              "report_decode": 144875,
+              "total": 82881084
+            },
+            {
+              "shape_preparation": 27542,
+              "shape_compilation": 228958,
+              "report_decode": 146917,
+              "total": 89223417
+            },
+            {
+              "shape_preparation": 28458,
+              "shape_compilation": 230375,
+              "report_decode": 136917,
+              "total": 81970750
+            }
+          ],
+          "peak_rss_bytes": 94420992,
+          "median_ms": 82.881084,
+          "median_cpu_ms": 78.483
+        },
+        "native": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            78616125,
+            83010791,
+            84536875
+          ],
+          "samples_cpu_ns": [
+            75306000,
+            78437000,
+            79125000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 35084,
+              "shape_compilation": 256709,
+              "report_decode": 141792,
+              "total": 78616125
+            },
+            {
+              "shape_preparation": 30042,
+              "shape_compilation": 252875,
+              "report_decode": 154000,
+              "total": 83010791
+            },
+            {
+              "shape_preparation": 29459,
+              "shape_compilation": 258167,
+              "report_decode": 146500,
+              "total": 84536875
+            }
+          ],
+          "peak_rss_bytes": 94388224,
+          "median_ms": 83.010791,
+          "median_cpu_ms": 78.437
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            2601596875,
+            1988452375,
+            1114216791
+          ],
+          "samples_cpu_ns": [
+            1152904000,
+            1093102000,
+            1052265000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 47917,
+              "shape_compilation": 164958,
+              "input_conversion": 720360167,
+              "report_decode": 123334,
+              "total": 2601596875
+            },
+            {
+              "shape_preparation": 43708,
+              "shape_compilation": 159042,
+              "input_conversion": 447296459,
+              "report_decode": 121917,
+              "total": 1988452375
+            },
+            {
+              "shape_preparation": 41125,
+              "shape_compilation": 141917,
+              "input_conversion": 283589625,
+              "report_decode": 106500,
+              "total": 1114216791
+            }
+          ],
+          "peak_rss_bytes": 164397056,
+          "median_ms": 1988.452375,
+          "median_cpu_ms": 1093.102
+        }
+      },
+      "comparisons": {},
+      "parity": {}
+    },
+    {
+      "workload": "logical",
+      "nodes": 10000,
+      "violating": true,
+      "arms": {
+        "dropin": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "42332a9e2f24bb7174cf9ed172a0b398b3acc5f2f47ec058900f86bb2646dd1e"
+            },
+            "structure": {
+              "triples": 7002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "cc98f658a6bc57cffddc76a05c1190c7e414c77480a875e9bf25a9263e6a84af"
+            }
+          },
+          "samples_ns": [
+            130675375,
+            126810708,
+            128799917
+          ],
+          "samples_cpu_ns": [
+            124366000,
+            122486000,
+            124511000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 44209,
+              "shape_compilation": 269542,
+              "report_decode": 28231375,
+              "total": 130675375
+            },
+            {
+              "shape_preparation": 30708,
+              "shape_compilation": 235750,
+              "report_decode": 36123542,
+              "total": 126810708
+            },
+            {
+              "shape_preparation": 28209,
+              "shape_compilation": 239250,
+              "report_decode": 30718375,
+              "total": 128799917
+            }
+          ],
+          "peak_rss_bytes": 131088384,
+          "median_ms": 128.799917,
+          "median_cpu_ms": 124.366
+        },
+        "native": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "42332a9e2f24bb7174cf9ed172a0b398b3acc5f2f47ec058900f86bb2646dd1e"
+            },
+            "structure": {
+              "triples": 7002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "cc98f658a6bc57cffddc76a05c1190c7e414c77480a875e9bf25a9263e6a84af"
+            }
+          },
+          "samples_ns": [
+            123371125,
+            121476083,
+            121899500
+          ],
+          "samples_cpu_ns": [
+            120464000,
+            119643000,
+            118619000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 44458,
+              "shape_compilation": 286958,
+              "report_decode": 30714250,
+              "total": 123371125
+            },
+            {
+              "shape_preparation": 31791,
+              "shape_compilation": 259375,
+              "report_decode": 32274042,
+              "total": 121476083
+            },
+            {
+              "shape_preparation": 32541,
+              "shape_compilation": 378875,
+              "report_decode": 29801833,
+              "total": 121899500
+            }
+          ],
+          "peak_rss_bytes": 127352832,
+          "median_ms": 121.8995,
+          "median_cpu_ms": 119.643
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "42332a9e2f24bb7174cf9ed172a0b398b3acc5f2f47ec058900f86bb2646dd1e"
+            },
+            "structure": {
+              "triples": 7002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "cc98f658a6bc57cffddc76a05c1190c7e414c77480a875e9bf25a9263e6a84af"
+            }
+          },
+          "samples_ns": [
+            1223853667,
+            1169955167,
+            1315055666
+          ],
+          "samples_cpu_ns": [
+            1163311000,
+            1096989000,
+            1149293000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 55583,
+              "shape_compilation": 153750,
+              "input_conversion": 263538208,
+              "report_decode": 66340708,
+              "total": 1223853667
+            },
+            {
+              "shape_preparation": 44917,
+              "shape_compilation": 156042,
+              "input_conversion": 247770750,
+              "report_decode": 29656666,
+              "total": 1169955167
+            },
+            {
+              "shape_preparation": 35542,
+              "shape_compilation": 142833,
+              "input_conversion": 257490875,
+              "report_decode": 30843500,
+              "total": 1315055666
+            }
+          ],
+          "peak_rss_bytes": 185614336,
+          "median_ms": 1223.853667,
+          "median_cpu_ms": 1149.293
+        }
+      },
+      "comparisons": {},
+      "parity": {}
+    },
+    {
+      "workload": "sparql",
+      "nodes": 10000,
+      "violating": false,
+      "arms": {
+        "rdflib-graph": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            617183416,
+            1205155167,
+            784427125
+          ],
+          "samples_cpu_ns": [
+            485634000,
+            491349000,
+            477666000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 35500,
+              "shape_compilation": 83250,
+              "input_conversion": 256483834,
+              "report_decode": 133625,
+              "total": 617183416
+            },
+            {
+              "shape_preparation": 40500,
+              "shape_compilation": 93959,
+              "input_conversion": 274763500,
+              "report_decode": 137000,
+              "total": 1205155167
+            },
+            {
+              "shape_preparation": 44084,
+              "shape_compilation": 101250,
+              "input_conversion": 424866833,
+              "report_decode": 148834,
+              "total": 784427125
+            }
+          ],
+          "peak_rss_bytes": 138805248,
+          "median_ms": 784.427125,
+          "median_cpu_ms": 485.634
+        },
+        "native": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            271478125,
+            305813042,
+            247629667
+          ],
+          "samples_cpu_ns": [
+            250701000,
+            260710000,
+            243585000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 38875,
+              "shape_compilation": 209250,
+              "report_decode": 148166,
+              "total": 271478125
+            },
+            {
+              "shape_preparation": 30875,
+              "shape_compilation": 187375,
+              "report_decode": 152834,
+              "total": 305813042
+            },
+            {
+              "shape_preparation": 30959,
+              "shape_compilation": 186875,
+              "report_decode": 142375,
+              "total": 247629667
+            }
+          ],
+          "peak_rss_bytes": 85508096,
+          "median_ms": 271.478125,
+          "median_cpu_ms": 250.701
+        },
+        "dropin": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            249803458,
+            252065541,
+            254808208
+          ],
+          "samples_cpu_ns": [
+            247251000,
+            246104000,
+            246233000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 31792,
+              "shape_compilation": 192583,
+              "report_decode": 143958,
+              "total": 249803458
+            },
+            {
+              "shape_preparation": 27500,
+              "shape_compilation": 175583,
+              "report_decode": 139917,
+              "total": 252065541
+            },
+            {
+              "shape_preparation": 28500,
+              "shape_compilation": 675125,
+              "report_decode": 142416,
+              "total": 254808208
+            }
+          ],
+          "peak_rss_bytes": 86491136,
+          "median_ms": 252.065541,
+          "median_cpu_ms": 246.233
+        }
+      },
+      "comparisons": {},
+      "parity": {}
+    },
+    {
+      "workload": "sparql",
+      "nodes": 10000,
+      "violating": true,
+      "arms": {
+        "native": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 9006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "638b09b2ed2d4695a80d0384590af15dde0b08fe3e52f8549478ea211b7124c7"
+            },
+            "structure": {
+              "triples": 8006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "7c171e6894f22eb2774aac9b94bc2957c1813132b443f3643864d3f0cb5875cf"
+            }
+          },
+          "samples_ns": [
+            330043625,
+            313860041,
+            355676500
+          ],
+          "samples_cpu_ns": [
+            307440000,
+            302919000,
+            333239000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 47667,
+              "shape_compilation": 210791,
+              "report_decode": 37167167,
+              "total": 330043625
+            },
+            {
+              "shape_preparation": 33250,
+              "shape_compilation": 203875,
+              "report_decode": 40898917,
+              "total": 313860041
+            },
+            {
+              "shape_preparation": 33125,
+              "shape_compilation": 203458,
+              "report_decode": 35380333,
+              "total": 355676500
+            }
+          ],
+          "peak_rss_bytes": 119488512,
+          "median_ms": 330.043625,
+          "median_cpu_ms": 307.44
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 9006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "638b09b2ed2d4695a80d0384590af15dde0b08fe3e52f8549478ea211b7124c7"
+            },
+            "structure": {
+              "triples": 8006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "7c171e6894f22eb2774aac9b94bc2957c1813132b443f3643864d3f0cb5875cf"
+            }
+          },
+          "samples_ns": [
+            1456406750,
+            744038916,
+            659424375
+          ],
+          "samples_cpu_ns": [
+            548669000,
+            528047000,
+            578383000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 52750,
+              "shape_compilation": 112666,
+              "input_conversion": 417238833,
+              "report_decode": 42903291,
+              "total": 1456406750
+            },
+            {
+              "shape_preparation": 46708,
+              "shape_compilation": 107250,
+              "input_conversion": 358400583,
+              "report_decode": 33939334,
+              "total": 744038916
+            },
+            {
+              "shape_preparation": 40250,
+              "shape_compilation": 94000,
+              "input_conversion": 254152000,
+              "report_decode": 39330459,
+              "total": 659424375
+            }
+          ],
+          "peak_rss_bytes": 169246720,
+          "median_ms": 744.038916,
+          "median_cpu_ms": 548.669
+        },
+        "dropin": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 9006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "638b09b2ed2d4695a80d0384590af15dde0b08fe3e52f8549478ea211b7124c7"
+            },
+            "structure": {
+              "triples": 8006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "7c171e6894f22eb2774aac9b94bc2957c1813132b443f3643864d3f0cb5875cf"
+            }
+          },
+          "samples_ns": [
+            427138625,
+            378253125,
+            969522667
+          ],
+          "samples_cpu_ns": [
+            331038000,
+            323863000,
+            309664000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 48917,
+              "shape_compilation": 221250,
+              "report_decode": 37303209,
+              "total": 427138625
+            },
+            {
+              "shape_preparation": 31125,
+              "shape_compilation": 190625,
+              "report_decode": 53737583,
+              "total": 378253125
+            },
+            {
+              "shape_preparation": 30958,
+              "shape_compilation": 190417,
+              "report_decode": 164228959,
+              "total": 969522667
+            }
+          ],
+          "peak_rss_bytes": 121585664,
+          "median_ms": 427.138625,
+          "median_cpu_ms": 323.863
+        }
+      },
+      "comparisons": {},
+      "parity": {}
+    },
+    {
+      "workload": "dcat-ap",
+      "nodes": 10000,
+      "violating": false,
+      "arms": {
+        "native": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            1466137500,
+            714849000,
+            643876333
+          ],
+          "samples_cpu_ns": [
+            587071000,
+            571344000,
+            574494000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 35541,
+              "shape_compilation": 14187959,
+              "report_decode": 144250,
+              "total": 1466137500
+            },
+            {
+              "shape_preparation": 29750,
+              "shape_compilation": 14278583,
+              "report_decode": 216292,
+              "total": 714849000
+            },
+            {
+              "shape_preparation": 42416,
+              "shape_compilation": 19522583,
+              "report_decode": 143667,
+              "total": 643876333
+            }
+          ],
+          "peak_rss_bytes": 160628736,
+          "median_ms": 714.849,
+          "median_cpu_ms": 574.494
+        },
+        "dropin": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            708594791,
+            920386458,
+            1102933375
+          ],
+          "samples_cpu_ns": [
+            605730000,
+            602211000,
+            572468000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 37291,
+              "shape_compilation": 20190167,
+              "report_decode": 146708,
+              "total": 708594791
+            },
+            {
+              "shape_preparation": 29792,
+              "shape_compilation": 11055958,
+              "report_decode": 137542,
+              "total": 920386458
+            },
+            {
+              "shape_preparation": 28042,
+              "shape_compilation": 9097709,
+              "report_decode": 119417,
+              "total": 1102933375
+            }
+          ],
+          "peak_rss_bytes": 161447936,
+          "median_ms": 920.386458,
+          "median_cpu_ms": 602.211
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            24178442583,
+            26618830708,
+            27396942291
+          ],
+          "samples_cpu_ns": [
+            7633852000,
+            7928454000,
+            7904942000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 43791,
+              "shape_compilation": 4662667,
+              "input_conversion": 2286939833,
+              "report_decode": 116459,
+              "total": 24178442583
+            },
+            {
+              "shape_preparation": 56125,
+              "shape_compilation": 4780792,
+              "input_conversion": 1563616334,
+              "report_decode": 114500,
+              "total": 26618830708
+            },
+            {
+              "shape_preparation": 44292,
+              "shape_compilation": 4439709,
+              "input_conversion": 3601594125,
+              "report_decode": 122542,
+              "total": 27396942291
+            }
+          ],
+          "peak_rss_bytes": 287490048,
+          "median_ms": 26618.830708,
+          "median_cpu_ms": 7904.942
+        }
+      },
+      "comparisons": {},
+      "parity": {}
+    },
+    {
+      "workload": "dcat-ap",
+      "nodes": 10000,
+      "violating": true,
+      "arms": {
+        "dropin": {
+          "observation": {
+            "conforms": false,
+            "results": 1200,
+            "graph": {
+              "triples": 10402,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "979244bb6a195c7e49b5f636a223a432e8593377839dd21fc519731d37e879b8"
+            },
+            "structure": {
+              "triples": 9202,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "1d0d67ccee4d8f8b02527fb8036cc39e7296c5802f280655c2a0b474390bfa1a"
+            }
+          },
+          "samples_ns": [
+            1944239625,
+            1832097792,
+            1927473667
+          ],
+          "samples_cpu_ns": [
+            650193000,
+            669671000,
+            649274000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 46917,
+              "shape_compilation": 9743334,
+              "report_decode": 55542417,
+              "total": 1944239625
+            },
+            {
+              "shape_preparation": 33333,
+              "shape_compilation": 9447083,
+              "report_decode": 83279042,
+              "total": 1832097792
+            },
+            {
+              "shape_preparation": 31417,
+              "shape_compilation": 9426542,
+              "report_decode": 40213916,
+              "total": 1927473667
+            }
+          ],
+          "peak_rss_bytes": 203751424,
+          "median_ms": 1927.473667,
+          "median_cpu_ms": 650.193
+        },
+        "native": {
+          "observation": {
+            "conforms": false,
+            "results": 1200,
+            "graph": {
+              "triples": 10402,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "979244bb6a195c7e49b5f636a223a432e8593377839dd21fc519731d37e879b8"
+            },
+            "structure": {
+              "triples": 9202,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "1d0d67ccee4d8f8b02527fb8036cc39e7296c5802f280655c2a0b474390bfa1a"
+            }
+          },
+          "samples_ns": [
+            1920227958,
+            1899808125,
+            1609190791
+          ],
+          "samples_cpu_ns": [
+            680871000,
+            700786000,
+            671974000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 46375,
+              "shape_compilation": 14204833,
+              "report_decode": 109998791,
+              "total": 1920227958
+            },
+            {
+              "shape_preparation": 33166,
+              "shape_compilation": 41140291,
+              "report_decode": 36534875,
+              "total": 1899808125
+            },
+            {
+              "shape_preparation": 31084,
+              "shape_compilation": 113213750,
+              "report_decode": 107051042,
+              "total": 1609190791
+            }
+          ],
+          "peak_rss_bytes": 203374592,
+          "median_ms": 1899.808125,
+          "median_cpu_ms": 680.871
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": false,
+            "results": 1200,
+            "graph": {
+              "triples": 10402,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "979244bb6a195c7e49b5f636a223a432e8593377839dd21fc519731d37e879b8"
+            },
+            "structure": {
+              "triples": 9202,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "1d0d67ccee4d8f8b02527fb8036cc39e7296c5802f280655c2a0b474390bfa1a"
+            }
+          },
+          "samples_ns": [
+            16822797333,
+            10068859292,
+            14364944792
+          ],
+          "samples_cpu_ns": [
+            8338902000,
+            8157772000,
+            8120963000
+          ],
+          "phases_ns": [
+            {
+              "shape_preparation": 98375,
+              "shape_compilation": 27492000,
+              "input_conversion": 1036472000,
+              "report_decode": 37058458,
+              "total": 16822797333
+            },
+            {
+              "shape_preparation": 57917,
+              "shape_compilation": 4715333,
+              "input_conversion": 603931042,
+              "report_decode": 183801292,
+              "total": 10068859292
+            },
+            {
+              "shape_preparation": 39583,
+              "shape_compilation": 16919750,
+              "input_conversion": 3506382458,
+              "report_decode": 113342875,
+              "total": 14364944792
+            }
+          ],
+          "peak_rss_bytes": 301367296,
+          "median_ms": 14364.944792,
+          "median_cpu_ms": 8157.772
+        }
+      },
+      "comparisons": {},
+      "parity": {}
+    }
+  ]
+}
