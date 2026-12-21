@@ -312,11 +312,3 @@ kind = "gap"
 baseline = "pyshacl"
 reason = "pySHACL prints an rdf:HTML literal's ' = <converted value>' suffix only when html5rdf parses it strictly; the native engine cannot reproduce html5rdf's parse errors, so it always prints the DocumentFragment suffix."
 adr = "docs/adr/0047-conformance-divergence-ledger.md"
-
-[[divergence]]
-suite = "direct-contract"
-case = "report-text/several-logical-lists"
-kind = "gap"
-baseline = "pyshacl"
-reason = "With several sh:or/sh:and/sh:xone lists, or several sh:not values, pySHACL's message lists them in RDFLib insertion order; the native store does not keep insertion order, so the order of the lists in the message can differ."
-adr = "docs/adr/0047-conformance-divergence-ledger.md"

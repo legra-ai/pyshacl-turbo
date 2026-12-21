@@ -206,12 +206,11 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   ` = <converted value>` suffix (date-times, durations, binary values, XML and
   HTML literals), and `sh:and`/`sh:or`/`sh:xone`/`sh:not`/`sh:closed`/
   `sh:hasValue`/`sh:in`/`sh:equals`/`sh:disjoint` results carry pySHACL's
-  default messages. Two text gaps remain in the divergence ledger: an invalid
-  `rdf:HTML` literal still prints the converted-value suffix, and several
-  `sh:or`/`sh:and`/`sh:xone` lists or `sh:not` values may be listed in a
-  different order, because pySHACL follows RDFLib insertion order. pySHACL
-  itself prints `sh:in` members in Python set order, which varies between
-  processes.
+  default messages. Several `sh:or`/`sh:and`/`sh:xone` lists or `sh:not` values
+  are listed in RDFLib insertion order, as in pySHACL. One text gap remains in
+  the divergence ledger: an invalid `rdf:HTML` literal still prints the
+  converted-value suffix. pySHACL itself prints `sh:in` members in Python set
+  order, which varies between processes.
 - `Validator.run()` honours the reference extension hooks. It calls
   `self.make_executor()` and validates with that executor's options
   (`advanced_mode`, `abort_on_first`, `allow_infos`, `allow_warnings`,
