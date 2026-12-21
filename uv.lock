@@ -1321,7 +1321,7 @@ oxigraph = [
 
 [[package]]
 name = "pyshacl-turbo"
-version = "0.10.33"
+version = "0.10.34"
 source = { editable = "." }
 dependencies = [
     { name = "packaging" },
