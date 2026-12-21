@@ -2,47 +2,47 @@
 
 Serial isolated wheel environments; parse → in-place inference → validation, including shape compilation and full public report output. Shapes are parsed before timing. Python uses the original three libraries; shared Turbo retains one native dataset; historical Turbo includes RDFLib conversion. One warmup precedes retained timing samples. Independent cold processes measure whole-process peak RSS before observation encoding. Full-output speedups require stable, completely equal outputs. Generalized RDF differences remain visible. No timing threshold on shared CI runners. Closed literal fanout profiles separately measure only the public in-place OWL-RL invocation through a call-local owner; capture setup/cleanup and all observation encoding are outside timers. Raw full-API comparison remains unchanged. A separate logical_inplace_owlrl result excludes only independently validated container/return route fields; complete raw namespace order, caches, effects and context still must match, with full raw warm/cold stability.
 
-Measured: 2026-12-21T19:18:26.691470+00:00; platform: Linux-7.0.0-1024-azure-x86_64-with-glibc2.43.
-Harness revision: `af18b162cffd93500457826c1215dc073d552a02`; dirty source tree: `False`. Candidate wheel source revisions and hashes are retained in the raw evidence.
+Measured: 2026-12-21T21:07:11.466055+00:00; platform: Linux-7.0.0-1024-azure-x86_64-with-glibc2.43.
+Harness revision: `94321c60c69716fd875840f7490a705f6265b95c`; dirty source tree: `False`. Candidate wheel source revisions and hashes are retained in the raw evidence.
 
 | Operation/profile | Nodes | Environment | Median ms | Min–max ms | Peak MiB | Full-output parity | Speedup vs Python | Logical in-place OWL-RL status | Logical in-place ratio vs Python |
 |---|---:|---|---:|---:|---:|---|---:|---|---:|
-| pipeline_rdfs | 100 | candidate | 7.478 | 7.259–7.607 | 79.98 | equal | 10.21× | — | — |
-| pipeline_rdfs | 100 | python-reference | 76.371 | 76.174–80.255 | 55.43 | reference | — | — | — |
-| pipeline_rdfs | 100 | turbo-stable-0-2-1 | 22.561 | 22.098–26.212 | 78.75 | different | — | — | — |
-| pipeline_owlrl | 100 | candidate | 18.182 | 17.860–21.441 | 80.68 | equal | 10.11× | — | — |
-| pipeline_owlrl | 100 | python-reference | 183.887 | 181.087–195.772 | 55.76 | reference | — | — | — |
-| pipeline_owlrl | 100 | turbo-stable-0-2-1 | 40.207 | 36.949–41.186 | 81.92 | different | — | — | — |
-| pipeline_rdfs | 1000 | turbo-stable-0-2-1 | 185.948 | 183.321–257.382 | 94.87 | different | — | — | — |
-| pipeline_rdfs | 1000 | python-reference | 796.686 | 785.260–865.808 | 60.95 | reference | — | — | — |
-| pipeline_rdfs | 1000 | candidate | 52.866 | 51.526–53.840 | 83.43 | equal | 15.07× | — | — |
-| pipeline_owlrl | 1000 | python-reference | 1270.459 | 1245.376–1339.321 | 61.98 | reference | — | — | — |
-| pipeline_owlrl | 1000 | candidate | 120.866 | 118.508–127.024 | 84.72 | equal | 10.51× | — | — |
-| pipeline_owlrl | 1000 | turbo-stable-0-2-1 | 246.436 | 241.359–336.612 | 98.39 | different | — | — | — |
-| literal-reflexivity | 32 | turbo-stable-0-2-1 | 4.629 | 4.512–4.891 | 77.38 | different | — | logical_inplace_owlrl_different | — |
-| literal-reflexivity | 32 | python-reference | 26.599 | 26.217–26.961 | 61.43 | reference | — | — | — |
-| literal-reflexivity | 32 | candidate | 3.845 | 3.795–3.968 | 77.43 | different | — | logical_inplace_owlrl_different | — |
-| literal-type | 32 | python-reference | 30.563 | 29.910–30.831 | 110.55 | reference | — | — | — |
-| literal-type | 32 | candidate | 4.328 | 4.244–4.431 | 110.55 | different | — | logical_inplace_owlrl_different | — |
-| literal-type | 32 | turbo-stable-0-2-1 | 5.115 | 5.070–5.207 | 110.55 | different | — | logical_inplace_owlrl_different | — |
-| literal-reflexivity | 128 | turbo-stable-0-2-1 | 7.619 | 7.502–7.653 | 171.49 | different | — | logical_inplace_owlrl_different | — |
-| literal-reflexivity | 128 | python-reference | 65.212 | 64.015–66.086 | 171.49 | reference | — | — | — |
-| literal-reflexivity | 128 | candidate | 6.916 | 6.821–7.059 | 182.73 | different | — | logical_inplace_owlrl_different | — |
-| literal-type | 128 | turbo-stable-0-2-1 | 9.506 | 9.366–12.170 | 319.06 | different | — | logical_inplace_owlrl_different | — |
-| literal-type | 128 | candidate | 8.654 | 8.578–8.829 | 319.06 | different | — | logical_inplace_owlrl_different | — |
-| literal-type | 128 | python-reference | 80.713 | 79.667–86.635 | 319.06 | reference | — | — | — |
-| literal-reflexivity | 512 | candidate | 19.128 | 18.910–19.555 | 485.26 | different | — | logical_inplace_owlrl_different | — |
-| literal-reflexivity | 512 | turbo-stable-0-2-1 | 19.820 | 19.640–20.275 | 485.26 | different | — | logical_inplace_owlrl_different | — |
-| literal-reflexivity | 512 | python-reference | 218.202 | 214.224–259.630 | 485.26 | reference | — | — | — |
-| literal-type | 512 | python-reference | 289.791 | 284.592–325.493 | 953.28 | reference | — | — | — |
-| literal-type | 512 | candidate | 26.257 | 26.037–26.722 | 953.28 | different | — | logical_inplace_owlrl_different | — |
-| literal-type | 512 | turbo-stable-0-2-1 | 27.224 | 26.820–27.663 | 953.28 | different | — | logical_inplace_owlrl_different | — |
-| literal-reflexivity | 1000 | turbo-stable-0-2-1 | 36.153 | 35.619–37.409 | 1558.16 | different | — | logical_inplace_owlrl_different | — |
-| literal-reflexivity | 1000 | python-reference | 424.457 | 421.588–495.212 | 1558.16 | reference | — | — | — |
-| literal-reflexivity | 1000 | candidate | 35.563 | 35.364–36.413 | 1558.16 | different | — | logical_inplace_owlrl_different | — |
-| literal-type | 1000 | turbo-stable-0-2-1 | 51.457 | 50.651–53.519 | 2470.15 | different | — | logical_inplace_owlrl_different | — |
-| literal-type | 1000 | python-reference | 543.480 | 537.254–554.476 | 2470.15 | reference | — | — | — |
-| literal-type | 1000 | candidate | 50.421 | 49.346–55.170 | 2470.15 | different | — | logical_inplace_owlrl_different | — |
+| pipeline_rdfs | 100 | candidate | 7.981 | 7.527–8.124 | 81.98 | equal | 8.15× | — | — |
+| pipeline_rdfs | 100 | python-reference | 65.068 | 64.289–67.820 | 55.47 | reference | — | — | — |
+| pipeline_rdfs | 100 | turbo-stable-0-2-1 | 20.199 | 19.892–25.773 | 78.12 | different | — | — | — |
+| pipeline_owlrl | 100 | candidate | 19.694 | 19.111–23.086 | 83.08 | equal | 8.12× | — | — |
+| pipeline_owlrl | 100 | python-reference | 159.974 | 157.465–162.227 | 55.79 | reference | — | — | — |
+| pipeline_owlrl | 100 | turbo-stable-0-2-1 | 38.293 | 35.196–40.446 | 80.85 | different | — | — | — |
+| pipeline_rdfs | 1000 | turbo-stable-0-2-1 | 167.536 | 162.927–313.564 | 93.90 | different | — | — | — |
+| pipeline_rdfs | 1000 | python-reference | 690.586 | 683.349–821.617 | 60.93 | reference | — | — | — |
+| pipeline_rdfs | 1000 | candidate | 51.383 | 50.720–54.058 | 85.44 | equal | 13.44× | — | — |
+| pipeline_owlrl | 1000 | python-reference | 1126.855 | 1095.576–1261.712 | 62.05 | reference | — | — | — |
+| pipeline_owlrl | 1000 | candidate | 119.971 | 117.519–122.344 | 87.17 | equal | 9.39× | — | — |
+| pipeline_owlrl | 1000 | turbo-stable-0-2-1 | 228.056 | 221.665–385.655 | 97.39 | different | — | — | — |
+| literal-reflexivity | 32 | turbo-stable-0-2-1 | 4.589 | 4.546–4.689 | 76.31 | different | — | logical_inplace_owlrl_different | — |
+| literal-reflexivity | 32 | python-reference | 22.900 | 22.559–23.288 | 61.56 | reference | — | — | — |
+| literal-reflexivity | 32 | candidate | 4.137 | 3.998–4.212 | 79.52 | different | — | logical_inplace_owlrl_different | — |
+| literal-type | 32 | python-reference | 27.094 | 26.692–27.322 | 110.68 | reference | — | — | — |
+| literal-type | 32 | candidate | 4.388 | 4.243–4.575 | 110.68 | different | — | logical_inplace_owlrl_different | — |
+| literal-type | 32 | turbo-stable-0-2-1 | 5.023 | 4.878–5.079 | 110.68 | different | — | logical_inplace_owlrl_different | — |
+| literal-reflexivity | 128 | turbo-stable-0-2-1 | 7.836 | 7.558–8.029 | 171.64 | different | — | logical_inplace_owlrl_different | — |
+| literal-reflexivity | 128 | python-reference | 55.163 | 54.912–57.168 | 171.64 | reference | — | — | — |
+| literal-reflexivity | 128 | candidate | 7.058 | 6.928–7.225 | 182.94 | different | — | logical_inplace_owlrl_different | — |
+| literal-type | 128 | turbo-stable-0-2-1 | 9.574 | 9.295–9.680 | 319.32 | different | — | logical_inplace_owlrl_different | — |
+| literal-type | 128 | candidate | 8.903 | 8.837–9.225 | 319.32 | different | — | logical_inplace_owlrl_different | — |
+| literal-type | 128 | python-reference | 70.850 | 70.339–71.746 | 319.32 | reference | — | — | — |
+| literal-reflexivity | 512 | candidate | 19.464 | 18.802–19.987 | 485.39 | different | — | logical_inplace_owlrl_different | — |
+| literal-reflexivity | 512 | turbo-stable-0-2-1 | 20.136 | 20.052–20.406 | 485.39 | different | — | logical_inplace_owlrl_different | — |
+| literal-reflexivity | 512 | python-reference | 194.228 | 192.089–253.375 | 485.39 | reference | — | — | — |
+| literal-type | 512 | python-reference | 254.602 | 250.684–331.184 | 953.47 | reference | — | — | — |
+| literal-type | 512 | candidate | 27.692 | 27.023–28.030 | 953.47 | different | — | logical_inplace_owlrl_different | — |
+| literal-type | 512 | turbo-stable-0-2-1 | 27.610 | 27.063–28.250 | 953.47 | different | — | logical_inplace_owlrl_different | — |
+| literal-reflexivity | 1000 | turbo-stable-0-2-1 | 35.241 | 34.702–35.555 | 1558.28 | different | — | logical_inplace_owlrl_different | — |
+| literal-reflexivity | 1000 | python-reference | 365.814 | 356.443–479.933 | 1558.28 | reference | — | — | — |
+| literal-reflexivity | 1000 | candidate | 35.825 | 35.369–36.413 | 1558.28 | different | — | logical_inplace_owlrl_different | — |
+| literal-type | 1000 | turbo-stable-0-2-1 | 50.955 | 49.135–51.704 | 2470.12 | different | — | logical_inplace_owlrl_different | — |
+| literal-type | 1000 | python-reference | 488.008 | 482.671–498.489 | 2470.12 | reference | — | — | — |
+| literal-type | 1000 | candidate | 50.977 | 49.007–52.014 | 2470.12 | different | — | logical_inplace_owlrl_different | — |
 
 ## Exact product versions
 
