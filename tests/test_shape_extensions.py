@@ -61,10 +61,45 @@ def test_shape_validate_matches_reference(node, focus, options):
     assert outcomes[0] == outcomes[1]
 
 
-def test_shape_validate_refuses_what_it_cannot_run_natively():
-    _, target, data = shape(turbo, "S")
-    with pytest.raises(NotImplementedError, match="IRI focus nodes"):
-        target.validate(executor(turbo), data, focus=Literal(1))
+BLANK_SHAPES = """@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix ex: <http://example.org/> .
+ex:Owner a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:p ; sh:minCount 1 ;
+  sh:datatype <http://www.w3.org/2001/XMLSchema#integer> ] .
+"""
+BLANK_DATA = """@prefix ex: <http://example.org/> .
+ex:a a ex:C . [] a ex:C ; ex:p "x" . [] a ex:C ; ex:p 1 .
+"""
+
+
+def blank_case(engine):
+    shapes = Graph().parse(data=BLANK_SHAPES, format="turtle")
+    data = Graph().parse(data=BLANK_DATA, format="turtle")
+    sg = engine.ShapesGraph(shapes)
+    list(sg.shapes)
+    (node,) = shapes.objects(URIRef(EX + "Owner"), URIRef("http://www.w3.org/ns/shacl#property"))
+    return sg.lookup_shape_from_node(node), data
+
+
+def blank_focus(data):
+    return sorted(
+        (s for s in data.subjects() if not isinstance(s, URIRef)),
+        key=lambda s: len(list(data.predicate_objects(s))),
+    )
+
+
+@pytest.mark.parametrize("focus", ["targets", "blank", "literal", "mixed"])
+def test_shape_validate_runs_blank_shapes_and_non_iri_focus_natively(focus):
+    outcomes = []
+    for engine in (pyshacl, turbo):
+        target, data = blank_case(engine)
+        nodes = {
+            "targets": None,
+            "blank": blank_focus(data),
+            "literal": [Literal(1), Literal("x", lang="en")],
+            "mixed": [URIRef(EX + "a"), Literal(2), *blank_focus(data)],
+        }[focus]
+        conforms, results = target.validate(executor(engine), data, focus=nodes)
+        outcomes.append((conforms, sorted((str(t), type(n).__name__) for t, n, _ in results)))
+    assert outcomes[0] == outcomes[1]
 
 
 def test_value_nodes_and_sparql_focus_nodes_match_reference():
@@ -145,23 +180,24 @@ ex:S ex:needs true .
 
 
 @pytest.mark.parametrize("register", ["function", "target_type", "js"])
-def test_registered_python_extensions_are_refused_loudly(register):
-    shapes, data = graphs()
-    validator = turbo.Validator(wrapped("pyshacl_turbo", data), shacl_graph=shapes)
-    sg = validator.shacl_graph
-    if register == "function":
-        sg.add_shacl_function(EX + "f", print, ())
-    elif register == "target_type":
-        sg.add_shacl_target_type(EX + "T", object())
-    else:
-        sg.enable_js()
-    with pytest.raises(NotImplementedError, match="registered Python SHACL"):
-        validator.run()
-
-
-def test_registered_extensions_also_block_shape_targeting():
-    shapes, _ = graphs()
-    sg = turbo.ShapesGraph(shapes)
-    sg.add_shacl_target_type(EX + "T", object())
-    with pytest.raises(NotImplementedError, match="registered Python SHACL"):
-        list(sg.shapes)
+def test_unused_registered_extensions_validate_like_reference(register):
+    seen = []
+    for engine in (pyshacl, turbo):
+        shapes, data = graphs()
+        validator = engine.Validator(wrapped(engine.__name__, data), shacl_graph=shapes)
+        sg = validator.shacl_graph
+        if register == "function":
+            sg.add_shacl_function(EX + "f", print, ())
+        elif register == "target_type":
+            sg.add_shacl_target_type(EX + "T", object())
+        else:
+            sg.enable_js()
+        try:
+            conforms, report, _ = validator.run()
+        except ImportError as missing:
+            # Without pyduktape2, pySHACL's SHACL-JS modules cannot be imported.
+            seen.append(type(missing).__name__)
+            continue
+        seen.append((conforms, len(report)))
+        assert [s.node for s in sg.shapes]
+    assert seen[0] == seen[1]

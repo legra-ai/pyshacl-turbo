@@ -653,7 +653,7 @@ def main():
             "public class behavior",
             "remote SPARQL endpoints",
             "HTTP server",
-            "SHACL-JS (planned)",
+            "SHACL-JS (differential tests in tests/test_extension_callbacks.py)",
             "complete inference/regex/datatype/AF feature space",
             "external application workloads",
         ],

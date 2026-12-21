@@ -16,7 +16,7 @@ manual decision the owner makes; automation and agents never make or request
 it.
 
 The prepared revision must pass Python/Rust checks, complete Python line and
-branch coverage, the corrected non-JS compatibility inventory, regex/evaluator
+branch coverage, the corrected compatibility inventory (with SHACL-JS where pyduktape2 installs), regex/evaluator
 regressions, package-content checks, and installation tests of every wheel.
 All release wheels are built from the tested source distribution. Rust and
 Python versions are synchronized through `cargo version-info`; do not edit

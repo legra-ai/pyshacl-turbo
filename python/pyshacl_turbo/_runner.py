@@ -6,8 +6,10 @@ import logging
 from rdflib import URIRef
 from rdflib.graph import Dataset, Graph
 
+from ._extensions import javascript_available
 from ._inference import inference_mode
 from ._profiles import _UNSET, select
+from .errors import ReportableRuntimeError
 from .graph_abstraction import DataGraph
 from .shapes_graph import ShapesGraph
 
@@ -65,6 +67,11 @@ class Runner:
         self.shacl_graph = ShapesGraph(
             shacl_graph, self.debug, self.logger, conformance=self.conformance.requested
         )
+        if options.get("use_js"):
+            if options.get("sparql_mode"):
+                raise ReportableRuntimeError("Cannot use SHACL-JS in SPARQL Remote Graph Mode.")
+            if javascript_available():
+                self.shacl_graph.enable_js()
 
     @property
     def conformance(self):
@@ -107,8 +114,6 @@ class Runner:
         from . import _prepare_data, _shared_runtime
         from .rdf import merge_graph
 
-        if self.options.get("use_js"):
-            raise NotImplementedError("Unsupported SHACL-JS")
         if self.options.get("sparql_mode"):
             raise NotImplementedError("Remote SPARQL validation is not implemented")
         if self._target_graph is not None:

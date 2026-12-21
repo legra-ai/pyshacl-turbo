@@ -80,7 +80,9 @@ def pytest_sessionfinish(session, exitstatus):
             {
                 "reference": "pySHACL 0.40.1",
                 "engine": Engine.imported().value,
-                "excluded": ["SHACL-JS"],
+                "excluded": []
+                if os.environ.get("PYSHACL_TURBO_UPSTREAM_JS") == "1"
+                else ["SHACL-JS"],
                 "summary": dict(Counter(row["status"] for row in rows)),
                 "origin_summary": origin_summary(rows),
                 "collection_errors": COLLECTION_ERRORS,
