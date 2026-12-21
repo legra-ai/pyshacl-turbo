@@ -1,4 +1,4 @@
-# Native uv project workflows
+# ADR 0034: Native uv project workflows
 
 Status: Accepted
 
