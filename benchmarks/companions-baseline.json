@@ -58,16 +58,16 @@
       }
     },
     "rdfs/100": {
-      "comparison": "standard_rdf_equal",
+      "comparison": "equal",
       "backends": {
-        "turbo": "b9a7a5f90e95450fc77486c6fea66b69a4d662836b0567de65b83aa045412335",
+        "turbo": "0cea05d88fe1de3cb0926e16ae44d8afc9c680fe106b59204543670df120cdb7",
         "reference": "0cea05d88fe1de3cb0926e16ae44d8afc9c680fe106b59204543670df120cdb7"
       }
     },
     "owlrl/100": {
-      "comparison": "standard_rdf_equal",
+      "comparison": "equal",
       "backends": {
-        "turbo": "c286d2932ce20098bad360155206ec4eb54feb8e1745a68eb16730562768aaf1",
+        "turbo": "bd7433682698fd1658920938c9a0e47c8c286795887ef977a4555ebbfffc1fed",
         "reference": "bd7433682698fd1658920938c9a0e47c8c286795887ef977a4555ebbfffc1fed"
       }
     },
@@ -90,7 +90,7 @@
       }
     },
     "validate/100": {
-      "comparison": "report_graph_equal",
+      "comparison": "equal",
       "backends": {
         "turbo": "e645cf9fafca070e12d051cba29cb63851570f69f34132b583a7040457921cb7",
         "reference": "e645cf9fafca070e12d051cba29cb63851570f69f34132b583a7040457921cb7"
@@ -99,7 +99,7 @@
     "pipeline_rdfs/100": {
       "comparison": "different",
       "backends": {
-        "turbo": "fff7cd3e6fcc19f315c329b662499761be309d9e7825c156c97792e2dd79649b",
+        "turbo": "38e3cb54c08c6aa6ead9d1e859d467bdac02dcfc0e257abe409f1e5ad7e86206",
         "reference": "a8a749a5f7018c585bcb689f736f40943dde654558e846608bc67c2b4df9fa7d"
       }
     },
@@ -107,7 +107,7 @@
       "comparison": "different",
       "backends": {
         "reference": "ca5397eeae6b44310d1f789ca1fb21342c114dbea7b7cf2776e0a307ae106f27",
-        "turbo": "fe3f0112558d00dbe8e14893599e0ad81c60969325369a0dd6611cef12109b01"
+        "turbo": "02a2e93b473460564649ba8af89c000eeb0dcfc22ed84a511184f0f74b2cb7c0"
       }
     },
     "parse_turtle/1000": {
@@ -167,16 +167,16 @@
       }
     },
     "rdfs/1000": {
-      "comparison": "standard_rdf_equal",
+      "comparison": "equal",
       "backends": {
         "reference": "87ba8a925f1aadd2a781bd5d57123ab59a53661c347d1320e6c7544d3fe7fde3",
-        "turbo": "e876deb2704244912e31050a6afbcd52282cab3dc03bf808107980fb53409a2a"
+        "turbo": "87ba8a925f1aadd2a781bd5d57123ab59a53661c347d1320e6c7544d3fe7fde3"
       }
     },
     "owlrl/1000": {
-      "comparison": "standard_rdf_equal",
+      "comparison": "equal",
       "backends": {
-        "turbo": "a83931b768e9282115a2dc2ae09e01b1a127662efec9548ea75a9c443b697549",
+        "turbo": "c384cbfc0fe214beebb6ec9fcda2a23166522354c349b7bd18510377819932fa",
         "reference": "c384cbfc0fe214beebb6ec9fcda2a23166522354c349b7bd18510377819932fa"
       }
     },
@@ -199,7 +199,7 @@
       }
     },
     "validate/1000": {
-      "comparison": "report_graph_equal",
+      "comparison": "equal",
       "backends": {
         "turbo": "4f9379bf816215b3f3c09382e5b5ae27911387f5f2989ec388dd5a6388a2acc3",
         "reference": "4f9379bf816215b3f3c09382e5b5ae27911387f5f2989ec388dd5a6388a2acc3"
@@ -208,7 +208,7 @@
     "pipeline_rdfs/1000": {
       "comparison": "different",
       "backends": {
-        "turbo": "2f24173effcbbd38fb31d591e56ff4657365fbf0490a7c2dc29e2df5757b04de",
+        "turbo": "c2ae5245ecfffc8056ace9f402d28d8f3ceb1088abd681c79ddb75f1cd3d68c3",
         "reference": "dd1c830f1cd6805856b530e4c16eec5c30e7d81de7edb88cb47f829654737f82"
       }
     },
@@ -216,7 +216,7 @@
       "comparison": "different",
       "backends": {
         "reference": "e81f0792e9856f49f08d318dc3d53971d8bac74b1dba3112ac958d2f47533c83",
-        "turbo": "b6bbf144dda8f95d93249cc001159cb3d56ecb380199246e16a451a4c619a1a0"
+        "turbo": "9dfe102bd55e6d16a9ae1128108f009f68014b6555ea3143fea2a3dc0fc73189"
       }
     }
   }

@@ -13,14 +13,18 @@ make benchmark-companions
 
 This creates `benchmarks/.venv`, installs only published binary wheels from the
 hash-pinned [uv lockfile](uv.lock), and writes
-local `benchmarks/companions-current.json` and `.md` outputs. The checked-in
-[first baseline report](companions-baseline-run.md) and its
-[compressed raw JSON](companions-baseline-run.json.gz) retain the original evidence.
-It does not use editable sibling checkouts. The first baseline pins
-rdflib-turbo/owlrl-turbo 0.1.0a2 and pyshacl-turbo 0.2.4, alongside RDFLib 7.6.0,
-OWL-RL 7.6.2 and pySHACL 0.40.1. These product versions remain historical fixtures;
-Dependabot may update supporting utilities. Update the product requirements,
-version matrices and recorded comparison deliberately when selecting a new baseline.
+local `benchmarks/companions-current.json` and `.md` outputs. It does not use
+editable sibling checkouts. The current baseline pins rdflib-turbo 0.2.11,
+owlrl-turbo 0.2.2 and pyshacl-turbo 0.10.31, alongside RDFLib 7.6.0, OWL-RL 7.6.2
+and pySHACL 0.40.1. The checked-in [report](companions-stable-run.md) and its
+[compressed raw JSON](companions-stable-run.json.gz) are its evidence. Dependabot
+may update supporting utilities; change the product requirements and the recorded
+baseline together, from a real run.
+
+The [first baseline report](companions-baseline-run.md) and its
+[compressed raw JSON](companions-baseline-run.json.gz) are kept unchanged as history.
+They measured rdflib-turbo/owlrl-turbo 0.1.0a2 and pyshacl-turbo 0.2.4. Those alpha
+releases are deleted from PyPI, so that run can no longer be reproduced.
 Do not mix local build
 measurements into this published-artifact baseline.
 
@@ -151,14 +155,23 @@ or physical container interchangeability; namespace order differences still deny
 both ratios.
 
 Unsupported observations and output bounds fail rather than truncate. Historical
-`rdflib-v1` fingerprints are unchanged. Timings remain informational; the native
+`rdflib-v1` fingerprints keep their format. Timings remain informational; the native
 indexed-work regression is the deterministic check against fanout scans.
+
+## Current baseline findings
+
+With the stable releases, every paired phase is fully equal to its reference at
+both sizes. RDFS and OWL-RL now include the generalized statements that the first
+baseline lacked, and validation text matches. The two complete pipelines remain
+`different` only in the report: this harness copies the native closure into a new
+RDFLib graph without its prefixes, so messages name focus nodes by full IRI
+(`<urn:example:p0>`) where the reference writes `ex:p0`. Their closures are equal.
 
 ## First baseline findings
 
 The historical correctness catalogue explicitly selects `--observation-encoder
 rdflib-v1`, as its Make target and CI do. This retains the original fingerprint
-format and immutable baseline. Versioned release comparisons use the scalable
+format, so both baselines can be compared. Versioned release comparisons use the scalable
 `unique-anchors-v1` encoder instead; its complete-graph digests identify their
 method. Encoder selection happens before execution, and unknown versions fail.
 

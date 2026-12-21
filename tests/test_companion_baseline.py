@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 import yaml
+from packaging.requirements import Requirement
+from packaging.version import Version
 
 
 def checker():
@@ -70,7 +72,7 @@ def test_missing_or_duplicate_workloads_fail():
 
 def test_checked_in_baseline_matches_all_original_observations():
     root = Path(__file__).resolve().parents[1] / "benchmarks"
-    with gzip.open(root / "companions-baseline-run.json.gz", "rt") as source:
+    with gzip.open(root / "companions-stable-run.json.gz", "rt") as source:
         report = json.load(source)
     baseline = json.loads((root / "companions-baseline.json").read_text())
     assert len(report["runs"]) == 32
@@ -90,20 +92,23 @@ def test_companion_workflow_parses_and_executes_every_command_as_text():
     assert any("check_companions.py" in command for command in commands)
 
 
-def test_dependabot_preserves_the_historical_benchmark_product_versions():
+def test_dependabot_preserves_the_recorded_benchmark_product_versions():
     root = Path(__file__).resolve().parents[1]
     matrix = json.loads((root / "benchmarks/candidate-releases.json").read_text())
-    pinned = {}
-    for environment in matrix["environments"]:
-        if environment["id"] not in {"python-reference", "turbo-historical"}:
-            continue
-        for name, version in environment["requirements"].items():
-            assert name not in pinned or pinned[name] == version
-            pinned[name] = version
+    (reference,) = [row for row in matrix["environments"] if row["id"] == "python-reference"]
     manifest = tomllib.loads((root / "benchmarks/pyproject.toml").read_text())
-    assert {name + version for name, version in pinned.items()} <= set(
-        manifest["project"]["dependencies"]
+    dependencies = manifest["project"]["dependencies"]
+    assert {name + version for name, version in reference["requirements"].items()} <= set(
+        dependencies
     )
+    products = {"rdflib-turbo", "owlrl-turbo", "pyshacl-turbo"}
+    turbo = {row.name: row for row in map(Requirement, dependencies) if row.name in products}
+    assert turbo.keys() == products
+    for requirement in turbo.values():
+        (pin,) = requirement.specifier
+        # Alpha releases are deleted from PyPI; only stable releases stay installable.
+        assert pin.operator == "==" and not Version(pin.version).is_prerelease, requirement
+    pinned = products | reference["requirements"].keys()
     config = yaml.safe_load((root / ".github/dependabot.yml").read_text())
     paths = [
         path
@@ -120,7 +125,7 @@ def test_dependabot_preserves_the_historical_benchmark_product_versions():
         and "/benchmarks" in entry.get("directories", [entry.get("directory")])
     )
     ignored = {entry["dependency-name"] for entry in updates.get("ignore", [])}
-    assert ignored == set(pinned), "Only historical benchmark products must stay pinned"
+    assert ignored == pinned, "Only the compared benchmark products must stay pinned"
 
 
 def test_benchmark_dependency_discovery_has_no_legacy_pip_manifests():
