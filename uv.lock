@@ -1135,14 +1135,14 @@ wheels = [
 
 [[package]]
 name = "owlrl-turbo"
-version = "0.2.1"
+version = "0.2.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "rdflib-turbo" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a3/e6/07a31705e60f9e212bc595746ab1c4a875180d7c1777ef026f06e660b2a4/owlrl_turbo-0.2.1.tar.gz", hash = "sha256:d04829c69bc3c83b1fef058076c804e7edde42d99bb9a3ae5e5fdd447636f656", size = 190538, upload-time = "2026-12-16T23:23:16.714Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/98/cb/e9c00b0b5e20eb5b1cee3fec4a4625825f982c27c874765c86ad181d6a99/owlrl_turbo-0.2.2.tar.gz", hash = "sha256:3ae1123b76107d98e34ea90a587f99576225eb6e9e26045d207c12fa69e14743", size = 191951, upload-time = "2026-12-21T04:21:08.073Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c2/c8/2c3521dd1547c7f9af6acf20ae5facf4f41ecd40b25b0805eaeff8fa4d85/owlrl_turbo-0.2.1-py3-none-any.whl", hash = "sha256:52b546bf1ed5f6a167ae94ff62f1d704fe537e16a2519de2e645fbbc02d6f480", size = 23260, upload-time = "2026-12-16T23:23:15.618Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/fc/1b5ba4f84e0f2d27942459ed4780bec3ccfcaa3df587837cbc702fc865d6/owlrl_turbo-0.2.2-py3-none-any.whl", hash = "sha256:b3d7a385b57a2339e3af1ea77564b4f995660284c2b9e39e696c11040f8fe898", size = 21671, upload-time = "2026-12-21T04:21:06.872Z" },
 ]
 
 [[package]]
@@ -1364,7 +1364,7 @@ packaging = [
 [package.metadata]
 requires-dist = [
     { name = "owlrl", marker = "extra == 'owlrl'", specifier = ">=7.6.2,<8" },
-    { name = "owlrl-turbo", marker = "extra == 'test'", specifier = ">=0.2.0a14,<0.3" },
+    { name = "owlrl-turbo", marker = "extra == 'test'", specifier = ">=0.2.1,<0.3" },
     { name = "packaging", specifier = ">=21.3" },
     { name = "pyduktape2", marker = "python_full_version < '3.14' and extra == 'test'", specifier = ">=0.5,<0.6" },
     { name = "pyoxigraph", marker = "extra == 'oxigraph'", specifier = ">=0.5,<0.6" },
@@ -1373,8 +1373,8 @@ requires-dist = [
     { name = "pytest-cov", marker = "extra == 'test'", specifier = ">=7.1,<8" },
     { name = "pyyaml", marker = "extra == 'test'", specifier = ">=6,<7" },
     { name = "rdflib", extras = ["html"], specifier = ">=7.3,<8" },
-    { name = "rdflib-turbo", specifier = ">=0.2.10,<0.3" },
-    { name = "rdflib-turbo", marker = "extra == 'test'", specifier = ">=0.2.10,<0.3" },
+    { name = "rdflib-turbo", specifier = ">=0.2.13,<0.3" },
+    { name = "rdflib-turbo", marker = "extra == 'test'", specifier = ">=0.2.13,<0.3" },
     { name = "ruff", marker = "extra == 'test'", specifier = ">=0.12" },
     { name = "sanic", marker = "extra == 'http'", specifier = ">=22.12,<26" },
     { name = "sanic-cors", marker = "extra == 'http'", specifier = "==2.2.0" },
@@ -1520,17 +1520,17 @@ html = [
 
 [[package]]
 name = "rdflib-turbo"
-version = "0.2.10"
+version = "0.2.13"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "rdflib" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/cb/94/d15f9d446eb368b2d04712873a513a0ae3552a00157220444906f516b146/rdflib_turbo-0.2.10.tar.gz", hash = "sha256:0cee9877d416c9da20b4c5ce36be8ea96484b220140aa5e5dbdb608300f656d0", size = 8020647, upload-time = "2026-12-18T13:27:07.861Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f5/af/779c4169f9b940dfc9930a1d3b0c34ba0d376c270bf0347462770f818e79/rdflib_turbo-0.2.13.tar.gz", hash = "sha256:cfeaa255e049587dce3ea733c9882ccafecdb56a0adf19e1d3a90c33d1e57191", size = 8023832, upload-time = "2026-12-21T12:19:33.426Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ce/82/4df15bd6b4518ac44246b5014136c18e7b0373a273dea17019572b2fb463/rdflib_turbo-0.2.10-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:90f34128f1a4fde1f0a621e57d687901179be03e1ff6b48090dbd366365238ef", size = 11305730, upload-time = "2026-12-18T13:26:55.4Z" },
-    { url = "https://files.pythonhosted.org/packages/62/ff/db4c7755a88b677da804beb074703d049175cd5184b55fc44ffc10d78478/rdflib_turbo-0.2.10-cp311-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:0f2207f3753bce4506654edcc03d00e1b5c0a2a06037dccf367eb1daa092b9d5", size = 12475685, upload-time = "2026-12-18T13:26:58.474Z" },
-    { url = "https://files.pythonhosted.org/packages/ac/be/0ec350c5417312564a522d1d7e0223728e3f2d4f2eb49c53acbca6348422/rdflib_turbo-0.2.10-cp311-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:4a9df2c9efb58be676a97568979b01fbac586513f18caa3b4bbe03bc01a548df", size = 13825376, upload-time = "2026-12-18T13:27:01.61Z" },
-    { url = "https://files.pythonhosted.org/packages/70/06/2f1118b0e6be5f7fb7d78ea4ffc0f697deab8cc78271af2b9f8b3077677a/rdflib_turbo-0.2.10-cp311-abi3-win_amd64.whl", hash = "sha256:346ab138e33578dfbfb492b095ebce8602775da07ea45f5fcdd52f615e9a47c2", size = 15141283, upload-time = "2026-12-18T13:27:04.738Z" },
+    { url = "https://files.pythonhosted.org/packages/aa/d4/029688e08b1bbae31da1f037b8d9589595c3d855fd6b2a96ce740e48b500/rdflib_turbo-0.2.13-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:213d004e4d245fe0732b41ffd7055aecc4660ec48b29a3b944862acf8123b625", size = 11329525, upload-time = "2026-12-21T12:19:21.272Z" },
+    { url = "https://files.pythonhosted.org/packages/f5/95/0b00aa4b66f55cfa41f8cc0bddcd637baf889165006ffcc16cf0304ef4d0/rdflib_turbo-0.2.13-cp311-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:b297024251f7dd5581cf76720467bc1aac2f611c303d49b18c0888309a240f44", size = 12505041, upload-time = "2026-12-21T12:19:24.004Z" },
+    { url = "https://files.pythonhosted.org/packages/e8/c4/3ea81c039a5d4762262bc4d3523e460211b58b8ee36abde57ae471cda07c/rdflib_turbo-0.2.13-cp311-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:feac5c8cc040a89af7a6d191e289b3a89b05a6931ced486c14a1d270a3c3fdc2", size = 13868575, upload-time = "2026-12-21T12:19:27.057Z" },
+    { url = "https://files.pythonhosted.org/packages/b5/59/d4fd3c8dcecd13e084edccd0241cfcf16d0763118d491c59ebf76ed5e132/rdflib_turbo-0.2.13-cp311-abi3-win_amd64.whl", hash = "sha256:b7f1a033ca8f231eec2ced160349a91290b987c566ce7c7dcd81a87b222d4dc8", size = 15190315, upload-time = "2026-12-21T12:19:29.881Z" },
 ]
 
 [[package]]

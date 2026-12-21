@@ -1,7 +1,7 @@
 """Versioned parse/infer/validate measurements using isolated native uv projects.
 
 Uses the canonical companion workload and worker; no local source import is a
-substitute for a wheel. The default reference and historical release are pinned.
+substitute for a wheel. The default reference and baseline release are pinned.
 Candidate wheel sets identify PR builds; released candidates resolve into a lock
 that is preserved with the report. Each environment has its own dependency graph.
 """
@@ -94,7 +94,7 @@ def validate_matrix(matrix):
         if env["backend"] in {"reference", "turbo"} and any(
             not value.startswith("==") for value in env["requirements"].values()
         ):
-            raise ValueError("Reference and historical versions must be exact")
+            raise ValueError("Reference and baseline versions must be exact")
     return environments
 
 
