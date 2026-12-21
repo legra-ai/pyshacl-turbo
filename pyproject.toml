@@ -43,7 +43,7 @@ test = [
     "pyduktape2>=0.5,<0.6; python_version < '3.14'",
 ]
 http = [
-    "sanic>=22.12,<23",
+    "sanic>=22.12,<26",
     "sanic-cors==2.2.0",
     "sanic-ext>=23.3,<23.6",
 ]
