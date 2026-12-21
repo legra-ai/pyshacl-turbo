@@ -1135,14 +1135,14 @@ wheels = [
 
 [[package]]
 name = "owlrl-turbo"
-version = "0.2.1"
+version = "0.2.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "rdflib-turbo" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a3/e6/07a31705e60f9e212bc595746ab1c4a875180d7c1777ef026f06e660b2a4/owlrl_turbo-0.2.1.tar.gz", hash = "sha256:d04829c69bc3c83b1fef058076c804e7edde42d99bb9a3ae5e5fdd447636f656", size = 190538, upload-time = "2026-12-16T23:23:16.714Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/98/cb/e9c00b0b5e20eb5b1cee3fec4a4625825f982c27c874765c86ad181d6a99/owlrl_turbo-0.2.2.tar.gz", hash = "sha256:3ae1123b76107d98e34ea90a587f99576225eb6e9e26045d207c12fa69e14743", size = 191951, upload-time = "2026-12-21T04:21:08.073Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c2/c8/2c3521dd1547c7f9af6acf20ae5facf4f41ecd40b25b0805eaeff8fa4d85/owlrl_turbo-0.2.1-py3-none-any.whl", hash = "sha256:52b546bf1ed5f6a167ae94ff62f1d704fe537e16a2519de2e645fbbc02d6f480", size = 23260, upload-time = "2026-12-16T23:23:15.618Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/fc/1b5ba4f84e0f2d27942459ed4780bec3ccfcaa3df587837cbc702fc865d6/owlrl_turbo-0.2.2-py3-none-any.whl", hash = "sha256:b3d7a385b57a2339e3af1ea77564b4f995660284c2b9e39e696c11040f8fe898", size = 21671, upload-time = "2026-12-21T04:21:06.872Z" },
 ]
 
 [[package]]
@@ -1364,7 +1364,7 @@ packaging = [
 [package.metadata]
 requires-dist = [
     { name = "owlrl", marker = "extra == 'owlrl'", specifier = ">=7.6.2,<8" },
-    { name = "owlrl-turbo", marker = "extra == 'test'", specifier = ">=0.2.0a14,<0.3" },
+    { name = "owlrl-turbo", marker = "extra == 'test'", specifier = ">=0.2.1,<0.3" },
     { name = "packaging", specifier = ">=21.3" },
     { name = "pyduktape2", marker = "python_full_version < '3.14' and extra == 'test'", specifier = ">=0.5,<0.6" },
     { name = "pyoxigraph", marker = "extra == 'oxigraph'", specifier = ">=0.5,<0.6" },

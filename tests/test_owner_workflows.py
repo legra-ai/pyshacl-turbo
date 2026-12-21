@@ -307,14 +307,14 @@ def test_release_metadata_check_uses_project_locked_twine():
     assert manifest["dependency-groups"]["packaging"] == ["twine==7.0.0"]
 
 
-def test_companion_test_dependency_accepts_current_maintenance_alphas():
+def test_companion_test_dependency_accepts_only_stable_maintenance():
     requirements = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"][
         "optional-dependencies"
     ]["test"]
     requirement = next(
         Requirement(value) for value in requirements if Requirement(value).name == "owlrl-turbo"
     )
-    for supported in ("0.2.0a14", "0.2.0a15"):
+    for supported in ("0.2.1", "0.2.2"):
         assert requirement.specifier.contains(supported, prereleases=True)
-    for unsupported in ("0.2.0a13", "0.3.0"):
+    for unsupported in ("0.2.0a15", "0.3.0"):
         assert not requirement.specifier.contains(unsupported, prereleases=True)
