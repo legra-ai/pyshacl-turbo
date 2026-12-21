@@ -31,8 +31,8 @@ indexes, union views and the public report have their own allocations.
 ## Candidate validation and published-stack monitoring
 
 Release CI explicitly selects [candidate-releases.json](candidate-releases.json):
-the exact candidate wheels, the pinned Python reference, and the pinned historical
-Turbo baseline. Candidate integration tests, canonical engine fingerprints and
+the exact candidate wheels, the pinned Python reference, and the pinned first
+stable Turbo baseline. Candidate integration tests, canonical engine fingerprints and
 complete report parity remain mandatory on both Linux and macOS. No failed
 operation is retried through another backend.
 
@@ -55,20 +55,26 @@ Reports retain their selected matrix, so these two comparisons stay identifiable
 The [matrix](releases.json) compares four separately locked uv environments:
 
 1. Original RDFLib 7.6.0, OWL-RL 7.6.2 and pySHACL 0.40.1.
-2. The historical turbo baseline: rdflib-turbo/owlrl-turbo 0.1.0a2 and
-   pyshacl-turbo 0.2.4, including the old native-to-RDFLib handoff.
+2. The first stable turbo baseline, `turbo-stable-0-2-1`: rdflib-turbo 0.2.1,
+   owlrl-turbo 0.2.1 and pyshacl-turbo 0.10.27. They are the oldest releases whose
+   declared requirements name no alpha version. This row deliberately uses the
+   native-to-RDFLib handoff, not the shared dataset these releases also support.
 3. The latest compatible published turbo versions, resolved once into a retained
    uv lock. Their declared runtime capabilities select the shared or historical
    pipeline before timing. A failing shared call is never retried via conversion.
 4. Exact candidate wheels built from coordinated source archives. Full source
    revisions are pinned in [runtime-sources.json](runtime-sources.json).
 
+Reports from before 2026-12-21 label their baseline `turbo-historical`. It was
+rdflib-turbo/owlrl-turbo 0.1.0a2 with pyshacl-turbo 0.2.4. Those alphas are deleted
+from PyPI, so do not compare that row with `turbo-stable-0-2-1`.
+
 The wheel builder rejects tracked edits and untracked inputs before building.
 It builds every source archive from a separate detached Git checkout, including
 pyshacl-turbo, so ignored local artifacts cannot enter the build. Checkout
 identities are checked again after building.
 
-The historical/reference sets remain fixed; the latest-published set continuously
+The baseline/reference sets remain fixed; the latest-published set continuously
 tracks release improvements. Add exact environment entries to the matrix to
 compare any other release combinations. Every report records the actual package
 versions, native binary hashes, wheel hashes, engine fingerprints, dependency
@@ -97,7 +103,7 @@ cannot replace successful published measurements.
 The timer covers parsing the same in-memory RDF text, in-place RDFS or OWL-RL
 inference, SHACL shape compilation through the public API and construction of the
 complete public report. Shape-document parsing and fixture generation happen
-outside the timer. Public API caches warm naturally. The historical pipeline
+outside the timer. Public API caches warm naturally. The baseline pipeline
 also includes its conversion cost. Full inferred closures and complete reports
 are compared after timing; their encoding is excluded from timings and RSS.
 
