@@ -8,7 +8,7 @@ dependencies = [
     "owlrl-turbo==0.1.0a2",
     "packaging==26.4",
     "prettytable==3.19.0",
-    "pyparsing==3.3.3",
+    "pyparsing==3.3.4",
     "pyshacl==0.40.1",
     "pyshacl-turbo==0.2.4",
     "rdflib==7.6.0",
