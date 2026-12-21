@@ -1,6 +1,7 @@
 """RDF I/O only. Parsing and lexical term preservation use the native parser."""
 
 import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from decimal import localcontext
 from io import StringIO
@@ -10,7 +11,7 @@ from urllib.request import Request, url2pathname, urlopen
 
 from rdflib import BNode, Literal, URIRef
 from rdflib.graph import ConjunctiveGraph, Dataset, Graph
-from rdflib.namespace import OWL, NamespaceManager
+from rdflib.namespace import OWL, SH, NamespaceManager
 from rdflib.plugins.parsers.nquads import NQuadsParser
 from rdflib.plugins.parsers.ntriples import (
     ParseError,
@@ -56,6 +57,29 @@ class _Parser(NQuadsParser):
 class _NativeBlankNodes(dict):
     def get(self, key, default=None):
         return self.setdefault(key, BNode(key))
+
+
+_LOGICAL_PARAMETERS = (SH["not"], SH["and"], SH["or"], SH.xone)
+
+
+def _ordered_rows(rows):
+    """Yield every row, first those of shapes repeating a logical parameter.
+
+    pySHACL's default messages list such values in the order of a store lookup,
+    which RDFLib's Memory store answers in insertion order. Iterating that
+    store's whole graph follows a Python set instead. Receivers keep the first
+    occurrence of a row, so sending the lookup's rows first keeps their order.
+    """
+    for parameter in _LOGICAL_PARAMETERS:
+        for shape, count in Counter(row[0] for row in rows((None, parameter, None))).items():
+            if count > 1:
+                yield from rows((shape, parameter, None))
+    yield from rows((None, None, None))
+
+
+def _copy_rows(graph, source):
+    """Add one graph's rows, keeping the order pySHACL reports."""
+    graph.addN((*row, graph) for row in _ordered_rows(source.triples))
 
 
 def _decoded_dataset(bind_namespaces):
@@ -112,7 +136,7 @@ def decode(
     if multigraph or named:
         return dataset
     graph = Graph(identifier=identifier, bind_namespaces=_bind_namespaces)
-    graph += dataset.default_graph
+    _copy_rows(graph, dataset.default_graph)
     return graph
 
 
@@ -243,12 +267,11 @@ def shape_batches(source, nodes):
             else source.default_context.identifier
         )
         rows = (
-            (s, p, o, getattr(g, "identifier", g))
-            for s, p, o, g in source.quads((None, None, None, None))
+            (s, p, o, getattr(g, "identifier", g)) for s, p, o, g in _ordered_rows(source.quads)
         )
     else:
         default = None
-        rows = ((s, p, o, None) for s, p, o in source)
+        rows = ((s, p, o, None) for s, p, o in _ordered_rows(source.triples))
     limit = _native.SHAPES_BATCH_SIZE
     for s, p, o, graph in rows:
         batch.append(s, p, o, None if graph == default else graph, retain_graph_owner=False)
@@ -281,10 +304,10 @@ def union(source):
     for prefix, namespace in source.namespaces():
         graph.bind(prefix, namespace)
     if source.context_aware:
-        for s, p, o, _ in source.quads((None, None, None, None)):
+        for s, p, o, _ in _ordered_rows(source.quads):
             graph.add((s, p, o))
     else:
-        graph += source
+        _copy_rows(graph, source)
     return graph
 
 
