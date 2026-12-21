@@ -66,7 +66,7 @@ Companion turbo projects are
 [rdflib-turbo](https://github.com/legra-ai/rdflib-turbo), for native RDF datasets,
 parsing and SPARQL, and [owlrl-turbo](https://github.com/legra-ai/owlrl-turbo), for
 native RDFS/OWL-RL inference using that dataset runtime. Both begin with limited
-alpha APIs. They currently connect to pyshacl-turbo through explicit RDFLib
+APIs. They currently connect to pyshacl-turbo through explicit RDFLib
 conversion on the initial releases. The shared-dataset releases accept an
 rdflib-turbo Dataset directly: parse with rdflib-turbo, infer with owlrl-turbo's
 `inplace=True`, then call `validate(data, shacl_graph=...)` on that same object.

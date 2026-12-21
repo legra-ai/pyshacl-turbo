@@ -61,7 +61,7 @@ updates:
       interval: cron
       cronjob: "4 6 * * *"
       timezone: Etc/UTC
-    # These product versions define the recorded historical comparison.
+    # These product versions define the recorded comparison.
     # Change them deliberately with its baseline and version matrices.
     ignore:
       - dependency-name: rdflib
