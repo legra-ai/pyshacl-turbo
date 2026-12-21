@@ -256,7 +256,7 @@ def test_future_native_contract_requires_complete_valid_worker_before_transition
         "nodes": 32,
     }
     row = {"contract": "inference", "environments": {}}
-    monkeypatch.setattr(bench, "measure", lambda *_: copy.deepcopy(right))
+    monkeypatch.setattr(bench, "measure", lambda *_, **__: copy.deepcopy(right))
     bench.measure_environment(
         row, env, identity(version="99.1"), "actual-contract-fixture", job, 1, 1, 5
     )
@@ -269,7 +269,7 @@ def test_future_native_contract_requires_complete_valid_worker_before_transition
             bad["stable"] = False
         else:
             del bad["observation"]["complete_term_metadata"]
-        monkeypatch.setattr(bench, "measure", lambda *_, value=bad: value)
+        monkeypatch.setattr(bench, "measure", lambda *_, value=bad, **__: value)
         broken = {"contract": "inference", "environments": {}}
         with pytest.raises(RuntimeError):
             bench.measure_environment(broken, env, identity(), "fixture", job, 1, 1, 5)
