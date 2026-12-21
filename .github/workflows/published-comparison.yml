@@ -23,6 +23,11 @@ on:
         default: pipeline
         type: choice
         options: [pipeline, phases]
+      turbo_aliases:
+        description: Run the turbo arm with its import aliases on (the default drop-in setup); the reference arm never uses them
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -53,6 +58,7 @@ jobs:
           PROVIDER_VERSION: ${{ inputs.provider }}
           FACADE_VERSION: ${{ inputs.facade }}
           OWLRL_VERSION: ${{ inputs.owlrl }}
+          TURBO_ALIASES: ${{ inputs.turbo_aliases }}
         run: |
           uv run --no-project --python 3.15.2 python - <<'PY'
           import json
@@ -71,6 +77,9 @@ jobs:
           for package, version in versions.items():
               if not re.fullmatch(r'\d+\.\d+\.\d+(?:a\d+)?', version):
                   raise ValueError(f'{package} requires one exact published version')
+          aliases = {'true': True, 'false': False}.get(os.environ['TURBO_ALIASES'])
+          if aliases is None:
+              raise ValueError('turbo_aliases must be true or false')
           matrix = {
               'schema': 1,
               'environments': [
@@ -86,6 +95,7 @@ jobs:
                   {
                       'id': 'published-trio',
                       'backend': 'turbo_shared',
+                      'aliases': aliases,
                       'requirements': {
                           'rdflib': '==7.6.0',
                           **{package: '==' + version for package, version in versions.items()},

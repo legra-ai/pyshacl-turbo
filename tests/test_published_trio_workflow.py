@@ -32,6 +32,7 @@ def select_cohort(tmp_path, **changes):
         "PROVIDER_VERSION": "0.2.12",
         "FACADE_VERSION": "0.10.31",
         "OWLRL_VERSION": "0.2.2",
+        "TURBO_ALIASES": "false",
         **changes,
     }
     return subprocess.run(
@@ -61,6 +62,10 @@ def test_published_comparison_is_manual_read_only_and_registry_only():
     assert measure["env"]["COMPARISON_SCOPE"] == "${{ inputs.scope }}"
     assert "phases) scope_arguments=(--phases) ;;" in measure["run"]
     assert "--integration-tests" not in measure["run"]
+    aliases = data["on"]["workflow_dispatch"]["inputs"]["turbo_aliases"]
+    assert (aliases["type"], aliases["default"]) == ("boolean", "false")
+    cohort = next(s for s in job["steps"] if s.get("name") == "Select exact published cohort")
+    assert cohort["env"]["TURBO_ALIASES"] == "${{ inputs.turbo_aliases }}"
     upload = next(step for step in job["steps"] if "upload-artifact@" in step.get("uses", ""))
     assert upload["if"] == "always()"
     assert "locks/" in upload["with"]["path"]
@@ -79,6 +84,7 @@ def test_actual_cohort_selector_retains_exact_reference_and_shared_versions(tmp_
         "requirements": {"rdflib": "==7.6.0", "owlrl": "==7.6.2", "pyshacl": "==0.40.2"},
     }
     assert turbo["backend"] == "turbo_shared"
+    assert turbo.pop("aliases") is False
     assert turbo["requirements"] == {
         "rdflib": "==7.6.0",
         "rdflib-turbo": "==0.2.12",
@@ -90,5 +96,20 @@ def test_actual_cohort_selector_retains_exact_reference_and_shared_versions(tmp_
 @pytest.mark.parametrize("value", [">=0.10.15", "file:///tmp/test.whl", "0.10.15; exit 0", ""])
 def test_actual_cohort_selector_rejects_ranges_paths_and_commands(tmp_path, value):
     result = select_cohort(tmp_path, FACADE_VERSION=value)
+    assert result.returncode != 0
+    assert not (tmp_path / "published-matrix.json").exists()
+
+
+def test_actual_cohort_selector_enables_aliases_only_on_the_turbo_arm(tmp_path):
+    result = select_cohort(tmp_path, TURBO_ALIASES="true")
+    assert result.returncode == 0, result.stderr
+    reference, turbo = json.loads((tmp_path / "published-matrix.json").read_text())["environments"]
+    assert "aliases" not in reference
+    assert turbo["aliases"] is True
+
+
+@pytest.mark.parametrize("value", ["", "1", "yes", "True"])
+def test_actual_cohort_selector_rejects_ambiguous_alias_switches(tmp_path, value):
+    result = select_cohort(tmp_path, TURBO_ALIASES=value)
     assert result.returncode != 0
     assert not (tmp_path / "published-matrix.json").exists()
