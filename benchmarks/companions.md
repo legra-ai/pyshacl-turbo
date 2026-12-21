@@ -208,8 +208,8 @@ not yet establish which internal allocation dominates that peak.
 Closed fanout jobs also record explicit `literal-inplace-owlrl-v1` observer
 availability against actual resolved versions, lock and installed payload hashes.
 The known a2/a2/0.2.4 stack is marked not measured before invocation only after
-confirming its public Dataset namespace API is actually absent; its historical
-pipeline jobs remain unchanged. No namespace observation is invented. Other
+confirming its public Dataset namespace API is actually absent. No current matrix
+selects that stack: its alphas are deleted from PyPI. No namespace observation is invented. Other
 versions are not excluded by version number: a strict public-route preflight
 must succeed, followed by the real worker's complete schema, return-state and
 raw warm/cold stability checks before any comparison. Unknown contracts and
@@ -237,8 +237,9 @@ uv run --no-project --python 3.13.16 python -I -B benchmarks/matched_graph_drive
 ```
 
 The cohort file keeps two distinct native roles. `baseline` pins the released
-rdflib-turbo **0.2.0a23**, owlrl-turbo **0.2.0a1** and pyshacl-turbo **0.7.1**
-trio. `latest-compatible-released` jointly resolves the three published products
+rdflib-turbo **0.2.1**, owlrl-turbo **0.2.1** and pyshacl-turbo **0.10.27**
+trio, the first stable one. Reports from before 2026-12-21 used 0.2.0a23, 0.2.0a1 and
+0.7.1 here; those alphas are deleted from PyPI. `latest-compatible-released` jointly resolves the three published products
 with prereleases allowed, respecting their actual dependency constraints. It
 records the versions selected by native uv rather than assuming the newest
 provider is compatible with an older facade. The reference pins RDFLib7.6.0,
