@@ -19,8 +19,40 @@
 
 ### SHACL validation
 
-**1.4×–1.6× faster than pySHACL** validating an already parsed graph, with the
-complete validation report identical.
+On five realistic Core shape sets with 1,000 to 100,000 nodes, unchanged pySHACL
+code with the turbo imports validates **4.9–88× faster than pySHACL**; on SPARQL
+constraints it is **246–373×** faster. With real RDFLib graphs the range is
+**3.2–50×**, and **113–232×** on SPARQL constraints. Property paths gain least.
+
+| Shapes (10,000 nodes) | Data | pySHACL (ms) | Turbo imports (ms) | Speedup | Real RDFLib graph (ms) | Speedup |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Core constraints | conforming | 2,037.0 | 61.6 | **33.1×** | 285.5 | **7.1×** |
+| Core constraints | violating | 2,107.6 | 103.1 | **20.4×** † | 283.9 | **7.4×** † |
+| Nested shapes | conforming | 3,259.8 | 70.3 | **46.4×** | 321.4 | **10.1×** |
+| Nested shapes | violating | 3,505.6 | 154.3 | **22.7×** † | 423.6 | **8.3×** † |
+| Property paths | conforming | 1,587.2 | 171.8 | **9.2×** | 302.1 | **5.3×** |
+| Property paths | violating | 1,869.4 | 308.3 | **6.1×** † | 424.8 | **4.4×** † |
+| Logical constraints | conforming | 2,047.7 | 45.0 | **45.5×** | 150.2 | **13.6×** |
+| Logical constraints | violating | 2,211.1 | 90.0 | **24.6×** | 202.1 | **10.9×** |
+| SPARQL constraints | conforming | 38,860.2 | 104.1 | **373.4×** | 195.5 | **198.8×** |
+| SPARQL constraints | violating | 39,441.7 | 154.4 | **255.5×** | 253.6 | **155.5×** |
+| DCAT-AP 3.0.0 | conforming | 32,144.0 | 364.4 | **88.2×** | 682.7 | **47.1×** |
+| DCAT-AP 3.0.0 | violating | 31,721.1 | 403.6 | **78.6×** † | 835.1 | **38.0×** † |
+
+Median CPU time per `validate()` call, including shape compilation and the report.
+No mark: the complete report graph equals pySHACL's. †: only the wording of some
+`sh:resultMessage` values differs. A real RDFLib graph is copied on every call,
+so it gains less and needs more memory than pySHACL.
+Measured **21 December 2026** on an Apple M3 Max shared with other work, CPython
+3.13.18: **rdflib-turbo 0.2.13 / pyshacl-turbo 0.10.31 / owlrl-turbo 0.2.2** against
+**RDFLib 7.6.0 / OWL-RL 7.6.2 / pySHACL 0.40.2**, registry wheels only.
+[All sizes, wall times, method and the change since the previous run](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/realistic-validation.md) ·
+[raw samples](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/realistic-validation-2026-12-21.json).
+
+#### One small constraint
+
+For a single property shape on a real RDFLib graph the gain was **1.4×–1.6×**, with
+an identical report, in an earlier release:
 
 | Validation | pySHACL (ms) | pyshacl-turbo (ms) | Speedup | pySHACL peak (MiB) | Turbo peak (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: |

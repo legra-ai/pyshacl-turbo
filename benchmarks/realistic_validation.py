@@ -57,9 +57,9 @@ ENVIRONMENTS = {
         "id": "turbo",
         "backend": "published",
         "requirements": {
-            "rdflib-turbo": "==0.2.7",
-            "owlrl-turbo": "==0.2.1",
-            "pyshacl-turbo": "==0.10.28",
+            "rdflib-turbo": "==0.2.13",
+            "owlrl-turbo": "==0.2.2",
+            "pyshacl-turbo": "==0.10.31",
             "rdflib": "==7.6.0",
         },
     },
@@ -193,6 +193,7 @@ def install_phase_timers(spent):
 
 
 def worker(job):
+    load_start = os.getloadavg()
     spent = {}
     phases = []
     if job.get("phases"):
@@ -227,6 +228,7 @@ def worker(job):
 
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return {
+        "load_average_start": load_start,
         "load_average_end": os.getloadavg(),
         "observation": first,
         "samples_ns": samples,
@@ -253,7 +255,69 @@ def run_worker(executable, job, extra_env, timeout):
 
 
 def repeats_for(nodes):
-    return 5 if nodes <= 1000 else 3 if nodes <= 10000 else 1
+    return 5 if nodes <= 1000 else 3
+
+
+def cpu_spread(value):
+    return max(value["samples_cpu_ns"]) / min(value["samples_cpu_ns"])
+
+
+def measure(executable, job, extra_env, timeout, noisy, passes=3):
+    """Pool fresh-process passes until the CPU spread is acceptable; drop no sample."""
+    value = run_worker(executable, job, extra_env, timeout)
+    value["loads"] = [[value.pop("load_average_start"), value.pop("load_average_end")]]
+    while noisy and cpu_spread(value) > noisy and len(value["loads"]) < passes:
+        extra = run_worker(executable, job, extra_env, timeout)
+        for key in ("conforms", "results", "structure"):
+            if extra["observation"][key] != value["observation"][key]:
+                raise RuntimeError(f"Report changed between passes for {job}")
+        for key in ("samples_ns", "samples_cpu_ns", "phases_ns"):
+            value[key] += extra[key]
+        value["loads"].append([extra["load_average_start"], extra["load_average_end"]])
+        value["peak_rss_bytes"] = max(value["peak_rss_bytes"], extra["peak_rss_bytes"])
+    return value
+
+
+def summarise(value):
+    value["median_ms"] = statistics.median(value["samples_ns"]) / 1e6
+    value["median_cpu_ms"] = statistics.median(value["samples_cpu_ns"]) / 1e6
+
+
+PARITY_ORDER = ("full", "messages", "differs")
+
+
+def pool(reports):
+    """Merge independent rounds of one environment pair; every sample is retained."""
+    merged = json.loads(json.dumps(reports[0]))
+    merged["rounds"] = [
+        {key: report[key] for key in ("date", "source_revision", "harness_sha256")}
+        for report in reports
+    ]
+    rows = {(row["workload"], row["nodes"], row["violating"]): row for row in merged["runs"]}
+    for report in reports[1:]:
+        for key in ("platform", "python", "packages"):
+            if report[key] != merged[key]:
+                raise ValueError(f"Rounds differ in {key}; versions are never mixed in one table")
+        for row in report["runs"]:
+            cell = (row["workload"], row["nodes"], row["violating"])
+            target = rows[cell]
+            if row["arms"].keys() != target["arms"].keys():
+                raise ValueError(f"Rounds measured different arms for {cell}")
+            for arm, value in row["arms"].items():
+                kept = target["arms"][arm]
+                for key in ("conforms", "results", "structure"):
+                    if value["observation"][key] != kept["observation"][key]:
+                        raise ValueError(f"Report changed between rounds for {cell} {arm}")
+                for key in ("samples_ns", "samples_cpu_ns", "phases_ns", "loads"):
+                    kept[key] += value[key]
+                kept["peak_rss_bytes"] = max(kept["peak_rss_bytes"], value["peak_rss_bytes"])
+                summarise(kept)
+            for arm, parity in row["parity"].items():
+                target["parity"][arm] = max(target["parity"][arm], parity, key=PARITY_ORDER.index)
+                target["comparisons"][arm] = (
+                    target["arms"]["reference"]["median_ms"] / target["arms"][arm]["median_ms"]
+                )
+    return merged
 
 
 ARM_TITLES = {"dropin": "drop-in", "rdflib-graph": "RDFLib Graph", "native": "native Dataset"}
@@ -293,6 +357,28 @@ def render_table(report, key):
     return "\n".join(lines) + "\n"
 
 
+def render_changes(baseline, report):
+    """CPU milliseconds and speedup over pySHACL, each as baseline → report."""
+    before = {(row["workload"], row["nodes"], row["violating"]): row for row in baseline["runs"]}
+    header = ["Workload", "Nodes", "Data"]
+    for title in ARM_TITLES.values():
+        header += [f"{title} ms", "× pySHACL"]
+    lines = ["| " + " | ".join(header) + " |", "|---|---:|---|" + "---:|" * (len(header) - 3)]
+    for row in report["runs"]:
+        old = before[row["workload"], row["nodes"], row["violating"]]
+        cells = [
+            row["workload"],
+            f"{row['nodes']:,}",
+            "violating" if row["violating"] else "conforming",
+        ]
+        for arm in ARM_TITLES:
+            left = ratio_cell(old, arm, "median_cpu_ms")
+            right = ratio_cell(row, arm, "median_cpu_ms")
+            cells += [f"{a.removesuffix(' †')} → {b}" for a, b in zip(left, right, strict=True)]
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
 def write_report(report, output):
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2) + "\n")
@@ -310,12 +396,23 @@ def main():
     parser.add_argument(
         "--render", type=Path, help="Re-render the Markdown tables of a JSON report"
     )
+    parser.add_argument(
+        "--pool", type=Path, nargs="+", help="Pool the rounds in these JSON reports into --output"
+    )
+    parser.add_argument(
+        "--compare", type=Path, nargs=2, help="Print a before/after table for two JSON reports"
+    )
     parser.add_argument("--environments", type=Path, default=ROOT / "benchmark-artifacts/realistic")
     parser.add_argument("--output", type=Path, default=ROOT / "benchmark-artifacts/realistic.json")
     parser.add_argument("--workloads", nargs="+", default=list(WORKLOADS))
     parser.add_argument("--nodes", type=int, nargs="+", default=[1000, 10000, 100000])
     parser.add_argument("--arms", nargs="+", default=list(ARMS))
     parser.add_argument("--timeout", type=float, default=3600)
+    parser.add_argument(
+        "--noisy",
+        type=float,
+        help="Pool up to two more passes of an arm whose CPU max/min exceeds this ratio",
+    )
     parser.add_argument("--profile", type=Path, help="Directory for one cProfile per cell/arm")
     parser.add_argument("--python", default="3.13")
     parser.add_argument(
@@ -327,6 +424,12 @@ def main():
         return
     if args.render:
         write_report(json.loads(args.render.read_text()), args.render)
+        return
+    if args.pool:
+        write_report(pool([json.loads(path.read_text()) for path in args.pool]), args.output)
+        return
+    if args.compare:
+        print(render_changes(*(json.loads(path.read_text()) for path in args.compare)), end="")
         return
     releases = load("releases", ROOT / "benchmarks/releases.py")
     executables, identities = {}, {}
@@ -388,9 +491,8 @@ def main():
                             args.profile.resolve()
                             / f"{workload}-{nodes}-{'v' if violating else 'c'}-{arm}.prof"
                         )
-                    value = run_worker(executables[env_name], job, extra, args.timeout)
-                    value["median_ms"] = statistics.median(value["samples_ns"]) / 1e6
-                    value["median_cpu_ms"] = statistics.median(value["samples_cpu_ns"]) / 1e6
+                    value = measure(executables[env_name], job, extra, args.timeout, args.noisy)
+                    summarise(value)
                     row["arms"][arm] = value
                     print(
                         f"{workload} {nodes} {'violating' if violating else 'conforming'} "
