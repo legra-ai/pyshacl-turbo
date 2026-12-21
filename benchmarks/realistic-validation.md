@@ -1,35 +1,34 @@
 # Realistic validation workloads: pySHACL 0.40.2 vs pyshacl-turbo
 
-Measured 2026-12-18 on an Apple M3 Max (16 cores, 128 GiB), macOS 27.0.1 arm64,
-CPython 3.13.18, by `benchmarks/realistic_validation.py` (raw samples, phase
-timings and identities in [realistic-validation-2026-12-18.json](realistic-validation-2026-12-18.json)).
+Measured 2026-12-21 on an Apple M3 Max (16 cores, 128 GiB), macOS 27.0.1 arm64,
+CPython 3.13.18, by `benchmarks/realistic_validation.py`. Raw samples, loads and identities:
+[realistic-validation-2026-12-21.json](realistic-validation-2026-12-21.json); phase timings:
+[realistic-validation-phases-2026-12-21.json](realistic-validation-phases-2026-12-21.json).
+The earlier run of [2026-12-18](realistic-validation-2026-12-18.json) (rdflib-turbo 0.2.7,
+pyshacl-turbo 0.10.28, owlrl-turbo 0.2.1; same machine, Python, pySHACL, workloads) is the
+"before" in [Change since 2026-12-18](#change-since-2026-12-18).
 
 | Arm | Environment | Code under test |
 |---|---|---|
 | pySHACL (reference) | rdflib 7.6.0, pyshacl 0.40.2, owlrl 7.6.2 | `pyshacl.validate(rdflib.Graph, shacl_graph=rdflib.Graph)` |
-| drop-in | rdflib-turbo 0.2.7, pyshacl-turbo 0.10.28, owlrl-turbo 0.2.1, rdflib 7.6.0; aliases on (default) | the *same unchanged* pySHACL user code: `import rdflib` is rdflib-turbo, `import pyshacl` is `pyshacl_turbo.compat` |
+| drop-in | rdflib-turbo 0.2.13, pyshacl-turbo 0.10.31, owlrl-turbo 0.2.2, rdflib 7.6.0; aliases on (default) | the *same unchanged* pySHACL user code: `import rdflib` is rdflib-turbo, `import pyshacl` is `pyshacl_turbo.compat` |
 | RDFLib Graph | same wheels, `TURBO_ALIAS=0` | `pyshacl_turbo.validate(real rdflib.Graph, …)` |
 | native Dataset | same wheels, `TURBO_ALIAS=0` | `pyshacl_turbo.validate(rdflib_turbo.Dataset, …)` |
 
 ## Bottom line
 
-- On realistic shape sets, unchanged pySHACL user code with the aliases on (drop-in) is
-  **10–58× faster than pySHACL** on core, nested, logical and DCAT-AP shapes,
-  **3.4–6.9×** on property-path shapes and **125–181×** on SPARQL constraints (CPU time per
-  call, 1,000–100,000 nodes), with every report graph equal to pySHACL's apart from the wording of some
-  `sh:resultMessage` literals (marked † below; see Parity). The
-  1.4–1.6× (published phase table) and 3.5× (drop-in) figures come from a one-constraint
-  shape, where fixed per-call costs and the per-result report path dominate.
-- With real (non-turbo) RDFLib graphs turbo is only **1.7–6× faster** (59–105× on SPARQL) because the
-  native engine calls `graph.objects(s, p)` back into Python for *every* (focus, predicate) it
-  reads, on top of copying the whole input graph each call. On DCAT-AP that callback traffic is
-  91% of the call (24 s of 26.6 s at 10,000 datasets). This is the single largest gap.
-- In the engine itself, 15–26% of samples set up an index lookup (hashing and interning IRI
-  strings per lookup), 8–14% decode ids back to strings, 15–25% are `malloc`, and 2–11% probe
-  an *empty* rule-delta dataset. Value/path lookups are 55–79% of engine time on every Core
-  workload; the constraint checks themselves are 3–25%.
-- On SPARQL constraints 24% of engine time is spareval's planning `Timer`, which computes
-  `xsd:dateTime` arithmetic on every query execution, and 13% rebuilds the evaluator per focus node.
+CPU time per call against pySHACL, 1,000–100,000 nodes, conforming and violating:
+
+| Input | core, nested, logical, DCAT-AP | property paths | SPARQL constraints |
+|---|---:|---:|---:|
+| Unchanged pySHACL code with the aliases on (drop-in) | 18–88× (was 11–58×) | 4.9–12× (was 3.4–6.9×) | 246–373× (was 125–181×) |
+| Real RDFLib graphs (`TURBO_ALIAS=0`) | 4.8–50× (was 1.7–6.0×) | 3.2–6.8× (was 1.7–3.3×) | 113–232× (was 59–105×) |
+
+- Every report graph equals pySHACL's apart from the wording of some `sh:resultMessage`
+  literals (marked † below; see Observations).
+- The weakest case is property paths over a real RDFLib graph with violations at 100,000 nodes:
+  3.2×. Real RDFLib graphs still pay a copy of the whole input on every call, 24–66% of
+  the call at 10,000 nodes; the drop-in and native inputs do not.
 
 ## Method
 
@@ -49,27 +48,33 @@ timings and identities in [realistic-validation-2026-12-18.json](realistic-valid
 - Each arm runs in a separate fresh process inside its own published-wheel uv environment
   (built by `releases.setup`, exact pins above). Data and shapes are parsed outside the timer;
   each timed call passes the shapes graph, so shape compilation is inside every arm's timer,
-  as in ordinary pySHACL user code. One warm-up call, then 5 (1,000), 3 (10,000) or 1 (100,000)
-  retained samples; arm order is shuffled per cell.
+  as in ordinary pySHACL user code. One warm-up call, then 5 (1,000) or 3 (10,000 and
+  100,000) retained samples per process; arm order is shuffled per cell. An arm whose slowest
+  CPU sample exceeded its fastest by more than 15% ran in up to two more fresh processes. The
+  matrix ran in rounds: the 1,000- and 10,000-node cells and the core, nested, paths and logical
+  cells at 100,000 nodes ran twice, sparql and dcat-ap at 100,000 nodes once. **All samples of
+  all rounds are pooled and none is dropped** (3–30 per arm and cell); the tables show medians.
 - **Parity.** The first call's report is reduced to `conforms`, the number of
   `sh:ValidationResult`s and an isomorphism-invariant digest of the complete report graph
   (blank-node colour refinement; RDFLib's canonicaliser is super-linear on reports whose focus
   nodes are blank nodes). A ratio without a mark has **complete report-graph equality** with
   pySHACL. `†` marks cells whose report graph is equal to pySHACL's except for
   `sh:resultMessage` literals (the "structure" digest); no cell differed beyond messages.
-- **Host load.** The machine was shared with other agents' Rust builds; the load average rose
-  from ~13 to 70–120 during the run. Wall times above 1,000 nodes are therefore inflated
-  and noisy (a 100,000-node native call measured 29 s wall for 5.2 s CPU). Both engines run
-  single-threaded (CPU = wall in the unloaded 1,000-node rows), so **CPU time per call is the
-  headline metric**; wall-clock tables follow for completeness.
-- The timed runs used this harness before non-measuring edits (Ruff formatting, Markdown rendering and
-  `--render`, an explicit `check=False`, a per-worker load-average field); `harness_sha256` in
-  the JSON identifies the timed revision. The dcat-ap 100,000-node cells ran in a second,
-  concurrent driver to shorten the run (noted in the JSON).
+- **Host load.** The machine was shared with other agents' builds: the one-minute load average
+  at the start and end of the workers ranged from 2 to 189 (median 20), recorded per worker in the
+  JSON. No two timing arms ran at the same time. Wall times are therefore inflated and noisy;
+  **CPU time per call is the headline metric**. CPU time also rises on a loaded host, by up to
+  about 2× between the fastest and slowest sample of the noisiest cells.
+- `harness_sha256` in the JSON identifies the timed harness; `--pool` and `--compare`, which only
+  combine and render finished reports, were added afterwards.
+- **Newer releases.** rdflib-turbo 0.2.15 with pyshacl-turbo 0.10.33 and owlrl-turbo 0.2.3 was
+  compared with the versions above on nine 10,000-node cells in all three turbo inputs,
+  alternating, 12 samples each: identical results, CPU ratio new/old 0.96–1.05, within the
+  spread of the samples. The tables contain only the versions listed above.
 - Phase timings (`--phases`) wrap pyshacl-turbo's Python phase boundaries
   (`_input` = input conversion, `_prepare_public_shapes`, `_compile_for_data`,
-  `report_decode.decode_report`); the remainder is the native call plus glue. Native profiles
-  were taken with samply 0.13.1 (1 kHz) on rdflib-turbo 0.2.7 rebuilt from its release commit
+  `report_decode.decode_report`); the remainder is the native call plus glue. The native profiles
+  below date from 2026-12-18 and were taken with samply 0.13.1 (1 kHz) on rdflib-turbo 0.2.7 rebuilt from its release commit
   `4b0de35` with line tables and symbols (otherwise the release profile), five calls per
   profile, attributed by stack frame with `benchmarks/realistic/samply_attribution.py`.
 
@@ -81,204 +86,208 @@ timings and identities in [realistic-validation-2026-12-18.json](realistic-valid
 
 | Workload | Nodes | Data | Results | pySHACL ms | drop-in ms | × | RDFLib Graph ms | × | native Dataset ms | × |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| core | 1,000 | conforming | 0 | 184.9 | 9.4 | 19.8× | 70.4 | 2.6× | 8.8 | 21.0× |
-| core | 1,000 | violating | 100 | 195.9 | 14.8 | 13.3× † | 71.8 | 2.7× † | 14.9 | 13.1× † |
-| nested | 1,000 | conforming | 0 | 320.5 | 11.5 | 27.9× | 53.2 | 6.0× | 11.1 | 28.9× |
-| nested | 1,000 | violating | 160 | 349.0 | 22.6 | 15.4× † | 61.7 | 5.7× † | 22.7 | 15.4× † |
-| paths | 1,000 | conforming | 0 | 144.5 | 20.9 | 6.9× | 43.7 | 3.3× | 20.2 | 7.1× |
-| paths | 1,000 | violating | 196 | 160.6 | 31.0 | 5.2× † | 54.9 | 2.9× † | 31.1 | 5.2× † |
-| logical | 1,000 | conforming | 0 | 207.6 | 6.9 | 30.3× | 88.4 | 2.3× | 7.0 | 29.8× |
-| logical | 1,000 | violating | 100 | 212.4 | 11.1 | 19.2× † | 93.3 | 2.3× † | 11.3 | 18.9× † |
-| sparql | 1,000 | conforming | 0 | 3,659.5 | 23.9 | 153.0× | 34.9 | 104.7× | 24.1 | 151.6× |
-| sparql | 1,000 | violating | 100 | 3,678.8 | 29.4 | 125.0× | 40.1 | 91.8× | 28.3 | 130.1× |
-| dcat-ap | 1,000 | conforming | 0 | 2,994.7 | 56.7 | 52.8× | 681.9 | 4.4× | 61.4 | 48.7× |
-| dcat-ap | 1,000 | violating | 120 | 2,953.7 | 63.4 | 46.6× † | 698.6 | 4.2× † | 66.6 | 44.4× † |
-| core | 10,000 | conforming | 0 | 1,852.4 | 96.6 | 19.2× | 786.9 | 2.4× | 88.2 | 21.0× |
-| core | 10,000 | violating | 1,000 | 1,974.0 | 145.7 | 13.5× † | 797.8 | 2.5× † | 146.8 | 13.4× † |
-| nested | 10,000 | conforming | 0 | 3,282.3 | 120.6 | 27.2× | 630.8 | 5.2× | 107.8 | 30.4× |
-| nested | 10,000 | violating | 1,600 | 3,468.4 | 232.4 | 14.9× † | 814.8 | 4.3× † | 236.2 | 14.7× † |
-| paths | 10,000 | conforming | 0 | 1,636.7 | 300.6 | 5.4× | 678.3 | 2.4× | 329.2 | 5.0× |
-| paths | 10,000 | violating | 2,889 | 1,874.7 | 477.1 | 3.9× † | 834.7 | 2.2× † | 500.1 | 3.7× † |
-| logical | 10,000 | conforming | 0 | 2,123.9 | 71.2 | 29.8× | 945.9 | 2.2× | 68.0 | 31.2× |
-| logical | 10,000 | violating | 1,000 | 2,277.8 | 113.9 | 20.0× † | 1,063.5 | 2.1× † | 115.6 | 19.7× † |
-| sparql | 10,000 | conforming | 0 | 40,345.5 | 254.0 | 158.9× | 434.0 | 93.0× | 233.2 | 173.0× |
-| sparql | 10,000 | violating | 1,000 | 43,833.2 | 296.5 | 147.8× | 519.3 | 84.4× | 306.0 | 143.2× |
-| dcat-ap | 10,000 | conforming | 0 | 34,652.0 | 592.7 | 58.5× | 8,444.9 | 4.1× | 536.2 | 64.6× |
-| dcat-ap | 10,000 | violating | 1,200 | 35,539.9 | 659.1 | 53.9× † | 8,497.0 | 4.2× † | 682.3 | 52.1× † |
-| core | 100,000 | conforming | 0 | 20,756.2 | 1,326.6 | 15.6× | 10,932.6 | 1.9× | 1,212.9 | 17.1× |
-| core | 100,000 | violating | 10,000 | 22,921.5 | 2,179.0 | 10.5× † | 13,891.6 | 1.7× † | 2,116.2 | 10.8× † |
-| nested | 100,000 | conforming | 0 | 38,662.5 | 1,479.2 | 26.1× | 13,528.3 | 2.9× | 1,435.9 | 26.9× |
-| nested | 100,000 | violating | 16,000 | 39,386.4 | 3,350.7 | 11.8× † | 14,393.3 | 2.7× † | 3,148.6 | 12.5× † |
-| paths | 100,000 | conforming | 0 | 20,713.1 | 5,076.0 | 4.1× | 12,205.0 | 1.7× | 5,212.3 | 4.0× |
-| paths | 100,000 | violating | 33,996 | 25,016.9 | 7,371.4 | 3.4× † | 14,582.8 | 1.7× † | 7,580.5 | 3.3× † |
-| logical | 100,000 | conforming | 0 | 25,868.8 | 893.2 | 29.0× | 12,807.1 | 2.0× | 804.4 | 32.2× |
-| logical | 100,000 | violating | 10,000 | 27,840.8 | 1,517.2 | 18.3× † | 13,063.8 | 2.1× † | 1,448.3 | 19.2× † |
-| sparql | 100,000 | conforming | 0 | 451,970.0 | 2,501.3 | 180.7× | 5,456.8 | 82.8× | 2,464.4 | 183.4× |
-| sparql | 100,000 | violating | 10,000 | 391,639.7 | 3,139.5 | 124.7× | 6,589.4 | 59.4× | 3,513.5 | 111.5× |
-| dcat-ap | 100,000 | conforming | 0 | 306,276.3 | 5,881.3 | 52.1× | 76,780.5 | 4.0× | 5,503.6 | 55.7× |
-| dcat-ap | 100,000 | violating | 12,000 | 333,734.6 | 6,317.4 | 52.8× † | 77,831.4 | 4.3× † | 6,192.4 | 53.9× † |
+| core | 1,000 | conforming | 0 | 215.3 | 6.7 | 32.3× | 22.1 | 9.7× | 6.5 | 33.3× |
+| core | 1,000 | violating | 100 | 208.0 | 11.8 | 17.6× † | 27.0 | 7.7× † | 11.7 | 17.8× † |
+| nested | 1,000 | conforming | 0 | 336.6 | 7.6 | 44.2× | 27.4 | 12.3× | 7.7 | 43.5× |
+| nested | 1,000 | violating | 160 | 372.8 | 16.1 | 23.2× † | 32.9 | 11.3× † | 16.5 | 22.6× † |
+| paths | 1,000 | conforming | 0 | 147.5 | 11.9 | 12.4× | 21.6 | 6.8× | 12.3 | 12.0× |
+| paths | 1,000 | violating | 196 | 159.9 | 21.6 | 7.4× † | 30.6 | 5.2× † | 21.4 | 7.5× † |
+| logical | 1,000 | conforming | 0 | 202.1 | 4.9 | 41.4× | 12.7 | 15.9× | 4.7 | 43.2× |
+| logical | 1,000 | violating | 100 | 221.4 | 9.8 | 22.5× | 16.8 | 13.1× | 9.6 | 23.0× |
+| sparql | 1,000 | conforming | 0 | 3,864.6 | 11.0 | 352.8× | 16.7 | 231.8× | 11.1 | 348.4× |
+| sparql | 1,000 | violating | 100 | 3,949.2 | 16.0 | 246.2× | 21.7 | 181.7× | 15.6 | 252.9× |
+| dcat-ap | 1,000 | conforming | 0 | 2,926.7 | 41.3 | 70.9× | 58.3 | 50.2× | 49.2 | 59.5× |
+| dcat-ap | 1,000 | violating | 120 | 3,181.0 | 51.7 | 61.5× † | 71.4 | 44.6× † | 56.7 | 56.1× † |
+| core | 10,000 | conforming | 0 | 2,037.0 | 61.6 | 33.1× | 285.5 | 7.1× | 63.1 | 32.3× |
+| core | 10,000 | violating | 1,000 | 2,107.6 | 103.1 | 20.4× † | 283.9 | 7.4× † | 115.1 | 18.3× † |
+| nested | 10,000 | conforming | 0 | 3,259.8 | 70.3 | 46.4× | 321.4 | 10.1× | 71.0 | 45.9× |
+| nested | 10,000 | violating | 1,600 | 3,505.6 | 154.3 | 22.7× † | 423.6 | 8.3× † | 157.6 | 22.2× † |
+| paths | 10,000 | conforming | 0 | 1,587.2 | 171.8 | 9.2× | 302.1 | 5.3× | 166.2 | 9.5× |
+| paths | 10,000 | violating | 2,889 | 1,869.4 | 308.3 | 6.1× † | 424.8 | 4.4× † | 302.7 | 6.2× † |
+| logical | 10,000 | conforming | 0 | 2,047.7 | 45.0 | 45.5× | 150.2 | 13.6× | 44.8 | 45.7× |
+| logical | 10,000 | violating | 1,000 | 2,211.1 | 90.0 | 24.6× | 202.1 | 10.9× | 93.2 | 23.7× |
+| sparql | 10,000 | conforming | 0 | 38,860.2 | 104.1 | 373.4× | 195.5 | 198.8× | 102.8 | 378.0× |
+| sparql | 10,000 | violating | 1,000 | 39,441.7 | 154.4 | 255.5× | 253.6 | 155.5× | 157.0 | 251.2× |
+| dcat-ap | 10,000 | conforming | 0 | 32,144.0 | 364.4 | 88.2× | 682.7 | 47.1× | 358.2 | 89.7× |
+| dcat-ap | 10,000 | violating | 1,200 | 31,721.1 | 403.6 | 78.6× † | 835.1 | 38.0× † | 427.8 | 74.2× † |
+| core | 100,000 | conforming | 0 | 20,925.1 | 724.1 | 28.9× | 4,061.2 | 5.2× | 721.8 | 29.0× |
+| core | 100,000 | violating | 10,000 | 23,547.1 | 1,345.3 | 17.5× † | 4,882.0 | 4.8× † | 1,368.1 | 17.2× † |
+| nested | 100,000 | conforming | 0 | 35,306.5 | 812.2 | 43.5× | 5,094.1 | 6.9× | 811.1 | 43.5× |
+| nested | 100,000 | violating | 16,000 | 36,024.5 | 1,881.7 | 19.1× † | 6,409.9 | 5.6× † | 1,910.0 | 18.9× † |
+| paths | 100,000 | conforming | 0 | 18,102.1 | 2,493.7 | 7.3× | 4,338.8 | 4.2× | 2,435.0 | 7.4× |
+| paths | 100,000 | violating | 33,996 | 22,787.1 | 4,609.5 | 4.9× † | 7,163.0 | 3.2× † | 4,385.6 | 5.2× † |
+| logical | 100,000 | conforming | 0 | 22,208.0 | 466.3 | 47.6× | 2,343.3 | 9.5× | 491.8 | 45.2× |
+| logical | 100,000 | violating | 10,000 | 23,626.9 | 1,054.8 | 22.4× | 3,127.6 | 7.6× | 1,186.8 | 19.9× |
+| sparql | 100,000 | conforming | 0 | 420,483.2 | 1,195.5 | 351.7× | 3,144.7 | 133.7× | 1,149.0 | 365.9× |
+| sparql | 100,000 | violating | 10,000 | 411,296.0 | 1,669.1 | 246.4× | 3,642.5 | 112.9× | 1,726.9 | 238.2× |
+| dcat-ap | 100,000 | conforming | 0 | 307,648.8 | 3,957.8 | 77.7× | 8,157.8 | 37.7× | 3,510.2 | 87.6× |
+| dcat-ap | 100,000 | violating | 12,000 | 314,094.4 | 4,176.0 | 75.2× † | 9,111.2 | 34.5× † | 3,992.1 | 78.7× † |
 
-### Wall time per call (inflated by host load above 1,000 nodes)
+### Change since 2026-12-18
+
+CPU time per call and speedup over pySHACL, rdflib-turbo 0.2.7 + pyshacl-turbo 0.10.28 →
+rdflib-turbo 0.2.13 + pyshacl-turbo 0.10.31. pySHACL was measured again in the new run, so the
+speedup columns use each run's own reference.
+
+| Workload | Nodes | Data | drop-in ms | × pySHACL | RDFLib Graph ms | × pySHACL | native Dataset ms | × pySHACL |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| core | 1,000 | conforming | 9.4 → 6.7 | 19.8× → 32.3× | 70.4 → 22.1 | 2.6× → 9.7× | 8.8 → 6.5 | 21.0× → 33.3× |
+| core | 1,000 | violating | 14.8 → 11.8 | 13.3× → 17.6× † | 71.8 → 27.0 | 2.7× → 7.7× † | 14.9 → 11.7 | 13.1× → 17.8× † |
+| nested | 1,000 | conforming | 11.5 → 7.6 | 27.9× → 44.2× | 53.2 → 27.4 | 6.0× → 12.3× | 11.1 → 7.7 | 28.9× → 43.5× |
+| nested | 1,000 | violating | 22.6 → 16.1 | 15.4× → 23.2× † | 61.7 → 32.9 | 5.7× → 11.3× † | 22.7 → 16.5 | 15.4× → 22.6× † |
+| paths | 1,000 | conforming | 20.9 → 11.9 | 6.9× → 12.4× | 43.7 → 21.6 | 3.3× → 6.8× | 20.2 → 12.3 | 7.1× → 12.0× |
+| paths | 1,000 | violating | 31.0 → 21.6 | 5.2× → 7.4× † | 54.9 → 30.6 | 2.9× → 5.2× † | 31.1 → 21.4 | 5.2× → 7.5× † |
+| logical | 1,000 | conforming | 6.9 → 4.9 | 30.3× → 41.4× | 88.4 → 12.7 | 2.3× → 15.9× | 7.0 → 4.7 | 29.8× → 43.2× |
+| logical | 1,000 | violating | 11.1 → 9.8 | 19.2× → 22.5× | 93.3 → 16.8 | 2.3× → 13.1× | 11.3 → 9.6 | 18.9× → 23.0× |
+| sparql | 1,000 | conforming | 23.9 → 11.0 | 153.0× → 352.8× | 34.9 → 16.7 | 104.7× → 231.8× | 24.1 → 11.1 | 151.6× → 348.4× |
+| sparql | 1,000 | violating | 29.4 → 16.0 | 125.0× → 246.2× | 40.1 → 21.7 | 91.8× → 181.7× | 28.3 → 15.6 | 130.1× → 252.9× |
+| dcat-ap | 1,000 | conforming | 56.7 → 41.3 | 52.8× → 70.9× | 681.9 → 58.3 | 4.4× → 50.2× | 61.4 → 49.2 | 48.7× → 59.5× |
+| dcat-ap | 1,000 | violating | 63.4 → 51.7 | 46.6× → 61.5× † | 698.6 → 71.4 | 4.2× → 44.6× † | 66.6 → 56.7 | 44.4× → 56.1× † |
+| core | 10,000 | conforming | 96.6 → 61.6 | 19.2× → 33.1× | 786.9 → 285.5 | 2.4× → 7.1× | 88.2 → 63.1 | 21.0× → 32.3× |
+| core | 10,000 | violating | 145.7 → 103.1 | 13.5× → 20.4× † | 797.8 → 283.9 | 2.5× → 7.4× † | 146.8 → 115.1 | 13.4× → 18.3× † |
+| nested | 10,000 | conforming | 120.6 → 70.3 | 27.2× → 46.4× | 630.8 → 321.4 | 5.2× → 10.1× | 107.8 → 71.0 | 30.4× → 45.9× |
+| nested | 10,000 | violating | 232.4 → 154.3 | 14.9× → 22.7× † | 814.8 → 423.6 | 4.3× → 8.3× † | 236.2 → 157.6 | 14.7× → 22.2× † |
+| paths | 10,000 | conforming | 300.6 → 171.8 | 5.4× → 9.2× | 678.3 → 302.1 | 2.4× → 5.3× | 329.2 → 166.2 | 5.0× → 9.5× |
+| paths | 10,000 | violating | 477.1 → 308.3 | 3.9× → 6.1× † | 834.7 → 424.8 | 2.2× → 4.4× † | 500.1 → 302.7 | 3.7× → 6.2× † |
+| logical | 10,000 | conforming | 71.2 → 45.0 | 29.8× → 45.5× | 945.9 → 150.2 | 2.2× → 13.6× | 68.0 → 44.8 | 31.2× → 45.7× |
+| logical | 10,000 | violating | 113.9 → 90.0 | 20.0× → 24.6× | 1,063.5 → 202.1 | 2.1× → 10.9× | 115.6 → 93.2 | 19.7× → 23.7× |
+| sparql | 10,000 | conforming | 254.0 → 104.1 | 158.9× → 373.4× | 434.0 → 195.5 | 93.0× → 198.8× | 233.2 → 102.8 | 173.0× → 378.0× |
+| sparql | 10,000 | violating | 296.5 → 154.4 | 147.8× → 255.5× | 519.3 → 253.6 | 84.4× → 155.5× | 306.0 → 157.0 | 143.2× → 251.2× |
+| dcat-ap | 10,000 | conforming | 592.7 → 364.4 | 58.5× → 88.2× | 8,444.9 → 682.7 | 4.1× → 47.1× | 536.2 → 358.2 | 64.6× → 89.7× |
+| dcat-ap | 10,000 | violating | 659.1 → 403.6 | 53.9× → 78.6× † | 8,497.0 → 835.1 | 4.2× → 38.0× † | 682.3 → 427.8 | 52.1× → 74.2× † |
+| core | 100,000 | conforming | 1,326.6 → 724.1 | 15.6× → 28.9× | 10,932.6 → 4,061.2 | 1.9× → 5.2× | 1,212.9 → 721.8 | 17.1× → 29.0× |
+| core | 100,000 | violating | 2,179.0 → 1,345.3 | 10.5× → 17.5× † | 13,891.6 → 4,882.0 | 1.7× → 4.8× † | 2,116.2 → 1,368.1 | 10.8× → 17.2× † |
+| nested | 100,000 | conforming | 1,479.2 → 812.2 | 26.1× → 43.5× | 13,528.3 → 5,094.1 | 2.9× → 6.9× | 1,435.9 → 811.1 | 26.9× → 43.5× |
+| nested | 100,000 | violating | 3,350.7 → 1,881.7 | 11.8× → 19.1× † | 14,393.3 → 6,409.9 | 2.7× → 5.6× † | 3,148.6 → 1,910.0 | 12.5× → 18.9× † |
+| paths | 100,000 | conforming | 5,076.0 → 2,493.7 | 4.1× → 7.3× | 12,205.0 → 4,338.8 | 1.7× → 4.2× | 5,212.3 → 2,435.0 | 4.0× → 7.4× |
+| paths | 100,000 | violating | 7,371.4 → 4,609.5 | 3.4× → 4.9× † | 14,582.8 → 7,163.0 | 1.7× → 3.2× † | 7,580.5 → 4,385.6 | 3.3× → 5.2× † |
+| logical | 100,000 | conforming | 893.2 → 466.3 | 29.0× → 47.6× | 12,807.1 → 2,343.3 | 2.0× → 9.5× | 804.4 → 491.8 | 32.2× → 45.2× |
+| logical | 100,000 | violating | 1,517.2 → 1,054.8 | 18.3× → 22.4× | 13,063.8 → 3,127.6 | 2.1× → 7.6× | 1,448.3 → 1,186.8 | 19.2× → 19.9× |
+| sparql | 100,000 | conforming | 2,501.3 → 1,195.5 | 180.7× → 351.7× | 5,456.8 → 3,144.7 | 82.8× → 133.7× | 2,464.4 → 1,149.0 | 183.4× → 365.9× |
+| sparql | 100,000 | violating | 3,139.5 → 1,669.1 | 124.7× → 246.4× | 6,589.4 → 3,642.5 | 59.4× → 112.9× | 3,513.5 → 1,726.9 | 111.5× → 238.2× |
+| dcat-ap | 100,000 | conforming | 5,881.3 → 3,957.8 | 52.1× → 77.7× | 76,780.5 → 8,157.8 | 4.0× → 37.7× | 5,503.6 → 3,510.2 | 55.7× → 87.6× |
+| dcat-ap | 100,000 | violating | 6,317.4 → 4,176.0 | 52.8× → 75.2× † | 77,831.4 → 9,111.2 | 4.3× → 34.5× † | 6,192.4 → 3,992.1 | 53.9× → 78.7× † |
+
+### Wall time per call (inflated by host load)
 
 | Workload | Nodes | Data | Results | pySHACL ms | drop-in ms | × | RDFLib Graph ms | × | native Dataset ms | × |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| core | 1,000 | conforming | 0 | 185.1 | 9.4 | 19.8× | 70.9 | 2.6× | 8.8 | 21.0× |
-| core | 1,000 | violating | 100 | 195.9 | 14.8 | 13.3× † | 71.8 | 2.7× † | 14.9 | 13.1× † |
-| nested | 1,000 | conforming | 0 | 320.5 | 11.5 | 27.9× | 53.2 | 6.0× | 11.1 | 28.9× |
-| nested | 1,000 | violating | 160 | 349.0 | 22.6 | 15.4× † | 61.7 | 5.7× † | 22.7 | 15.4× † |
-| paths | 1,000 | conforming | 0 | 144.6 | 20.9 | 6.9× | 43.7 | 3.3× | 20.3 | 7.1× |
-| paths | 1,000 | violating | 196 | 160.8 | 31.0 | 5.2× † | 55.0 | 2.9× † | 31.2 | 5.2× † |
-| logical | 1,000 | conforming | 0 | 208.3 | 6.9 | 30.4× | 88.5 | 2.4× | 7.0 | 29.9× |
-| logical | 1,000 | violating | 100 | 212.9 | 11.1 | 19.3× † | 93.4 | 2.3× † | 11.3 | 18.9× † |
-| sparql | 1,000 | conforming | 0 | 3,660.1 | 23.9 | 152.9× | 35.0 | 104.7× | 24.2 | 151.4× |
-| sparql | 1,000 | violating | 100 | 3,679.3 | 29.4 | 125.0× | 40.1 | 91.8× | 28.3 | 130.1× |
-| dcat-ap | 1,000 | conforming | 0 | 2,996.4 | 56.7 | 52.8× | 682.1 | 4.4× | 61.5 | 48.7× |
-| dcat-ap | 1,000 | violating | 120 | 2,955.6 | 63.4 | 46.6× † | 698.9 | 4.2× † | 66.6 | 44.4× † |
-| core | 10,000 | conforming | 0 | 1,852.7 | 96.7 | 19.2× | 793.9 | 2.3× | 88.2 | 21.0× |
-| core | 10,000 | violating | 1,000 | 1,974.5 | 145.7 | 13.5× † | 797.9 | 2.5× † | 146.8 | 13.4× † |
-| nested | 10,000 | conforming | 0 | 3,282.7 | 120.6 | 27.2× | 630.8 | 5.2× | 107.8 | 30.5× |
-| nested | 10,000 | violating | 1,600 | 3,468.8 | 232.4 | 14.9× † | 815.0 | 4.3× † | 236.2 | 14.7× † |
-| paths | 10,000 | conforming | 0 | 1,641.0 | 300.6 | 5.5× | 679.2 | 2.4× | 333.3 | 4.9× |
-| paths | 10,000 | violating | 2,889 | 1,881.1 | 478.3 | 3.9× † | 835.8 | 2.3× † | 549.8 | 3.4× † |
-| logical | 10,000 | conforming | 0 | 2,126.5 | 71.3 | 29.8× | 947.3 | 2.2× | 68.1 | 31.2× |
-| logical | 10,000 | violating | 1,000 | 2,283.3 | 114.1 | 20.0× † | 1,217.3 | 1.9× † | 115.7 | 19.7× † |
-| sparql | 10,000 | conforming | 0 | 58,962.0 | 311.8 | 189.1× | 434.6 | 135.7× | 233.4 | 252.6× |
-| sparql | 10,000 | violating | 1,000 | 112,177.5 | 301.3 | 372.3× | 1,103.1 | 101.7× | 688.5 | 162.9× |
-| dcat-ap | 10,000 | conforming | 0 | 116,036.4 | 2,694.1 | 43.1× | 20,187.8 | 5.7× | 536.8 | 216.1× |
-| dcat-ap | 10,000 | violating | 1,200 | 102,863.4 | 1,557.1 | 66.1× † | 35,847.7 | 2.9× † | 3,218.6 | 32.0× † |
-| core | 100,000 | conforming | 0 | 37,661.9 | 4,401.3 | 8.6× | 12,751.4 | 3.0× | 3,463.2 | 10.9× |
-| core | 100,000 | violating | 10,000 | 74,785.1 | 6,147.0 | 12.2× † | 63,684.2 | 1.2× † | 4,419.8 | 16.9× † |
-| nested | 100,000 | conforming | 0 | 79,890.5 | 1,530.0 | 52.2× | 27,517.6 | 2.9× | 1,513.1 | 52.8× |
-| nested | 100,000 | violating | 16,000 | 64,213.0 | 9,715.6 | 6.6× † | 18,809.3 | 3.4× † | 3,368.0 | 19.1× † |
-| paths | 100,000 | conforming | 0 | 31,737.8 | 9,695.1 | 3.3× | 15,393.8 | 2.1× | 29,117.7 | 1.1× |
-| paths | 100,000 | violating | 33,996 | 71,675.9 | 15,232.4 | 4.7× † | 25,444.1 | 2.8× † | 28,973.6 | 2.5× † |
-| logical | 100,000 | conforming | 0 | 76,585.3 | 3,864.6 | 19.8× | 31,873.4 | 2.4× | 3,831.2 | 20.0× |
-| logical | 100,000 | violating | 10,000 | 122,309.7 | 4,416.8 | 27.7× † | 34,306.8 | 3.6× † | 4,442.3 | 27.5× † |
-| sparql | 100,000 | conforming | 0 | 1,462,965.7 | 2,523.9 | 579.7× | 6,085.2 | 240.4× | 2,554.5 | 572.7× |
-| sparql | 100,000 | violating | 10,000 | 418,662.9 | 3,153.0 | 132.8× | 6,877.4 | 60.9× | 5,323.0 | 78.7× |
-| dcat-ap | 100,000 | conforming | 0 | 310,399.0 | 6,283.7 | 49.4× | 84,285.9 | 3.7× | 5,508.0 | 56.4× |
-| dcat-ap | 100,000 | violating | 12,000 | 480,219.5 | 6,322.2 | 76.0× † | 91,079.0 | 5.3× † | 6,200.7 | 77.4× † |
+| core | 1,000 | conforming | 0 | 294.9 | 6.7 | 44.2× | 25.9 | 11.4× | 6.5 | 45.6× |
+| core | 1,000 | violating | 100 | 248.1 | 11.8 | 21.0× † | 30.3 | 8.2× † | 11.7 | 21.3× † |
+| nested | 1,000 | conforming | 0 | 401.2 | 7.6 | 52.7× | 27.4 | 14.6× | 7.7 | 51.8× |
+| nested | 1,000 | violating | 160 | 380.6 | 16.1 | 23.7× † | 32.9 | 11.6× † | 16.5 | 23.0× † |
+| paths | 1,000 | conforming | 0 | 147.6 | 11.9 | 12.4× | 21.6 | 6.8× | 12.3 | 12.0× |
+| paths | 1,000 | violating | 196 | 160.0 | 21.6 | 7.4× † | 30.6 | 5.2× † | 21.4 | 7.5× † |
+| logical | 1,000 | conforming | 0 | 202.2 | 4.9 | 41.3× | 12.7 | 15.9× | 4.7 | 43.2× |
+| logical | 1,000 | violating | 100 | 221.8 | 10.1 | 22.0× | 16.8 | 13.2× | 9.6 | 23.0× |
+| sparql | 1,000 | conforming | 0 | 3,866.0 | 11.0 | 352.9× | 16.7 | 231.9× | 11.1 | 348.2× |
+| sparql | 1,000 | violating | 100 | 3,968.9 | 16.1 | 247.2× | 21.7 | 182.5× | 15.6 | 253.9× |
+| dcat-ap | 1,000 | conforming | 0 | 2,927.8 | 41.3 | 71.0× | 58.5 | 50.1× | 52.7 | 55.6× |
+| dcat-ap | 1,000 | violating | 120 | 3,706.1 | 60.1 | 61.6× † | 96.7 | 38.3× † | 72.4 | 51.2× † |
+| core | 10,000 | conforming | 0 | 2,342.1 | 61.6 | 38.0× | 304.6 | 7.7× | 63.1 | 37.1× |
+| core | 10,000 | violating | 1,000 | 2,280.8 | 103.2 | 22.1× † | 284.8 | 8.0× † | 120.0 | 19.0× † |
+| nested | 10,000 | conforming | 0 | 3,260.0 | 70.3 | 46.4× | 321.5 | 10.1× | 71.1 | 45.9× |
+| nested | 10,000 | violating | 1,600 | 3,512.9 | 154.4 | 22.8× † | 423.9 | 8.3× † | 157.6 | 22.3× † |
+| paths | 10,000 | conforming | 0 | 1,587.4 | 171.8 | 9.2× | 302.2 | 5.3× | 166.2 | 9.5× |
+| paths | 10,000 | violating | 2,889 | 1,889.9 | 308.4 | 6.1× † | 426.2 | 4.4× † | 303.1 | 6.2× † |
+| logical | 10,000 | conforming | 0 | 2,050.5 | 45.1 | 45.5× | 150.3 | 13.6× | 44.8 | 45.8× |
+| logical | 10,000 | violating | 1,000 | 2,213.0 | 90.9 | 24.3× | 202.4 | 10.9× | 93.7 | 23.6× |
+| sparql | 10,000 | conforming | 0 | 40,387.4 | 104.1 | 388.0× | 195.6 | 206.5× | 103.4 | 390.5× |
+| sparql | 10,000 | violating | 1,000 | 43,089.8 | 188.1 | 229.1× | 333.3 | 129.3× | 234.8 | 183.5× |
+| dcat-ap | 10,000 | conforming | 0 | 39,117.9 | 535.8 | 73.0× | 792.4 | 49.4× | 366.6 | 106.7× |
+| dcat-ap | 10,000 | violating | 1,200 | 48,042.8 | 464.9 | 103.3× † | 1,090.2 | 44.1× † | 491.1 | 97.8× † |
+| core | 100,000 | conforming | 0 | 31,659.4 | 2,482.5 | 12.8× | 10,441.1 | 3.0× | 1,374.0 | 23.0× |
+| core | 100,000 | violating | 10,000 | 59,476.2 | 3,586.7 | 16.6× † | 10,708.2 | 5.6× † | 2,935.3 | 20.3× † |
+| nested | 100,000 | conforming | 0 | 47,534.9 | 1,642.7 | 28.9× | 11,536.7 | 4.1× | 1,220.7 | 38.9× |
+| nested | 100,000 | violating | 16,000 | 36,522.0 | 2,580.4 | 14.2× † | 6,923.3 | 5.3× † | 2,803.6 | 13.0× † |
+| paths | 100,000 | conforming | 0 | 18,140.8 | 2,507.0 | 7.2× | 4,367.2 | 4.2× | 2,449.0 | 7.4× |
+| paths | 100,000 | violating | 33,996 | 23,501.3 | 5,947.8 | 4.0× † | 7,405.0 | 3.2× † | 4,638.9 | 5.1× † |
+| logical | 100,000 | conforming | 0 | 23,823.6 | 466.6 | 51.1× | 2,348.1 | 10.1× | 615.9 | 38.7× |
+| logical | 100,000 | violating | 10,000 | 24,924.2 | 1,241.0 | 20.1× | 4,310.9 | 5.8× | 1,843.7 | 13.5× |
+| sparql | 100,000 | conforming | 0 | 542,403.1 | 1,525.8 | 355.5× | 6,119.6 | 88.6× | 1,337.8 | 405.4× |
+| sparql | 100,000 | violating | 10,000 | 463,695.8 | 1,673.5 | 277.1× | 3,803.0 | 121.9× | 4,330.9 | 107.1× |
+| dcat-ap | 100,000 | conforming | 0 | 312,789.5 | 4,318.3 | 72.4× | 8,158.2 | 38.3× | 3,523.9 | 88.8× |
+| dcat-ap | 100,000 | violating | 12,000 | 324,586.6 | 4,179.9 | 77.7× † | 9,182.9 | 35.3× † | 3,992.2 | 81.3× † |
 
 Observations:
 
 - **drop-in = native Dataset.** With the aliases on, `rdflib.Graph` is rdflib-turbo's graph and
   validation runs on the same native store as an explicit `rdflib_turbo.Dataset`
-  (CPU times within 12% of each other in every row).
-- **Weakest workload: paths (3.3–7×).** `sh:zeroOrMorePath ex:reportsTo` with `sh:class`
-  walks each person's management chain; 70% of engine samples are path lookups and 25%
-  `sh:class` checks, and 18% of samples render terms to strings only to sort them (see below).
-- **Message wording is the only report difference.** pySHACL-specific `sh:resultMessage`
-  texts differ for `sh:in`, `sh:or`/`sh:and`/`sh:xone`/`sh:not` and `sh:nodeKind` when the
-  shapes graph binds SHACL to a prefix other than `sh:` (DCAT-AP uses `shacl:`), e.g.
-  pySHACL `Value ex:FR not in list ['ex:NL', 'ex:BE', 'ex:DE']` vs turbo
-  `InConstraintComponent violated at [ ex:country ex:FR ; … ]`, pySHACL
-  `Value is not of Node Kind shacl:BlankNodeOrIRI` vs turbo `… sh:BlankNodeOrIRI`. pySHACL's own
-  `sh:in` message lists the members in Python `set` order, which changes with `PYTHONHASHSEED`.
-  This is a compatibility gap to close separately; it does not affect timing.
-- **Why the published one-constraint comparison is 1.4–1.6×.** That case (one property shape,
-  `sh:minCount`/`sh:maxCount`, 10% violations) passes a real RDFLib graph, so it pays the
-  per-call input copy and the live callbacks of opportunity 1, and its engine work per node is
-  tiny compared with turning 1,000 results into an RDFLib report (opportunity 7).
+  (median CPU times within 20% of each other in every row).
+- **Weakest workload: paths** (4.9–12× drop-in, 3.2–6.8× on RDFLib graphs).
+  `sh:zeroOrMorePath ex:reportsTo` with `sh:class` walks each person's management chain, so the
+  work is many small index lookups, and each lookup still hashes and decodes its terms.
+  The speedup falls as the graph and the chains grow.
+- **Violating data gains less than conforming data.** Building the Python report graph is
+  9–35% of a violating drop-in call at 10,000 nodes.
+- **Real RDFLib graphs gain less than turbo graphs.** Each call copies the graph into the native
+  store through RDFLib's Python iterator. At 100,000 nodes this input also peaks at 1.1–1.6× pySHACL's
+  whole-process memory; the drop-in input peaks at 0.4–0.8×.
+- **Message wording is the only report difference.** Two `sh:resultMessage` texts differ.
+  pySHACL lists `sh:in` members in Python `set` order, which changes with `PYTHONHASHSEED`, so the
+  order can differ in any run (core, nested, paths). In DCAT-AP, whose shapes graph binds SHACL to
+  `shacl:`, pySHACL writes `Value is not of Node Kind shacl:BlankNodeOrIRI` and turbo writes
+  `… sh:BlankNodeOrIRI`. The logical workload, † in the earlier run, now has complete equality.
+- **The one-constraint comparison** in the [README](../README.md#shacl-validation) (1.4–1.6×) is a
+  different case on a different machine with earlier releases (rdflib-turbo 0.2.4, pyshacl-turbo
+  0.10.27). It was not measured again here.
 
 ## Where turbo's time goes
 
-### Python phases (10,000 nodes, median of 3 calls, CPU-loaded host; shares are the robust part)
+### Python phases (10,000 nodes, wall time)
 
-| Workload | Data | Arm | total ms | input conversion | shape prep | shape compile | engine + glue | report decode (Python) |
+Measured 2026-12-21 on the versions of the results above.
+
+| Workload | Data | Input | total ms | input conversion | shape prep | shape compile | engine + glue | report decode (Python) |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| core | conforming | dropin | 256.0 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 255.4 (100%) | 0.1 (0%) |
-| core | conforming | rdflib-graph | 2028.1 | 972.1 (48%) | 0.0 (0%) | 0.2 (0%) | 1055.7 (52%) | 0.1 (0%) |
-| core | conforming | native | 251.6 | 0.0 (0%) | 0.0 (0%) | 0.5 (0%) | 251.0 (100%) | 0.1 (0%) |
-| core | violating | dropin | 316.0 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 283.8 (90%) | 31.8 (10%) |
-| core | violating | rdflib-graph | 1803.4 | 701.1 (39%) | 0.1 (0%) | 0.2 (0%) | 1035.7 (57%) | 66.3 (4%) |
-| core | violating | native | 229.5 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 196.8 (86%) | 32.2 (14%) |
-| nested | conforming | dropin | 246.6 | 0.0 (0%) | 0.0 (0%) | 0.3 (0%) | 246.1 (100%) | 0.2 (0%) |
-| nested | conforming | rdflib-graph | 2011.1 | 1249.8 (62%) | 0.0 (0%) | 0.2 (0%) | 760.5 (38%) | 0.7 (0%) |
-| nested | conforming | native | 190.6 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 190.0 (100%) | 0.1 (0%) |
-| nested | violating | dropin | 524.4 | 0.0 (0%) | 0.0 (0%) | 0.3 (0%) | 334.1 (64%) | 189.9 (36%) |
-| nested | violating | rdflib-graph | 2123.4 | 1081.7 (51%) | 0.0 (0%) | 0.2 (0%) | 925.5 (44%) | 116.0 (5%) |
-| nested | violating | native | 514.9 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 415.3 (81%) | 99.3 (19%) |
-| paths | conforming | dropin | 804.7 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 804.3 (100%) | 0.2 (0%) |
-| paths | conforming | rdflib-graph | 1710.6 | 554.4 (32%) | 0.0 (0%) | 0.1 (0%) | 1155.8 (68%) | 0.2 (0%) |
-| paths | conforming | native | 1492.3 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 1491.9 (100%) | 0.1 (0%) |
-| paths | violating | dropin | 918.5 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 768.7 (84%) | 149.6 (16%) |
-| paths | violating | rdflib-graph | 3973.1 | 825.6 (21%) | 0.0 (0%) | 0.2 (0%) | 2679.3 (67%) | 468.0 (12%) |
-| paths | violating | native | 607.6 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 482.4 (79%) | 125.0 (21%) |
-| logical | conforming | dropin | 82.9 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 82.5 (100%) | 0.1 (0%) |
-| logical | conforming | rdflib-graph | 1988.5 | 447.3 (22%) | 0.0 (0%) | 0.2 (0%) | 1540.8 (77%) | 0.1 (0%) |
-| logical | conforming | native | 83.0 | 0.0 (0%) | 0.0 (0%) | 0.3 (0%) | 82.6 (99%) | 0.1 (0%) |
-| logical | violating | dropin | 128.8 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 97.8 (76%) | 30.7 (24%) |
-| logical | violating | rdflib-graph | 1223.9 | 257.5 (21%) | 0.0 (0%) | 0.2 (0%) | 935.3 (76%) | 30.8 (3%) |
-| logical | violating | native | 121.9 | 0.0 (0%) | 0.0 (0%) | 0.3 (0%) | 90.9 (75%) | 30.7 (25%) |
-| sparql | conforming | dropin | 252.1 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 251.7 (100%) | 0.1 (0%) |
-| sparql | conforming | rdflib-graph | 784.4 | 274.8 (35%) | 0.0 (0%) | 0.1 (0%) | 509.4 (65%) | 0.1 (0%) |
-| sparql | conforming | native | 271.5 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 271.1 (100%) | 0.1 (0%) |
-| sparql | violating | dropin | 427.1 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 373.2 (87%) | 53.7 (13%) |
-| sparql | violating | rdflib-graph | 744.0 | 358.4 (48%) | 0.0 (0%) | 0.1 (0%) | 346.2 (47%) | 39.3 (5%) |
-| sparql | violating | native | 330.0 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 292.6 (89%) | 37.2 (11%) |
-| dcat-ap | conforming | dropin | 920.4 | 0.0 (0%) | 0.0 (0%) | 11.1 (1%) | 909.2 (99%) | 0.1 (0%) |
-| dcat-ap | conforming | rdflib-graph | 26618.8 | 2286.9 (9%) | 0.0 (0%) | 4.7 (0%) | 24327.1 (91%) | 0.1 (0%) |
-| dcat-ap | conforming | native | 714.8 | 0.0 (0%) | 0.0 (0%) | 14.3 (2%) | 700.4 (98%) | 0.1 (0%) |
-| dcat-ap | violating | dropin | 1927.5 | 0.0 (0%) | 0.0 (0%) | 9.4 (0%) | 1862.5 (97%) | 55.5 (3%) |
-| dcat-ap | violating | rdflib-graph | 14364.9 | 1036.5 (7%) | 0.1 (0%) | 16.9 (0%) | 13198.2 (92%) | 113.3 (1%) |
-| dcat-ap | violating | native | 1899.8 | 0.0 (0%) | 0.0 (0%) | 41.1 (2%) | 1751.6 (92%) | 107.1 (6%) |
+| core | conforming | drop-in | 64.4 | 0.0 (0%) | 0.0 (0%) | 0.4 (1%) | 63.8 (99%) | 0.1 (0%) |
+| core | conforming | RDFLib Graph | 263.4 | 172.5 (66%) | 0.0 (0%) | 0.2 (0%) | 90.5 (34%) | 0.1 (0%) |
+| core | conforming | native Dataset | 63.3 | 0.0 (0%) | 0.0 (0%) | 0.4 (1%) | 62.7 (99%) | 0.1 (0%) |
+| core | violating | drop-in | 111.4 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 78.8 (71%) | 32.1 (29%) |
+| core | violating | RDFLib Graph | 326.1 | 182.9 (56%) | 0.0 (0%) | 0.2 (0%) | 111.6 (34%) | 31.4 (10%) |
+| core | violating | native Dataset | 114.2 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 81.8 (72%) | 31.9 (28%) |
+| nested | conforming | drop-in | 77.0 | 0.0 (0%) | 0.0 (0%) | 0.3 (0%) | 76.5 (99%) | 0.1 (0%) |
+| nested | conforming | RDFLib Graph | 375.0 | 233.3 (62%) | 0.0 (0%) | 0.2 (0%) | 141.1 (38%) | 0.4 (0%) |
+| nested | conforming | native Dataset | 79.8 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 79.2 (99%) | 0.1 (0%) |
+| nested | violating | drop-in | 169.3 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 110.0 (65%) | 58.8 (35%) |
+| nested | violating | RDFLib Graph | 477.7 | 237.8 (50%) | 0.1 (0%) | 0.2 (0%) | 180.4 (38%) | 59.3 (12%) |
+| nested | violating | native Dataset | 168.1 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 109.2 (65%) | 58.5 (35%) |
+| paths | conforming | drop-in | 205.4 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 205.0 (100%) | 0.1 (0%) |
+| paths | conforming | RDFLib Graph | 333.9 | 109.9 (33%) | 0.0 (0%) | 0.1 (0%) | 223.6 (67%) | 0.2 (0%) |
+| paths | conforming | native Dataset | 200.2 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 199.8 (100%) | 0.1 (0%) |
+| paths | violating | drop-in | 317.0 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 225.2 (71%) | 91.6 (29%) |
+| paths | violating | RDFLib Graph | 466.9 | 114.1 (24%) | 0.0 (0%) | 0.1 (0%) | 258.8 (55%) | 93.8 (20%) |
+| paths | violating | native Dataset | 340.8 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 236.7 (69%) | 103.9 (30%) |
+| logical | conforming | drop-in | 49.2 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 48.8 (99%) | 0.1 (0%) |
+| logical | conforming | RDFLib Graph | 171.5 | 103.0 (60%) | 0.0 (0%) | 0.1 (0%) | 68.1 (40%) | 0.1 (0%) |
+| logical | conforming | native Dataset | 47.9 | 0.0 (0%) | 0.0 (0%) | 0.3 (1%) | 47.4 (99%) | 0.1 (0%) |
+| logical | violating | drop-in | 92.3 | 0.0 (0%) | 0.0 (0%) | 0.3 (0%) | 63.0 (68%) | 29.0 (31%) |
+| logical | violating | RDFLib Graph | 217.8 | 101.5 (47%) | 0.0 (0%) | 0.1 (0%) | 86.3 (40%) | 29.8 (14%) |
+| logical | violating | native Dataset | 93.0 | 0.0 (0%) | 0.0 (0%) | 0.3 (0%) | 63.2 (68%) | 29.4 (32%) |
+| sparql | conforming | drop-in | 106.5 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 106.1 (100%) | 0.1 (0%) |
+| sparql | conforming | RDFLib Graph | 211.3 | 86.4 (41%) | 0.0 (0%) | 0.1 (0%) | 124.7 (59%) | 0.1 (0%) |
+| sparql | conforming | native Dataset | 108.8 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 108.5 (100%) | 0.1 (0%) |
+| sparql | violating | drop-in | 155.2 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 122.8 (79%) | 32.1 (21%) |
+| sparql | violating | RDFLib Graph | 259.0 | 89.2 (34%) | 0.0 (0%) | 0.1 (0%) | 137.7 (53%) | 32.0 (12%) |
+| sparql | violating | native Dataset | 150.4 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 119.4 (79%) | 30.7 (20%) |
+| dcat-ap | conforming | drop-in | 362.0 | 0.0 (0%) | 0.0 (0%) | 9.9 (3%) | 351.9 (97%) | 0.1 (0%) |
+| dcat-ap | conforming | RDFLib Graph | 693.4 | 287.0 (41%) | 0.0 (0%) | 4.5 (1%) | 401.8 (58%) | 0.1 (0%) |
+| dcat-ap | conforming | native Dataset | 367.9 | 0.0 (0%) | 0.0 (0%) | 14.5 (4%) | 353.3 (96%) | 0.1 (0%) |
+| dcat-ap | violating | drop-in | 416.3 | 0.0 (0%) | 0.0 (0%) | 9.4 (2%) | 368.6 (89%) | 38.2 (9%) |
+| dcat-ap | violating | RDFLib Graph | 763.0 | 298.8 (39%) | 0.0 (0%) | 4.3 (1%) | 421.4 (55%) | 38.4 (5%) |
+| dcat-ap | violating | native Dataset | 422.4 | 0.0 (0%) | 0.0 (0%) | 14.6 (3%) | 371.2 (88%) | 36.7 (9%) |
 
-- **Shape compilation is negligible** (0.1–0.5 ms; 5–41 ms for DCAT-AP's 2,321-line shapes graph).
-- **drop-in and native Dataset are the same path** (both reach `SharedShapes.validate_store`
-  on the shared native store). Conforming calls are ~100% native engine.
-- **Report decode** (native report batch → RDFLib `Memory` graph in Python) is 10–36% of a
-  violating drop-in call: 32 ms for 1,000 results (core), 190 ms for 1,600 results with
-  copied blank-node focus descriptions (nested).
-- **RDFLib Graph input** pays twice: the one-time Python copy of the input (`_input`,
-  21–62% of the call: 0.27–2.3 s per 10,000 nodes, iteration-bound in RDFLib) *and* live
-  callbacks inside the native call. The cProfile of DCAT-AP at 2,000 datasets shows
-  316,059 `Graph.objects(s, p)` calls (158 per dataset) issued from
-  `CompiledShapes.validate`; that is by design in `crates/python/src/boolean_input/frame.rs`
-  and `sequence.rs` (each demanded subject/predicate set is read from the caller's graph as
-  "authority" for pySHACL-identical hash/equality and boolean lexical behaviour).
+- **Shape compilation is negligible** for the small shape sets and 4–15 ms for DCAT-AP.
+- **Report decode** (native report → RDFLib `Memory` graph) runs only in proportion to the results.
+- **RDFLib Graph input** pays the Python copy of the input once per call. The live
+  `graph.objects(s, p)` callbacks, 91% of the earlier DCAT-AP call, are gone for an exact
+  `rdflib.Graph` on the stock `Memory` store; subclasses and custom stores keep the live route.
 
-### Native engine (samply, share of samples inside `validate_store`, 10,000 nodes)
+### Native engine, 2026-12-18 profile (samply, share of samples inside `validate_store`, 10,000 nodes)
 
-Phase attribution (innermost matching frame wins):
-
-ENGINE_| Workload | Data | Arm | total ms | input conversion | shape prep | shape compile | engine + glue | report decode (Python) |
-|---|---|---|---:|---:|---:|---:|---:|---:|
-| core | conforming | dropin | 256.0 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 255.4 (100%) | 0.1 (0%) |
-| core | conforming | rdflib-graph | 2028.1 | 972.1 (48%) | 0.0 (0%) | 0.2 (0%) | 1055.7 (52%) | 0.1 (0%) |
-| core | conforming | native | 251.6 | 0.0 (0%) | 0.0 (0%) | 0.5 (0%) | 251.0 (100%) | 0.1 (0%) |
-| core | violating | dropin | 316.0 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 283.8 (90%) | 31.8 (10%) |
-| core | violating | rdflib-graph | 1803.4 | 701.1 (39%) | 0.1 (0%) | 0.2 (0%) | 1035.7 (57%) | 66.3 (4%) |
-| core | violating | native | 229.5 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 196.8 (86%) | 32.2 (14%) |
-| nested | conforming | dropin | 246.6 | 0.0 (0%) | 0.0 (0%) | 0.3 (0%) | 246.1 (100%) | 0.2 (0%) |
-| nested | conforming | rdflib-graph | 2011.1 | 1249.8 (62%) | 0.0 (0%) | 0.2 (0%) | 760.5 (38%) | 0.7 (0%) |
-| nested | conforming | native | 190.6 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 190.0 (100%) | 0.1 (0%) |
-| nested | violating | dropin | 524.4 | 0.0 (0%) | 0.0 (0%) | 0.3 (0%) | 334.1 (64%) | 189.9 (36%) |
-| nested | violating | rdflib-graph | 2123.4 | 1081.7 (51%) | 0.0 (0%) | 0.2 (0%) | 925.5 (44%) | 116.0 (5%) |
-| nested | violating | native | 514.9 | 0.0 (0%) | 0.0 (0%) | 0.4 (0%) | 415.3 (81%) | 99.3 (19%) |
-| paths | conforming | dropin | 804.7 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 804.3 (100%) | 0.2 (0%) |
-| paths | conforming | rdflib-graph | 1710.6 | 554.4 (32%) | 0.0 (0%) | 0.1 (0%) | 1155.8 (68%) | 0.2 (0%) |
-| paths | conforming | native | 1492.3 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 1491.9 (100%) | 0.1 (0%) |
-| paths | violating | dropin | 918.5 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 768.7 (84%) | 149.6 (16%) |
-| paths | violating | rdflib-graph | 3973.1 | 825.6 (21%) | 0.0 (0%) | 0.2 (0%) | 2679.3 (67%) | 468.0 (12%) |
-| paths | violating | native | 607.6 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 482.4 (79%) | 125.0 (21%) |
-| logical | conforming | dropin | 82.9 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 82.5 (100%) | 0.1 (0%) |
-| logical | conforming | rdflib-graph | 1988.5 | 447.3 (22%) | 0.0 (0%) | 0.2 (0%) | 1540.8 (77%) | 0.1 (0%) |
-| logical | conforming | native | 83.0 | 0.0 (0%) | 0.0 (0%) | 0.3 (0%) | 82.6 (99%) | 0.1 (0%) |
-| logical | violating | dropin | 128.8 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 97.8 (76%) | 30.7 (24%) |
-| logical | violating | rdflib-graph | 1223.9 | 257.5 (21%) | 0.0 (0%) | 0.2 (0%) | 935.3 (76%) | 30.8 (3%) |
-| logical | violating | native | 121.9 | 0.0 (0%) | 0.0 (0%) | 0.3 (0%) | 90.9 (75%) | 30.7 (25%) |
-| sparql | conforming | dropin | 252.1 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 251.7 (100%) | 0.1 (0%) |
-| sparql | conforming | rdflib-graph | 784.4 | 274.8 (35%) | 0.0 (0%) | 0.1 (0%) | 509.4 (65%) | 0.1 (0%) |
-| sparql | conforming | native | 271.5 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 271.1 (100%) | 0.1 (0%) |
-| sparql | violating | dropin | 427.1 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 373.2 (87%) | 53.7 (13%) |
-| sparql | violating | rdflib-graph | 744.0 | 358.4 (48%) | 0.0 (0%) | 0.1 (0%) | 346.2 (47%) | 39.3 (5%) |
-| sparql | violating | native | 330.0 | 0.0 (0%) | 0.0 (0%) | 0.2 (0%) | 292.6 (89%) | 37.2 (11%) |
-| dcat-ap | conforming | dropin | 920.4 | 0.0 (0%) | 0.0 (0%) | 11.1 (1%) | 909.2 (99%) | 0.1 (0%) |
-| dcat-ap | conforming | rdflib-graph | 26618.8 | 2286.9 (9%) | 0.0 (0%) | 4.7 (0%) | 24327.1 (91%) | 0.1 (0%) |
-| dcat-ap | conforming | native | 714.8 | 0.0 (0%) | 0.0 (0%) | 14.3 (2%) | 700.4 (98%) | 0.1 (0%) |
-| dcat-ap | violating | dropin | 1927.5 | 0.0 (0%) | 0.0 (0%) | 9.4 (0%) | 1862.5 (97%) | 55.5 (3%) |
-| dcat-ap | violating | rdflib-graph | 14364.9 | 1036.5 (7%) | 0.1 (0%) | 16.9 (0%) | 13198.2 (92%) | 113.3 (1%) |
-| dcat-ap | violating | native | 1899.8 | 0.0 (0%) | 0.0 (0%) | 41.1 (2%) | 1751.6 (92%) | 107.1 (6%) |
+This profile was taken on **rdflib-turbo 0.2.7**, before the changes listed under
+[Optimization opportunities](#optimization-opportunities-and-their-status). It explains why they were
+chosen; it does not describe 0.2.13, which has not been profiled for this document.
 
 Mechanism (inclusive share of samples whose stack contains the frame):
 
@@ -297,7 +306,7 @@ Mechanism (inclusive share of samples whose stack contains the frame):
 | malloc |19%|21%|15%|25%|24%|17%|22%|22%|20%|
 | clock (mach_absolute_time) |1%|1%|1%|1%|3%|1%|3%|3%|0%|
 
-Reading the stacks:
+Reading the stacks (0.2.7):
 
 - Every property-shape value read is `Evaluation::values` →
   `ObservedValues::predicate` → `UnionGraph<RuleDelta<CommittedGraph>>::matching_quads` →
@@ -322,23 +331,22 @@ Reading the stacks:
   `QueryEvaluator::simple_evaluator` rebuilds the evaluator tree per focus node (13%).
 - The engine is single-threaded: in every unloaded row CPU time equals wall time.
 
-## Ranked optimization opportunities
+## Optimization opportunities and their status
 
-Expected gains are for the named arm and workload class, estimated from the profile shares
-above (removing a share *s* gives at most 1/(1−*s*)); each needs its own measurement after
-the change.
+Ranked from the 0.2.7 profile. "Done" items are in rdflib-turbo 0.2.13; their combined effect is
+the change table above.
 
-| # | Opportunity | Where (evidence) | Expected gain |
-|---|---|---|---|
-| 1 | **Stop calling back into Python for RDFLib Graph inputs.** For an exact `rdflib.Graph` on the stock `Memory` store whose `objects`/`triples` are not overridden, validate from the one copy already made instead of re-reading `graph.objects(s, p)` per demanded subject/predicate (`crates/python/src/boolean_input/frame.rs:139`, `sequence.rs:98`); keep the live route for subclasses and custom stores. | 316,059 `Graph.objects` calls for 2,000 DCAT-AP datasets; RDFLib-Graph engine+glue 24.3 s vs 0.70 s native at 10,000 (phase table); RDFLib-Graph arm is 1.7–6× vs 10–58× drop-in on the same Core workloads. | RDFLib-Graph arm approaches *copy + native*: DCAT-AP 10,000 ≈ 26.6 s → ≈ 3 s (≈ 9×); core ≈ 2.0 s → ≈ 1.2 s; turns the "≈ equal to pySHACL" experience into the 2–15× range the copy allows. |
-| 2 | **Read each focus node's outgoing triples once.** Serve every `Path::Predicate` property shape of a focus node from one SPO prefix scan (or cache `(focus, predicate)` values for the focus's evaluation); today predicate values are never cached (`execute/evaluation.rs:48`). | Value/path lookup is 55–79% of engine samples on every Core workload; DCAT-AP runs 74 property shapes (36 distinct paths) per `dcat:Dataset` against ~8 present predicates. | Engine 2–3× on wide shape sets (DCAT-AP), 1.3–1.6× on core/nested/logical. |
-| 3 | **Evaluate on encoded ids, decode only for the report.** Encode shape predicates, classes, `sh:in`/`sh:hasValue` members once at compile time; keep focus and value nodes as oxigraph `EncodedTerm`s through lookups and comparisons. | Pattern setup (`GeneralizedQuadIter::new`: `StrHash::new` + SipHash `DashMap` interner) 15–26%, `decode_term`/`get_str` 8–14%, `malloc` 15–25% of samples. | Engine 1.5–2× across Core workloads (overlaps with 2; together plausibly 3–4× on DCAT-AP). |
-| 4 | **Do not sort value sets by their rendered string.** `sort_by_key(ToString::to_string)` in `observed_values.rs:103` and `path.rs:146` formats and allocates every value on every lookup; sort by id (or not at all) where order is not observable, and only order what reaches the report. | 18% of samples on paths, 8–9% on DCAT-AP, 1–3% elsewhere. | paths ≈ 1.2×, DCAT-AP ≈ 1.1×. |
-| 5 | **Skip `RuleDelta`/`UnionGraph` when the shapes have no rules and no inference runs.** `validate_store` always wraps the store (`execute/backend.rs:58`), so every lookup also probes an empty `oxrdf::Dataset`. | 2–11% of samples. | ≈ 1.05–1.12× everywhere; trivial change. |
-| 6 | **SPARQL constraints: drop the per-execution planning timer and reuse the evaluator.** spareval's `Timer` (`vendor/spareval-0.2.9/src/lib.rs:821/895`) builds `xsd:dateTime` values through `date_time_plus_duration` on every `PreparedQuery::evaluate`; use `Instant` or skip it unless explaining. Build the evaluator once per constraint and rebind `$this`. | Timer 24% (32.7% *self* in `date_time_plus_duration`), `simple_evaluator` rebuild 13% of samples. | SPARQL workloads ≈ 1.6× (already 59–183× faster than pySHACL). |
-| 7 | **Cheaper report path.** Collect results as a plain triple vector instead of inserting into a six-index `oxrdf::Dataset` (`write_result` → `insert_encoded`), render the text in one pass (or on demand), and build the Python report in bulk — or hand back a native rdflib-turbo graph when the aliases are on instead of an RDFLib `Memory` graph. | `write_result` 20–24% and `Display` 5–11% of a violating core call; Python `decode_report` 10–36% of a violating drop-in call (190 ms of 524 ms, nested, 1,600 results). This is also why the one-constraint published case is only 3.5× drop-in: ~25 of its 69.5 ms is report decode. | Violating drop-in calls 1.3–1.6×; the one-constraint published case ≈ 1.5×. |
-| 8 | **Evaluate focus nodes in parallel.** The engine is single-threaded (CPU = wall in every unloaded row); focus nodes of one shape are independent, the report needs a deterministic merge. | All conforming rows. | Up to the core count on large inputs (bigger change; after 1–5). |
-| 9 | Copying RDFLib graphs into the native store each call (`_input`, 0.27–2.3 s per 10,000 nodes) is Python-iteration-bound in RDFLib itself and cannot be skipped safely without mutation tracking; the remedy is the alias/native path, which already avoids it. | Phase table, RDFLib Graph rows: 21–62% of the call. | — (document; keep pointing users at the aliases). |
+| # | Opportunity | Status |
+|---|---|---|
+| 1 | Validate an exact RDFLib `Memory` graph from the copy already made instead of calling back into Python | Done, [#361](https://github.com/legra-ai/rdflib-turbo/pull/361) |
+| 2 | Read or cache each focus node's predicate values once | Tried and dropped: a value cache made calls slower or no faster |
+| 3 | Evaluate on encoded ids and decode only for the report | Open; needs a redesign of the graph-read boundary and the store interface |
+| 4 | Do not render values repeatedly to sort them | Done, [#363](https://github.com/legra-ai/rdflib-turbo/pull/363) |
+| 5 | Skip the empty rule delta and the default-graph union rereads | Done, [#362](https://github.com/legra-ai/rdflib-turbo/pull/362), [#364](https://github.com/legra-ai/rdflib-turbo/pull/364) |
+| 6 | SPARQL constraints: no planning clock per execution; reuse the evaluator | Clock done, [#365](https://github.com/legra-ai/rdflib-turbo/pull/365); evaluator reuse open |
+| 7 | Cheaper report path | Native assembly done, [#366](https://github.com/legra-ai/rdflib-turbo/pull/366); the Python report graph is still built result by result |
+| 8 | Evaluate focus nodes in parallel | Open; lowers wall time, not CPU time |
+| 9 | Avoid the per-call copy of a real RDFLib graph | Not possible safely without mutation tracking; use the aliases or a turbo graph |
 
 ## Appendix: reproduce
 
@@ -350,6 +358,14 @@ uv run --no-project --python 3.13 python benchmarks/realistic_validation.py \
 uv run --no-project --python 3.13 python benchmarks/realistic_validation.py \
   --nodes 10000 --arms dropin rdflib-graph native --phases \
   --output benchmark-artifacts/realistic-phases.json
+# Rerun noisy arms, pool rounds, and compare two reports.
+uv run --no-project --python 3.13 python benchmarks/realistic_validation.py \
+  --noisy 1.15 --output benchmark-artifacts/round-1.json
+uv run --no-project --python 3.13 python benchmarks/realistic_validation.py \
+  --pool benchmark-artifacts/round-1.json benchmark-artifacts/round-2.json \
+  --output benchmark-artifacts/pooled.json
+uv run --no-project --python 3.13 python benchmarks/realistic_validation.py \
+  --compare benchmarks/realistic-validation-2026-12-18.json benchmark-artifacts/pooled.json
 # Re-render the Markdown tables of a JSON report.
 uv run --no-project --python 3.13 python benchmarks/realistic_validation.py \
   --render benchmark-artifacts/realistic.json
@@ -361,4 +377,4 @@ into a separate target directory, install it next to pyshacl-turbo 0.10.28, and 
 `samply record --save-only --unstable-presymbolicate -- python -I benchmarks/realistic/profile_driver.py <workload> 10000 <c|v> native 5`
 (`benchmarks/realistic/profile_driver.py` parses outside the loop and calls `validate` five
 times), then `python3 benchmarks/realistic/samply_attribution.py <profile.json.gz>...` prints
-the phase and frame tables above.
+the frame table above.
