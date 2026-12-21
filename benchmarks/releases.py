@@ -55,9 +55,22 @@ def harness_hashes():
     }
 
 
-def command(arguments, *, timeout=600):
+ALIASES = ("TURBO_ALIAS", "RDFLIB_TURBO_ALIAS", "PYSHACL_TURBO_ALIAS", "OWLRL_TURBO_ALIAS")
+
+
+def alias_environment(env):
+    """Child environment for one arm: turbo aliases only where the arm declares them."""
+    value = "1" if env.get("aliases", False) else "0"
+    return {**os.environ, **dict.fromkeys(ALIASES, value)}
+
+
+def command(arguments, *, timeout=600, env=None):
     with Popen(
-        list(map(str, arguments)), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        list(map(str, arguments)),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
     ) as process:
         try:
             stdout, stderr = process.communicate(timeout=timeout)
@@ -95,6 +108,10 @@ def validate_matrix(matrix):
             not value.startswith("==") for value in env["requirements"].values()
         ):
             raise ValueError("Reference and baseline versions must be exact")
+        if not isinstance(env.get("aliases", False), bool):
+            raise TypeError("Environment aliases must be a boolean")
+        if env.get("aliases", False) and env["backend"] == "reference":
+            raise ValueError("The reference environment never enables turbo aliases")
     return environments
 
 
@@ -166,7 +183,10 @@ def setup(env, directory, wheels, python):
         ]
     )
     executable = project / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    identity = json.loads(command([executable, "-I", "-B", Path(__file__), "--identity"]))
+    identity = json.loads(
+        command([executable, "-I", "-B", Path(__file__), "--identity"], env=alias_environment(env))
+    )
+    identity["aliases"] = env.get("aliases", False)
     for name, specifier in env["requirements"].items():
         expected = (
             wheels[name]["version"]
@@ -232,7 +252,7 @@ def identity():
     }
 
 
-def measure(executable, job, repeats, memory_repeats, timeout):
+def measure(executable, job, repeats, memory_repeats, timeout, *, aliases=False):
     def sample(kind):
         return json.loads(
             command(
@@ -249,6 +269,7 @@ def measure(executable, job, repeats, memory_repeats, timeout):
                     kind,
                 ],
                 timeout=timeout,
+                env=alias_environment({"aliases": aliases}),
             )
         )
 
@@ -358,6 +379,7 @@ def measure_environment(row, env, installed, executable, job, repeats, memory_re
         repeats,
         memory_repeats,
         timeout,
+        aliases=env.get("aliases", False),
     )
     row["environments"][env["id"]] = value
     if job["contract"] == "inference":

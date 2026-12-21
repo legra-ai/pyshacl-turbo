@@ -193,14 +193,14 @@ def test_setup_selects_the_native_platform_virtual_environment_interpreter(
     from types import SimpleNamespace
 
     bench = module()
-    monkeypatch.setattr(bench, "os", SimpleNamespace(name=platform_name))
+    monkeypatch.setattr(bench, "os", SimpleNamespace(name=platform_name, environ={}))
     project = tmp_path / "python-reference"
     relative = "Scripts/python.exe" if platform_name == "nt" else "bin/python"
     expected = project / ".venv" / relative
     requirements = {"rdflib": "==7.6.0", "owlrl": "==7.6.2", "pyshacl": "==0.40.1"}
     called = []
 
-    def command(argv):
+    def command(argv, **_):
         called.append(argv)
         if argv[0] == "uv":
             if argv[1] == "init":
@@ -240,3 +240,49 @@ def test_phase_jobs_measure_each_product_alone_and_never_as_a_pipeline():
     assert not any(job["operation"].startswith("pipeline_") for job in jobs)
     assert {job["operation"] for job in jobs} <= set(releases.companions.OPERATIONS)
     releases.require_standard_parity({"observation": {}}, {"observation": {}}, contract="phase")
+
+
+def test_alias_switch_reaches_only_the_declaring_arm(monkeypatch):
+    releases = module()
+    monkeypatch.setenv("TURBO_ALIAS", "0")
+    on = releases.alias_environment({"aliases": True})
+    off = releases.alias_environment({})
+    assert {on[name] for name in releases.ALIASES} == {"1"}
+    assert {off[name] for name in releases.ALIASES} == {"0"}
+
+
+def test_matrix_rejects_aliases_on_the_reference_or_as_non_booleans():
+    releases = module()
+    reference = {
+        "id": "python-reference",
+        "backend": "reference",
+        "requirements": {"rdflib": "==7.6.0", "owlrl": "==7.6.2", "pyshacl": "==0.40.2"},
+    }
+    turbo = {
+        "id": "published-trio",
+        "backend": "turbo_shared",
+        "requirements": {name: "==0.0.1" for name in releases.TURBO},
+    }
+    releases.validate_matrix({"schema": 1, "environments": [reference, {**turbo, "aliases": True}]})
+    with pytest.raises(ValueError, match="reference"):
+        releases.validate_matrix(
+            {"schema": 1, "environments": [{**reference, "aliases": True}, turbo]}
+        )
+    with pytest.raises(TypeError, match="boolean"):
+        releases.validate_matrix(
+            {"schema": 1, "environments": [reference, {**turbo, "aliases": "1"}]}
+        )
+
+
+def test_alias_switch_is_passed_to_every_measurement_worker(monkeypatch):
+    releases = module()
+    seen = []
+
+    def fake(arguments, *, timeout=600, env=None):
+        seen.append(env["PYSHACL_TURBO_ALIAS"])
+        sample = {"observation": {}, "stable": True, "peak_rss_bytes": 1}
+        return json.dumps({**sample, "samples_ns": [1], "samples_cpu_ns": [1]})
+
+    monkeypatch.setattr(releases, "command", fake)
+    releases.measure("python", {}, 1, 2, 10, aliases=True)
+    assert seen == ["1", "1", "1"]

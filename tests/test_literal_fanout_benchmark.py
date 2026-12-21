@@ -261,7 +261,7 @@ def test_release_worker_argv_is_accepted_by_the_real_companion_parser(monkeypatc
     mock_worker_rss(monkeypatch, bench.companions)
     calls = []
 
-    def command(argv, *, timeout):
+    def command(argv, *, timeout, env=None):
         calls.append(list(map(str, argv)))
         assert list(argv[1:3]) == ["-I", "-B"]
         assert timeout == 30
