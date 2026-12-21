@@ -5,6 +5,7 @@ import logging
 
 from rdflib import URIRef
 from rdflib.graph import Dataset, Graph
+from rdflib_turbo import InferenceOutput
 
 from ._extensions import javascript_available
 from ._inference import inference_mode
@@ -142,7 +143,8 @@ class Runner:
             self.inplace = True
         if _shared_runtime(target.impl) is not None:
             if inference not in (None, "none"):
-                target.impl.infer(inference=inference)
+                # pySHACL validates the reference closure, generalized statements included.
+                target.impl.infer(inference=inference, output=InferenceOutput.GENERALIZED)
             prepared = target.impl
         else:
             prepared = _prepare_data(target.impl, None, None, None, inference, False)
