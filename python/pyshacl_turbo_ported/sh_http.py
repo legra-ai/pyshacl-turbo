@@ -26,8 +26,8 @@ from textwrap import dedent
 from sanic_ext.extensions.openapi import types as openapi_types
 from sanic_ext.extensions.openapi.definitions import RequestBody, Response
 
-from . import __version__ as pyshacl_version
-from . import validate
+from pyshacl_turbo.compat import __version__ as pyshacl_version
+from pyshacl_turbo.compat import validate
 from pyshacl_turbo.compat.errors import (
     ConstraintLoadError,
     ReportableRuntimeError,
@@ -471,7 +471,8 @@ def run_server():
         access_log=False,
         auto_reload=False,
         single_process=True,
-        legacy=False,
+        # Changed in the port: pySHACL also passes legacy=False, the default in Sanic 22.12.
+        # Later releases that the http extra allows removed the option.
         debug=False,
     )
 

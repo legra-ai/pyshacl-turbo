@@ -1350,6 +1350,9 @@ test = [
     { name = "pyyaml" },
     { name = "rdflib-turbo" },
     { name = "ruff" },
+    { name = "sanic" },
+    { name = "sanic-cors" },
+    { name = "sanic-ext" },
 ]
 
 [package.dev-dependencies]
@@ -1377,8 +1380,11 @@ requires-dist = [
     { name = "rdflib-turbo", marker = "extra == 'test'", specifier = ">=0.2.14,<0.3" },
     { name = "ruff", marker = "extra == 'test'", specifier = ">=0.12" },
     { name = "sanic", marker = "extra == 'http'", specifier = ">=22.12,<26" },
+    { name = "sanic", marker = "extra == 'test'", specifier = ">=22.12,<26" },
     { name = "sanic-cors", marker = "extra == 'http'", specifier = "==2.2.0" },
-    { name = "sanic-ext", marker = "extra == 'http'", specifier = ">=23.3,<23.6" },
+    { name = "sanic-cors", marker = "extra == 'test'", specifier = "==2.2.0" },
+    { name = "sanic-ext", marker = "extra == 'http'", specifier = ">=23.3,<25.12" },
+    { name = "sanic-ext", marker = "extra == 'test'", specifier = ">=23.3,<25.12" },
 ]
 provides-extras = ["oxigraph", "test", "http", "owlrl"]
 
@@ -1658,14 +1664,14 @@ wheels = [
 
 [[package]]
 name = "sanic-ext"
-version = "23.3.0"
+version = "24.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e1/ef/f7ab696432d65fbff037fb432ae38be328e5605a00ce6a1b89d0ab677363/sanic-ext-23.3.0.tar.gz", hash = "sha256:73c8b21061211cbfa8beb282b1cb052ec10033f3ab02fff854482b52bace5a4b", size = 62626, upload-time = "2023-03-26T19:59:27.333Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/43/c6/f5f87268e72825e3cd39c5b833996a2ac47f98b888f4253c5830afebd057/sanic_ext-24.12.0.tar.gz", hash = "sha256:8f912f4c29f242bc638346d09b79f0c8896ff64e79bd0e7fa09eac4b6c0e23c8", size = 66209, upload-time = "2025-03-05T07:24:39.795Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/03/b0/62487d5774195346828ef55cfae672b7eb76daed2cf94a6182c89b578585/sanic_ext-23.3.0-py3-none-any.whl", hash = "sha256:263dce66c262f1e59f663dca6e115a1d3ad20b68fcaab04bf48f6cb70dcae9d0", size = 90423, upload-time = "2023-03-26T19:59:24.907Z" },
+    { url = "https://files.pythonhosted.org/packages/f4/3f/4c23be085bce45defd3863cbc707227fc82f49e7d9a5e1bb2656e2e1a2ed/sanic_ext-24.12.0-py3-none-any.whl", hash = "sha256:861f809f071770cf28acd5f13e97ed59985e07361b13b4b4540da1333730c83e", size = 96445, upload-time = "2025-03-05T07:24:38.059Z" },
 ]
 
 [[package]]

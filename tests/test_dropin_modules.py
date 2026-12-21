@@ -562,6 +562,7 @@ def test_report_comparisons_match_the_reference():
     assert compat_conformance.clean_validation_reports(Graph(), EX.a, Graph(), EX.b) is True
 
 
+@pytest.mark.usefixtures("without_http_components")
 def test_the_http_server_module_needs_its_optional_components():
     with pytest.raises(RuntimeError, match="HTTP server components are not installed"):
         importlib.import_module("pyshacl_turbo.compat.sh_http")

@@ -193,6 +193,7 @@ def test_sparql_mode_passes_one_endpoint_to_validation(cli_files, capsys):
         (["data.ttl"], {"PYSHACL_HTTP": "true"}),
     ],
 )
+@pytest.mark.usefixtures("without_http_components")
 def test_the_http_server_reports_missing_components(arguments, environ, monkeypatch, capsys):
     for name in ("PYSHACL_SERVER", "PYSHACL_HTTP"):
         monkeypatch.delenv(name, raising=False)

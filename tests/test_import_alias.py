@@ -171,7 +171,9 @@ def test_an_unprovided_module_names_both_distributions_in_a_child():
 
 
 def test_the_http_server_module_reports_missing_components_like_pyshacl():
-    status, _, err = python("import pyshacl.sh_http", alias_env())
+    status, _, err = python(
+        "import sys; sys.modules['sanic'] = None; import pyshacl.sh_http", alias_env()
+    )
     assert status == 1 and "TurboAliasError" not in err
     assert "The optional PySHACL HTTP server components are not installed." in err
 
