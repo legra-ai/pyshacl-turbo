@@ -7,19 +7,19 @@
       "requirements": {"rdflib": "==7.6.0", "owlrl": "==7.6.2", "pyshacl": "==0.40.1"}
     },
     {
-      "id": "turbo-historical",
+      "id": "turbo-stable-0-2-1",
       "backend": "turbo",
-      "requirements": {"rdflib-turbo": "==0.1.0a2", "owlrl-turbo": "==0.1.0a2", "pyshacl-turbo": "==0.2.4", "rdflib": "==7.6.0"}
+      "requirements": {"rdflib-turbo": "==0.2.1", "owlrl-turbo": "==0.2.1", "pyshacl-turbo": "==0.10.27", "rdflib": "==7.6.0"}
     },
     {
       "id": "latest-published",
       "backend": "published",
-      "requirements": {"rdflib-turbo": ">=0.2.0a23,<1", "owlrl-turbo": ">=0.2.0a1,<1", "pyshacl-turbo": ">=0.7.1,<1", "rdflib": "==7.6.0"}
+      "requirements": {"rdflib-turbo": ">=0.2.1,<1", "owlrl-turbo": ">=0.2.1,<1", "pyshacl-turbo": ">=0.10.27,<1", "rdflib": "==7.6.0"}
     },
     {
       "id": "candidate",
       "backend": "turbo_shared",
-      "requirements": {"rdflib-turbo": ">=0.2.0a1,<0.3", "owlrl-turbo": ">=0.1.0a3,<0.2", "pyshacl-turbo": ">=0.3,<0.4", "rdflib": "==7.6.0"}
+      "requirements": {"rdflib-turbo": ">=0.2.1,<0.3", "owlrl-turbo": ">=0.2.1,<0.3", "pyshacl-turbo": ">=0.10.27,<0.11", "rdflib": "==7.6.0"}
     }
   ]
 }

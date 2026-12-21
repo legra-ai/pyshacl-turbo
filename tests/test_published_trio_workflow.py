@@ -29,9 +29,9 @@ def select_cohort(tmp_path, **changes):
     env = {
         **os.environ,
         "RUNNER_TEMP": str(tmp_path),
-        "PROVIDER_VERSION": "0.2.0a55",
-        "FACADE_VERSION": "0.10.16",
-        "OWLRL_VERSION": "0.2.0a2",
+        "PROVIDER_VERSION": "0.2.12",
+        "FACADE_VERSION": "0.10.31",
+        "OWLRL_VERSION": "0.2.2",
         **changes,
     }
     return subprocess.run(
@@ -81,9 +81,9 @@ def test_actual_cohort_selector_retains_exact_reference_and_shared_versions(tmp_
     assert turbo["backend"] == "turbo_shared"
     assert turbo["requirements"] == {
         "rdflib": "==7.6.0",
-        "rdflib-turbo": "==0.2.0a55",
-        "owlrl-turbo": "==0.2.0a2",
-        "pyshacl-turbo": "==0.10.16",
+        "rdflib-turbo": "==0.2.12",
+        "owlrl-turbo": "==0.2.2",
+        "pyshacl-turbo": "==0.10.31",
     }
 
 
