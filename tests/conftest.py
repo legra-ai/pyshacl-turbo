@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -30,3 +31,11 @@ def canonical_release_project(tmp_path):
     for name, body in metadata.items():
         (tmp_path / name).write_bytes(body)
     return tmp_path
+
+
+@pytest.fixture
+def without_http_components(monkeypatch):
+    """Hide Sanic, as in an installation without the http extra."""
+    monkeypatch.setitem(sys.modules, "sanic", None)
+    for name in ("pyshacl_turbo.compat.sh_http", "pyshacl_turbo_ported.sh_http"):
+        monkeypatch.delitem(sys.modules, name, raising=False)

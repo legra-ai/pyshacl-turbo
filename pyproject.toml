@@ -41,11 +41,16 @@ test = [
     "owlrl-turbo>=0.2.1,<0.3",
     # SHACL-JS differential tests; pyduktape2 publishes wheels only up to CPython 3.13.
     "pyduktape2>=0.5,<0.6; python_version < '3.14'",
-]
-http = [
+    # The http extra: the server tests start the real service and never skip.
     "sanic>=22.12,<26",
     "sanic-cors==2.2.0",
-    "sanic-ext>=23.3,<23.6",
+    "sanic-ext>=23.3,<25.12",
+]
+http = [
+    # sanic-ext 25.12.0 needs an undeclared pydantic and rejects the ported OpenAPI types.
+    "sanic>=22.12,<26",
+    "sanic-cors==2.2.0",
+    "sanic-ext>=23.3,<25.12",
 ]
 owlrl = [
     "owlrl>=7.6.2,<8",

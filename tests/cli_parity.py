@@ -74,6 +74,8 @@ class CliCase:
     command: Command
     arguments: tuple[str, ...]
     environ: tuple[tuple[str, str], ...] = ()
+    # Hide Sanic, as in an installation without the http extra; test_http_server starts it.
+    without_http: bool = False
 
     def argv(self, directory: Path) -> list[str]:
         return [str(directory / arg) if arg in FILES else arg for arg in self.arguments]
@@ -85,6 +87,11 @@ class CliCase:
             if name not in {"PYSHACL_TURBO_ALIAS", "TURBO_ALIAS", "PYSHACL_SERVER", "PYSHACL_HTTP"}
         }
         env.update(self.environ)
+        if self.without_http:
+            hidden = directory / "without_http"
+            hidden.mkdir(exist_ok=True)
+            (hidden / "sanic.py").write_text("raise ImportError\n", encoding="utf-8")
+            env["PYTHONPATH"] = str(hidden)
         env["PYSHACL_TURBO_ALIAS"] = "1" if alias else "0"
         return run(launcher + self.argv(directory), env)
 
@@ -140,12 +147,13 @@ CASES = (
     ),
     CliCase("validate/sparql-mode-file", V, ("-q", "valid.ttl", "-s", "shapes.ttl")),
     CliCase("validate/sparql-mode-many", V, ("-q", "http://a", "http://b", "-s", "shapes.ttl")),
-    CliCase("validate/server-option", V, ("--server",)),
+    CliCase("validate/server-option", V, ("--server",), without_http=True),
     CliCase(
         "validate/server-environment",
         V,
         ("valid.ttl", "-s", "shapes.ttl"),
         (("PYSHACL_SERVER", "1"),),
+        without_http=True,
     ),
     CliCase("validate/rules-option", V, ("--rules", "valid.ttl", "-s", "rules.ttl")),
     CliCase("rules/expand", R, ("valid.ttl", "-s", "rules.ttl")),
