@@ -58,3 +58,46 @@ def test_structure_parity_excludes_only_result_messages():
     left, right = module.observe((False, graph, "")), module.observe((False, worded, ""))
     assert left["structure"] == right["structure"]
     assert left["graph"] != right["graph"]
+
+
+def test_repeated_call_arms_are_opt_in_and_change_the_graph():
+    module = harness()
+    assert set(module.REPEATED_ARMS) <= set(module.ARMS)
+    graph = Graph()
+    change = module.untimed_step("rdflib-changed", graph)
+    change()
+    first = set(graph)
+    change()
+    second = set(graph)
+    assert len(first) == len(second) == 1
+    assert first != second
+    assert module.untimed_step("rdflib-graph", graph) is None
+
+
+def test_repeated_call_table_compares_with_the_drop_in_time():
+    module = harness()
+    observation = {"conforms": True, "results": 0}
+
+    def arm(ms):
+        return {"median_cpu_ms": ms, "observation": observation}
+
+    report = {
+        "runs": [
+            {
+                "workload": "core",
+                "nodes": 1000,
+                "violating": False,
+                "arms": {
+                    "dropin": arm(10.0),
+                    "rdflib-first": arm(40.0),
+                    "rdflib-graph": arm(12.0),
+                    "rdflib-changed": arm(41.0),
+                },
+            }
+        ]
+    }
+    row = module.render_repeated(report, "median_cpu_ms").splitlines()[-1]
+    assert (
+        row
+        == "| core | 1,000 | conforming | 10.0 | 40.0 | 4.00 | 12.0 | 1.20 | 41.0 | 4.10 | yes |"
+    )

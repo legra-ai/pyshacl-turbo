@@ -9,6 +9,15 @@ published-wheel uv environments (created by releases.setup) and measures four ar
 - rdflib-graph: ``pyshacl_turbo.validate`` on a real RDFLib Graph (aliases off);
 - native: ``pyshacl_turbo.validate`` on an rdflib_turbo Dataset (aliases off).
 
+``--repeated`` adds two arms on the same real RDFLib Graph (aliases off), so the
+reuse of an unchanged graph's native copy (rdflib-turbo ADR 0091) is measured
+against its first call and against a changed graph:
+
+- rdflib-first: every call is a first call (the kept copy is released untimed);
+- rdflib-changed: one triple added and one removed, untimed, before every call.
+
+``rdflib-graph`` then measures the repeated call on an unchanged graph.
+
 Data and shapes are parsed outside the timer; every call passes the shapes graph,
 so shape compilation is inside every arm's timer, as in pySHACL user code. One
 warmup precedes the retained samples. A speedup is reported only when the
@@ -46,7 +55,10 @@ ARMS = {
     "dropin": ("turbo", {}),
     "rdflib-graph": ("turbo", {"TURBO_ALIAS": "0"}),
     "native": ("turbo", {"TURBO_ALIAS": "0"}),
+    "rdflib-first": ("turbo", {"TURBO_ALIAS": "0"}),
+    "rdflib-changed": ("turbo", {"TURBO_ALIAS": "0"}),
 }
+REPEATED_ARMS = ("rdflib-first", "rdflib-changed")
 ENVIRONMENTS = {
     "reference": {
         "id": "reference",
@@ -57,7 +69,7 @@ ENVIRONMENTS = {
         "id": "turbo",
         "backend": "published",
         "requirements": {
-            "rdflib-turbo": "==0.2.19",
+            "rdflib-turbo": "==0.2.21",
             "owlrl-turbo": "==0.2.6",
             "pyshacl-turbo": "==0.10.35",
             "rdflib": "==7.6.0",
@@ -67,8 +79,33 @@ ENVIRONMENTS = {
 
 
 # ---------------------------------------------------------------- worker side
+def untimed_step(arm, data_graph):
+    """The untimed step before each call of a repeated-call arm, or None."""
+    if arm == "rdflib-first":
+        import rdflib_turbo
+
+        return lambda: rdflib_turbo.release_input_copy(data_graph)
+    if arm == "rdflib-changed":
+        from rdflib import Literal, URIRef
+
+        predicate = URIRef("urn:benchmark:changed")
+        counter = iter(range(1 << 62))
+        previous = []
+
+        def change():
+            # One new row and one removed row: the row set is never the same.
+            row = (URIRef("urn:benchmark:subject"), predicate, Literal(next(counter)))
+            data_graph.add(row)
+            if previous:
+                data_graph.remove(previous.pop())
+            previous.append(row)
+
+        return change
+    return None
+
+
 def prepare(job):
-    """Parse data and shapes outside the timer; return the timed call."""
+    """Parse data and shapes outside the timer; return the timed call and its untimed step."""
     workload = WORKLOADS[job["workload"]]
     data = workload.data(job["nodes"], violating=job["violating"])
     shapes_text = workload.shapes()
@@ -82,7 +119,7 @@ def prepare(job):
         data_graph = rdflib.Graph().parse(data=data, format="turtle")
         shapes = rdflib.Graph().parse(data=shapes_text, format="turtle")
         validate = pyshacl.validate
-    elif arm == "rdflib-graph":
+    elif arm in {"rdflib-graph", *REPEATED_ARMS}:
         import rdflib
         from pyshacl_turbo import validate
 
@@ -98,7 +135,10 @@ def prepare(job):
         shapes = rdflib_turbo.Dataset().parse(data=shapes_text, format="turtle")
     else:
         raise ValueError(arm)
-    return lambda: validate(data_graph, shacl_graph=shapes, inference="none")
+    return (
+        lambda: validate(data_graph, shacl_graph=shapes, inference="none"),
+        untimed_step(arm, data_graph),
+    )
 
 
 def graph_digest(triples):
@@ -198,10 +238,12 @@ def worker(job):
     phases = []
     if job.get("phases"):
         install_phase_timers(spent)
-    run = prepare(job)
+    run, step = prepare(job)
     samples, cpu = [], []
     first = None
     for index in range(job["repeats"] + 1):
+        if step is not None:
+            step()
         cpu_start = time.process_time_ns()
         start = time.perf_counter_ns()
         value = run()
@@ -320,7 +362,16 @@ def pool(reports):
     return merged
 
 
-ARM_TITLES = {"dropin": "drop-in", "rdflib-graph": "RDFLib Graph", "native": "native Dataset"}
+ARM_TITLES = {
+    "dropin": "drop-in",
+    "rdflib-graph": "RDFLib Graph",
+    "native": "native Dataset",
+}
+REPEATED_TITLES = {
+    "rdflib-first": "RDFLib first call",
+    "rdflib-graph": "RDFLib repeated call",
+    "rdflib-changed": "RDFLib changed graph",
+}
 
 
 def ratio_cell(row, arm, key):
@@ -357,6 +408,38 @@ def render_table(report, key):
     return "\n".join(lines) + "\n"
 
 
+def render_repeated(report, key):
+    """Repeated-call table: each RDFLib arm against the drop-in (aliases on) time."""
+    header = ["Workload", "Nodes", "Data", "drop-in ms"]
+    for title in REPEATED_TITLES.values():
+        header += [f"{title} ms", "× drop-in"]
+    header.append("Reports identical")
+    lines = ["| " + " | ".join(header) + " |", "|---|---:|---|" + "---:|" * (len(header) - 3)]
+    for row in report["runs"]:
+        dropin = row["arms"].get("dropin")
+        cells = [
+            row["workload"],
+            f"{row['nodes']:,}",
+            "violating" if row["violating"] else "conforming",
+            f"{dropin[key]:,.1f}" if dropin else "—",
+        ]
+        for arm in REPEATED_TITLES:
+            value = row["arms"].get(arm)
+            if value is None:
+                cells += ["—", "—"]
+                continue
+            ratio = f"{value[key] / dropin[key]:.2f}" if dropin else "—"
+            cells += [f"{value[key]:,.1f}", ratio]
+        observations = [
+            row["arms"][arm]["observation"]
+            for arm in ("reference", "dropin", "native", *REPEATED_TITLES)
+            if arm in row["arms"]
+        ]
+        cells.append("yes" if all(o == observations[0] for o in observations) else "no")
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
 def render_changes(baseline, report):
     """CPU milliseconds and speedup over pySHACL, each as baseline → report."""
     before = {(row["workload"], row["nodes"], row["violating"]): row for row in baseline["runs"]}
@@ -382,12 +465,17 @@ def render_changes(baseline, report):
 def write_report(report, output):
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2) + "\n")
-    output.with_suffix(".md").write_text(
+    text = (
         "Median CPU milliseconds per call (headline):\n\n"
         + render_table(report, "median_cpu_ms")
         + "\nMedian wall milliseconds per call:\n\n"
         + render_table(report, "median_ms")
     )
+    if any(arm in row["arms"] for row in report["runs"] for arm in REPEATED_ARMS):
+        text += "\nRepeated calls, median CPU milliseconds per call:\n\n" + render_repeated(
+            report, "median_cpu_ms"
+        )
+    output.with_suffix(".md").write_text(text)
 
 
 def main():
@@ -406,7 +494,7 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "benchmark-artifacts/realistic.json")
     parser.add_argument("--workloads", nargs="+", default=list(WORKLOADS))
     parser.add_argument("--nodes", type=int, nargs="+", default=[1000, 10000, 100000])
-    parser.add_argument("--arms", nargs="+", default=list(ARMS))
+    parser.add_argument("--arms", nargs="+", choices=list(ARMS))
     parser.add_argument("--timeout", type=float, default=3600)
     parser.add_argument(
         "--noisy",
@@ -415,6 +503,11 @@ def main():
     )
     parser.add_argument("--profile", type=Path, help="Directory for one cProfile per cell/arm")
     parser.add_argument("--python", default="3.13")
+    parser.add_argument(
+        "--repeated",
+        action="store_true",
+        help="Add the first-call and changed-graph arms of the repeated-call mode",
+    )
     parser.add_argument(
         "--phases", action="store_true", help="Time turbo's Python phase boundaries per call"
     )
@@ -431,6 +524,8 @@ def main():
     if args.compare:
         print(render_changes(*(json.loads(path.read_text()) for path in args.compare)), end="")
         return
+    if args.arms is None:
+        args.arms = [arm for arm in ARMS if args.repeated or arm not in REPEATED_ARMS]
     releases = load("releases", ROOT / "benchmarks/releases.py")
     executables, identities = {}, {}
     for name, env in ENVIRONMENTS.items():
