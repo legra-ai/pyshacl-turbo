@@ -12,9 +12,9 @@ MUTABLE = {
     ".benchmark-history-format.json",
     "README.md",
     "history.json",
-    "latest-ubuntu-latest.json.gz",
+    "latest-ubuntu-latest.json.xz",
     "latest-ubuntu-latest.md",
-    "latest-macos-latest.json.gz",
+    "latest-macos-latest.json.xz",
     "latest-macos-latest.md",
 }
 HEAD = "a" * 40
@@ -86,7 +86,7 @@ def publish(bench, execute, additions, limit):
         MESSAGE,
         additions,
         "123-1",
-        prepare_tree=lambda base, batch: "c" * 40,
+        prepare_tree=lambda base, batch, deletions: "c" * 40,
         max_bytes=limit,
     )
 
@@ -172,6 +172,9 @@ def test_main_uses_bounded_signed_transport_for_complete_reports(tmp_path, monke
     def run(*arguments):
         if arguments[1] == "ls-remote":
             return HEAD + " refs/heads/benchmark-results"
+        if "ls-tree" in arguments:
+            assert arguments[-2:] == bench.RETIRED_ALIASES
+            return "\n".join(bench.RETIRED_ALIASES)
         assert arguments[-2:] == ("rev-parse", "HEAD")
         return HEAD
 
@@ -182,7 +185,9 @@ def test_main_uses_bounded_signed_transport_for_complete_reports(tmp_path, monke
     monkeypatch.setattr(bench, "run", run)
     monkeypatch.setattr(bench, "clone_history", clone_history)
     monkeypatch.setattr(bench, "api", execute)
-    monkeypatch.setattr(bench, "expected_tree", lambda checkout, base, batch: "c" * 40)
+    monkeypatch.setattr(
+        bench, "expected_tree", lambda checkout, base, batch, deletions=(): "c" * 40
+    )
     monkeypatch.setattr(bench, "MAX_COMMIT_REQUEST_BYTES", limit, raising=False)
     monkeypatch.setattr(
         sys,
@@ -201,8 +206,53 @@ def test_main_uses_bounded_signed_transport_for_complete_reports(tmp_path, monke
     )
     bench.main()
     assert len(state["requests"]) == 2
+    retired = state["requests"][-1]["fileChanges"]["deletions"]
+    assert retired == [{"path": path} for path in bench.RETIRED_ALIASES]
+    assert all(not request["fileChanges"]["deletions"] for request in state["requests"][:-1])
     assert state["files"] == {item["path"]: item["contents"] for item in additions}
     for item in additions:
         assert (
             base64.b64decode(state["files"][item["path"]]) == (staged / item["path"]).read_bytes()
         )
+
+
+def test_unexpected_retirement_fails_before_any_write():
+    bench, additions = module(), files()
+    limit = max(payload_size(bench, [item]) for item in additions) + 50
+    execute, state = client(limit)
+    with pytest.raises(ValueError, match="retired"):
+        bench.publish_additions(
+            execute,
+            "owner/repo",
+            "benchmark-results",
+            HEAD,
+            MESSAGE,
+            additions,
+            "123-1",
+            prepare_tree=lambda base, batch, deletions: "c" * 40,
+            retired=["history.json"],
+            max_bytes=limit,
+        )
+    assert state["requests"] == []
+
+
+def test_signed_requests_stay_far_below_the_gateway_timeout_size():
+    """Requests of tens of megabytes time out with HTTP 504 (run 50968383310)."""
+    assert module().MAX_COMMIT_REQUEST_BYTES <= 12_000_000
+
+
+def test_raw_reports_use_long_window_compression(tmp_path):
+    bench = module()
+    source, staged = tmp_path / "input", tmp_path / "staged"
+    artifacts(source)
+    for report in source.glob("*/releases.json"):
+        data = json.loads(report.read_text())
+        block = random.Random(1).randbytes(200_000).hex()
+        data["runs"] = [{"mode": "rdfs", "output": block} for _ in range(20)]
+        report.write_text(json.dumps(data))
+    bench.stage_reports(source, staged, "123-1", "https://github.com/owner/repo/actions/runs/123")
+    for platform in bench.PLATFORMS:
+        plain = (source / f"pipeline-reports-{platform}/releases.json").stat().st_size
+        raw = staged / f"runs/123-1/{platform}/releases.json.xz"
+        assert raw.stat().st_size * 10 < plain  # gzip's 32 KiB window cannot reach 10x here
+        assert (staged / f"latest-{platform}.json.xz").read_bytes() == raw.read_bytes()

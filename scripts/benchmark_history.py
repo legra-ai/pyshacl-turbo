@@ -2,8 +2,8 @@
 
 import argparse
 import base64
-import gzip
 import json
+import lzma
 import os
 import re
 import shutil
@@ -15,8 +15,14 @@ from time import sleep
 
 PLATFORMS = {"ubuntu-latest", "macos-latest"}
 FORMAT = {"schema": 1, "kind": "turbo-pipeline-history"}
-# Below the observed 45 MB endpoint limit; sizes include the complete JSON request.
-MAX_COMMIT_REQUEST_BYTES = 40_000_000
+# createCommitOnBranch answers HTTP 504 for requests of tens of megabytes, so
+# every signed request stays small; sizes include the complete JSON request.
+MAX_COMMIT_REQUEST_BYTES = 12_000_000
+# Raw reports repeat long runs that gzip's 32 KiB window cannot see; xz shrinks
+# them about fivefold relative to gzip, keeping each signed request bounded.
+RAW_SUFFIX = "json.xz"
+# Aliases written by earlier publishers; the atomic alias commit retires them.
+RETIRED_ALIASES = tuple(f"latest-{platform}.json.gz" for platform in sorted(PLATFORMS))
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 from upstream_support.process_launch import Popen
@@ -45,9 +51,10 @@ def stage_reports(artifacts, destination, run_id, run_url):
         directory.mkdir(parents=True)
         shutil.copy2(source / "releases.md", directory / "releases.md")
         shutil.copytree(source / "locks", directory / "locks")
-        raw = gzip.compress((source / "releases.json").read_bytes(), mtime=0)
-        (directory / "releases.json.gz").write_bytes(raw)
-        (destination / f"latest-{platform}.json.gz").write_bytes(raw)
+        raw = directory / f"releases.{RAW_SUFFIX}"
+        with (source / "releases.json").open("rb") as plain, lzma.open(raw, "wb") as packed:
+            shutil.copyfileobj(plain, packed, 1 << 20)
+        shutil.copy2(raw, destination / f"latest-{platform}.{RAW_SUFFIX}")
         shutil.copy2(source / "releases.md", destination / f"latest-{platform}.md")
         products = report["environments"]["candidate"]["identity"]["packages"]
         versions = {
@@ -61,7 +68,7 @@ def stage_reports(artifacts, destination, run_id, run_url):
                 "revision": report["source_revision"],
                 "versions": versions,
                 "report": (relative / "releases.md").as_posix(),
-                "raw": (relative / "releases.json.gz").as_posix(),
+                "raw": (relative / f"releases.{RAW_SUFFIX}").as_posix(),
                 "workflow": run_url,
             }
         )
@@ -84,7 +91,7 @@ def stage_reports(artifacts, destination, run_id, run_url):
             f"{name} {version}" for name, version in sorted(entry["versions"].items())
         )
         lines.append(
-            f"| {entry['date']} | {entry['platform']} | {versions} | [report]({entry['report']}) | [JSON.gz]({entry['raw']}) | [run]({entry['workflow']}) |"
+            f"| {entry['date']} | {entry['platform']} | {versions} | [report]({entry['report']}) | [raw]({entry['raw']}) | [run]({entry['workflow']}) |"
         )
     (destination / "README.md").write_text("\n".join(lines) + "\n")
 
@@ -201,7 +208,7 @@ def signed_commit(
     return tip
 
 
-def expected_tree(checkout, base, additions):
+def expected_tree(checkout, base, additions, deletions=()):
     """Build the whole expected tree with a private index, preserving every other file."""
     with tempfile.TemporaryDirectory(prefix="turbo-history-index-") as temporary:
         environment = {**os.environ, "GIT_INDEX_FILE": str(Path(temporary) / "index")}
@@ -222,6 +229,8 @@ def expected_tree(checkout, base, additions):
                 input_bytes=base64.b64decode(addition["contents"], validate=True),
             )
             git("update-index", "--add", "--cacheinfo", "100644", blob, addition["path"])
+        for path in deletions:
+            git("update-index", "--force-remove", path)
         # Unchanged immutable blobs remain promised by the authoritative remote.
         return git("write-tree", "--missing-ok")
 
@@ -236,12 +245,16 @@ def publish_additions(
     run_id,
     *,
     prepare_tree,
+    retired=(),
     max_bytes=MAX_COMMIT_REQUEST_BYTES,
 ):
     mutable_names = {"README.md", "history.json", ".benchmark-history-format.json"}
     mutable_names.update(
-        f"latest-{platform}.{suffix}" for platform in PLATFORMS for suffix in ("md", "json.gz")
+        f"latest-{platform}.{suffix}" for platform in PLATFORMS for suffix in ("md", RAW_SUFFIX)
     )
+    retired = list(retired)
+    if not set(retired) <= set(RETIRED_ALIASES):
+        raise ValueError(f"Unexpected retired history files: {retired}")
     immutable, mutable, seen = [], [], set()
     for addition in files:
         path = addition["path"]
@@ -257,15 +270,15 @@ def publish_additions(
     if {item["path"] for item in mutable} != mutable_names:
         raise ValueError("History publication requires all seven mutable files")
 
-    def request_bytes(additions):
-        payload = commit_payload(repository, branch, head, message, additions, [])
+    def request_bytes(additions, deletions=()):
+        payload = commit_payload(repository, branch, head, message, additions, deletions)
         return len(json.dumps(payload).encode("utf-8"))
 
     # Preflight the entire plan before even immutable files become visible.
     for addition in files:
         if request_bytes([addition]) > max_bytes:
             raise ValueError(f"History file exceeds the signed request limit: {addition['path']}")
-    if request_bytes(mutable) > max_bytes:
+    if request_bytes(mutable, retired) > max_bytes:
         raise ValueError("Mutable history files exceed one atomic signed request")
     batches, batch = [], []
     for addition in immutable:
@@ -277,16 +290,16 @@ def publish_additions(
             batch = candidate
     if batch:
         batches.append(batch)
-    batches.append(mutable)
+    plan = [(batch, []) for batch in batches] + [(mutable, retired)]
     trees, tree = [], head
-    for additions in batches:
-        tree = prepare_tree(tree, additions)
+    for additions, deletions in plan:
+        tree = prepare_tree(tree, additions, deletions)
         trees.append(tree)
-    for additions, tree in zip(batches, trees, strict=True):
-        if request_bytes(additions) > max_bytes:
+    for (additions, deletions), tree in zip(plan, trees, strict=True):
+        if request_bytes(additions, deletions) > max_bytes:
             raise ValueError("History commit exceeds the signed request limit")
         head = signed_commit(
-            client, repository, branch, head, message, additions, [], expected_tree=tree
+            client, repository, branch, head, message, additions, deletions, expected_tree=tree
         )
     # Signature verification follows each mutation. A final verification failure
     # is reported, but cannot roll back aliases already written by that mutation.
@@ -301,7 +314,7 @@ def additions(directory, run_id):
     files += [
         directory / f"latest-{platform}.{suffix}"
         for platform in PLATFORMS
-        for suffix in ("md", "json.gz")
+        for suffix in ("md", RAW_SUFFIX)
     ]
     return [
         {
@@ -370,6 +383,9 @@ def main():
         head = run("git", "-C", checkout, "rev-parse", "HEAD")
         stage_reports(args.artifacts, checkout, args.run_id, args.run_url)
         files = additions(checkout, args.run_id)
+        retired = run(
+            "git", "-C", checkout, "ls-tree", "--name-only", "HEAD", "--", *RETIRED_ALIASES
+        )
         publish_additions(
             api,
             args.repository,
@@ -378,7 +394,10 @@ def main():
             f"perf(history): record measured pipeline run {args.run_id}",
             files,
             args.run_id,
-            prepare_tree=lambda base, batch: expected_tree(checkout, base, batch),
+            prepare_tree=lambda base, batch, deletions: expected_tree(
+                checkout, base, batch, deletions
+            ),
+            retired=retired.splitlines(),
             max_bytes=MAX_COMMIT_REQUEST_BYTES,
         )
 
