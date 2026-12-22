@@ -304,11 +304,3 @@ kind = "intentional"
 baseline = "pyshacl"
 reason = "Beyond pySHACL: Turbo implements sh:uniqueValuesFor for nested sh:node validation against the reached shape target set and matches the original W3C validation report; pySHACL ignores this constraint."
 adr = "docs/adr/0047-conformance-divergence-ledger.md"
-
-[[divergence]]
-suite = "direct-contract"
-case = "report-text/invalid-html-literal"
-kind = "gap"
-baseline = "pyshacl"
-reason = "pySHACL prints an rdf:HTML literal's ' = <converted value>' suffix only when html5rdf parses it strictly; the native engine cannot reproduce html5rdf's parse errors, so it always prints the DocumentFragment suffix."
-adr = "docs/adr/0047-conformance-divergence-ledger.md"
