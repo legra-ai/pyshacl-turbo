@@ -51,32 +51,42 @@ Measured **21 December 2026** on an Apple M3 Max shared with other work, CPython
 
 #### One small constraint
 
-For a single property shape on a real RDFLib graph the gain was **1.4×–1.6×**, with
-an identical report, in an earlier release:
+For a single property shape the drop-in setup is **2.6×–4.3×** faster than pySHACL,
+with an identical report. Handing pyshacl-turbo a graph from the original RDFLib
+(aliases off) gains only **1.4×–1.7×**: that cost is the copy of the whole graph
+into the native store on every call, which the drop-in default avoids because the
+graph is already native.
 
-| Validation | pySHACL (ms) | pyshacl-turbo (ms) | Speedup | pySHACL peak (MiB) | Turbo peak (MiB) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 100 nodes | 3.70 | 2.68 | **1.38×** | 61.04 | 76.98 |
-| 1,000 nodes | 32.51 | 20.73 | **1.57×** | 66.72 | 82.08 |
-| 10,000 nodes | 345.29 | 227.59 | **1.52×** | 128.80 | 143.35 |
+| Validation | pySHACL (ms) | Drop-in, aliases on (ms) | Speedup | Original RDFLib graph, aliases off (ms) | Speedup | pySHACL peak (MiB) | Drop-in peak (MiB) | Aliases-off peak (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 nodes | 3.73 | 1.43 | **2.60×** | 2.70 | **1.37×** | 61.05 | 80.29 | 78.59 |
+| 1,000 nodes | 32.11 | 7.54 | **4.26×** | 20.31 | **1.59×** | 66.75 | 82.52 | 83.89 |
+| 10,000 nodes | 338.01 | 82.71 | **4.09×** | 197.06 | **1.72×** | 128.75 | 115.03 | 145.23 |
 
 Each call validates one public `validate()` input against a property shape with
 `sh:minCount`/`sh:maxCount`, without inference, and builds the full report graph
-and text. Shapes are parsed before timing. pyshacl-turbo uses **15–16 MiB more
-peak memory** in these runs.
+and text. Shapes are parsed before timing. The two turbo arms come from two runs,
+each with its own pySHACL arm; pySHACL times and peaks are from the drop-in run
+(the other run measured 3.68 / 32.32 / 339.35 ms), and each speedup is against
+its own run. The drop-in setup uses 15–20 MiB more peak memory than pySHACL up to
+1,000 nodes and 14 MiB less at 10,000; with aliases off turbo uses 16–18 MiB more.
 
-Measured **17 December 2026** on a GitHub-hosted Ubuntu 24.04 x86-64 runner
+Measured **21 December 2026** on GitHub-hosted Ubuntu 24.04 x86-64 runners
 (Intel Xeon 6975P-C, 4 vCPUs), CPython **3.15.2**, uv **0.13.7**. Originals:
-**RDFLib 7.6.0 / OWL-RL 7.6.2 / pySHACL 0.40.2**. Turbo: **rdflib-turbo 0.2.4 /
-owlrl-turbo 0.2.1 / pyshacl-turbo 0.10.27**. Each arm installs registry wheels
-in its own isolated uv project. Times are medians of seven calls after one warmup;
-inputs are rebuilt outside the timer. Peak memory is the median whole-process RSS
-of three separate cold processes, including imports and retained results. Every
-speedup requires complete, stable output equality with the original package.
-These synthetic fixtures do not establish universal speedups.
-See [all samples](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/published-phases-2026-12-17.md),
-[the raw evidence](https://github.com/legra-ai/pyshacl-turbo/raw/refs/heads/main/benchmarks/published-phases-2026-12-17.json.gz)
-and [the measured run](https://github.com/legra-ai/pyshacl-turbo/actions/runs/49954772015).
+**RDFLib 7.6.0 / OWL-RL 7.6.2 / pySHACL 0.40.2**. Turbo: **rdflib-turbo 0.2.17 /
+owlrl-turbo 0.2.4 / pyshacl-turbo 0.10.33**. Each arm installs registry wheels
+in its own isolated uv project; the pySHACL arm never uses the turbo aliases.
+Times are medians of seven calls after one warmup; inputs are rebuilt outside the
+timer. Peak memory is the median whole-process RSS of three separate cold
+processes, including imports and retained results. Every speedup requires
+complete, stable output equality with the original package. These synthetic
+fixtures do not establish universal speedups.
+Drop-in: [samples](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/published-phases-2026-12-21-alias-on.md),
+[raw evidence](https://github.com/legra-ai/pyshacl-turbo/raw/refs/heads/main/benchmarks/published-phases-2026-12-21-alias-on.json.gz),
+[run](https://github.com/legra-ai/pyshacl-turbo/actions/runs/50929244635).
+Aliases off: [samples](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/published-phases-2026-12-21-alias-off.md),
+[raw evidence](https://github.com/legra-ai/pyshacl-turbo/raw/refs/heads/main/benchmarks/published-phases-2026-12-21-alias-off.json.gz),
+[run](https://github.com/legra-ai/pyshacl-turbo/actions/runs/50929271063).
 
 ### With the other turbo packages
 
