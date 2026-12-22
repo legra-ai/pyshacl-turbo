@@ -52,4 +52,4 @@ def test_history_links_use_url_paths_with_windows_relative_paths(tmp_path, monke
     assert len(rows) == 2
     for row in rows:
         assert row["report"] == f"runs/123-1/{row['platform']}/releases.md"
-        assert row["raw"] == f"runs/123-1/{row['platform']}/releases.json.gz"
+        assert row["raw"] == f"runs/123-1/{row['platform']}/releases.json.xz"

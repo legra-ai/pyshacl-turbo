@@ -1,8 +1,8 @@
 """Only complete successful platform measurements enter public history."""
 
-import gzip
 import importlib.util
 import json
+import lzma
 from pathlib import Path
 
 import pytest
@@ -43,8 +43,8 @@ def test_history_preserves_raw_measurements_locks_and_previous_runs(tmp_path):
     bench.stage_reports(source, destination, "123-1", "https://github.com/example/run/123")
     bench.stage_reports(source, destination, "124-1", "https://github.com/example/run/124")
     assert len(json.loads((destination / "history.json").read_text())) == 4
-    raw = destination / "runs/123-1/ubuntu-latest/releases.json.gz"
-    assert json.loads(gzip.decompress(raw.read_bytes()))["source_revision"] == "a" * 40
+    raw = destination / "runs/123-1/ubuntu-latest/releases.json.xz"
+    assert json.loads(lzma.decompress(raw.read_bytes()))["source_revision"] == "a" * 40
     assert (destination / "runs/123-1/macos-latest/locks/candidate/uv.lock").exists()
     assert not list(destination.rglob("*.env"))
     assert "runs/124-1" in (destination / "README.md").read_text()

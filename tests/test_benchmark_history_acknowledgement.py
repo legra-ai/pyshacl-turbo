@@ -112,7 +112,7 @@ def test_exact_whole_tree_is_required_before_the_next_mutable_batch(
     trees = iter([expected, bench.expected_tree(root, expected, mutable)])
     original = bench.expected_tree
 
-    def prepare(base, additions):
+    def prepare(base, additions, deletions):
         return next(trees)
 
     def existing_tree(checkout, base, additions):
@@ -182,3 +182,18 @@ def test_tree_preparation_does_not_change_the_clone_index_or_working_tree(tmp_pa
         if p.is_file() and ".git" not in p.parts
     }
     assert bench.run("git", "-C", root, "status", "--porcelain") == ""
+
+
+def test_expected_tree_retires_legacy_aliases_and_keeps_everything_else(tmp_path):
+    bench, root, head = repository(tmp_path)
+    legacy = root / bench.RETIRED_ALIASES[0]
+    legacy.write_text("legacy alias")
+    bench.run("git", "-C", root, "add", ".")
+    tree = bench.run("git", "-C", root, "write-tree")
+    head = bench.run("git", "-C", root, "commit-tree", tree, "-p", head, "-m", "legacy")
+    change = [addition("history.json", b"[]\n")]
+    expected = bench.expected_tree(root, head, change, [bench.RETIRED_ALIASES[0]])
+    names = bench.run("git", "-C", root, "ls-tree", "-r", "--name-only", expected).splitlines()
+    assert bench.RETIRED_ALIASES[0] not in names
+    assert "older/retained.txt" in names
+    assert bench.run("git", "-C", root, "show", expected + ":history.json") == "[]"
