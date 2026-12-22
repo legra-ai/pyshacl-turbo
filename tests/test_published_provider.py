@@ -163,6 +163,30 @@ def test_source_metadata_selects_the_owners_compiler_without_a_facade_toolchain(
     assert len(calls) == 2
 
 
+def test_source_metadata_decodes_cargo_output_as_utf8_on_any_locale(tmp_path, monkeypatch):
+    # cargo prints UTF-8; Windows runners default text=True pipes to cp1252.
+    helper = module()
+    (tmp_path / "Cargo.toml").write_text(
+        '[dependencies]\npyshacl-turbo-engine={path="crates/engine"}\n'
+    )
+    (tmp_path / "rust-toolchain.toml").write_text('[toolchain]\nchannel="1.99.1"\n')
+    (tmp_path / "pyproject.toml").write_text(
+        '[build-system]\nrequires=["maturin==1.16.0"]\n'
+        '[tool.maturin]\nprofile="release"\nlocked=true\nfeatures=["pyo3/extension-module","pyo3/abi3-py311","persistence"]\n'
+    )
+
+    def run(command, **kwargs):
+        if command[0] == "rustc":
+            raw = b"rustc 1.99.1 (fixture)\nhost: x86_64-unknown-linux-gnu\n"
+        else:
+            raw = json.dumps({"description": "\u0101\u2014 entities"}, ensure_ascii=False).encode()
+        return SimpleNamespace(stdout=raw.decode(kwargs.get("encoding") or "cp1252"))
+
+    monkeypatch.setattr(helper.subprocess, "run", run)
+    metadata, _ = helper.metadata(tmp_path)
+    assert metadata == {"description": "\u0101\u2014 entities"}
+
+
 @pytest.mark.parametrize(
     "features",
     [

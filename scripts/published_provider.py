@@ -89,7 +89,11 @@ def metadata(owner):
     if not re.fullmatch(r"\d+\.\d+\.\d+", expected):
         raise ValueError("Native source identity requires an exact pinned compiler")
     rustc = subprocess.run(
-        ["rustc", "+" + expected, "-vV"], check=True, text=True, capture_output=True
+        ["rustc", "+" + expected, "-vV"],
+        check=True,
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
     ).stdout
     if not rustc.startswith("rustc " + expected + " "):
         raise ValueError("Native source identity requires its exact pinned compiler")
@@ -112,7 +116,8 @@ def metadata(owner):
         "--features",
         ",".join(maturin["features"]),
     ]
-    result = subprocess.run(command, check=True, text=True, capture_output=True)
+    # cargo writes UTF-8 whatever the host locale (cp1252 on Windows).
+    result = subprocess.run(command, check=True, text=True, encoding="utf-8", capture_output=True)
     return json.loads(result.stdout), {"rustc": rustc, "command": command, "maturin": maturin}
 
 
