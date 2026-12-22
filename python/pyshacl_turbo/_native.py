@@ -15,6 +15,7 @@ ConstraintLoadFailure = _bindings.ConstraintLoadFailure
 parse_rdf = _bindings.parse_rdf
 ShapesInput = _bindings.ShapesInput
 BooleanInput = _bindings.BooleanInput
+release_input_copy = _bindings._INPUT_COPIES.release
 SelectedLiteralReport = _bindings.SelectedLiteralReport
 additions = _bindings.additions
 infer = _bindings.infer

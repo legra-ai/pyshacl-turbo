@@ -136,11 +136,23 @@ __all__ = [
     "load_from_source",
     "meta_validate",
     "prepare_target_data",
+    "release",
     "resolve_conformance",
     "shacl_rules",
     "validate",
     "validate_each",
 ]
+
+
+def release(graph):
+    """Release the native copy kept for an exact RDFLib ``Graph``; whether one was kept.
+
+    Validating an exact ``rdflib.Graph`` on its own ``Memory`` store keeps its
+    native copy and reuses it while the graph holds the very same rows
+    (rdflib-turbo ADR 0091). The copy is otherwise released with its store or
+    when newer graphs replace it.
+    """
+    return _native.release_input_copy(graph)
 
 
 @lru_cache(maxsize=128)
