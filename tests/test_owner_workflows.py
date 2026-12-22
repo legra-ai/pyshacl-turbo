@@ -314,7 +314,7 @@ def test_companion_test_dependency_accepts_only_stable_maintenance():
     requirement = next(
         Requirement(value) for value in requirements if Requirement(value).name == "owlrl-turbo"
     )
-    for supported in ("0.2.1", "0.2.2"):
+    for supported in ("0.2.5", "0.2.6"):
         assert requirement.specifier.contains(supported, prereleases=True)
-    for unsupported in ("0.2.0a15", "0.3.0"):
+    for unsupported in ("0.2.0a15", "0.2.4", "0.3.0"):
         assert not requirement.specifier.contains(unsupported, prereleases=True)

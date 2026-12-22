@@ -5,13 +5,13 @@ requires-python = ">=3.13"
 dependencies = [
     "html5rdf==1.2.1",
     "owlrl==7.6.2",
-    "owlrl-turbo==0.2.2",
+    "owlrl-turbo==0.2.6",
     "packaging==26.4",
     "prettytable==3.19.0",
     "pyparsing==3.3.4",
     "pyshacl==0.40.1",
-    "pyshacl-turbo==0.10.31",
+    "pyshacl-turbo==0.10.35",
     "rdflib==7.6.0",
-    "rdflib-turbo==0.2.11",
+    "rdflib-turbo==0.2.19",
     "wcwidth==0.9.6",
 ]

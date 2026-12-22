@@ -55,9 +55,10 @@ Reports retain their selected matrix, so these two comparisons stay identifiable
 The [matrix](releases.json) compares four separately locked uv environments:
 
 1. Original RDFLib 7.6.0, OWL-RL 7.6.2 and pySHACL 0.40.1.
-2. The first stable turbo baseline, `turbo-stable-0-2-1`: rdflib-turbo 0.2.1,
-   owlrl-turbo 0.2.1 and pyshacl-turbo 0.10.27. They are the oldest releases whose
-   declared requirements name no alpha version. This row deliberately uses the
+2. The oldest published turbo baseline, `turbo-stable-0-2-17`: rdflib-turbo 0.2.17,
+   owlrl-turbo 0.2.5 and pyshacl-turbo 0.10.34. pyshacl-turbo 0.10.34 and
+   owlrl-turbo 0.2.5 are the oldest releases still on PyPI, and both require
+   rdflib-turbo 0.2.17 or later. This row deliberately uses the
    native-to-RDFLib handoff, not the shared dataset these releases also support.
 3. The latest compatible published turbo versions, resolved once into a retained
    uv lock. Their declared runtime capabilities select the shared or historical
@@ -67,7 +68,10 @@ The [matrix](releases.json) compares four separately locked uv environments:
 
 Reports from before 2026-12-21 label their baseline `turbo-historical`. It was
 rdflib-turbo/owlrl-turbo 0.1.0a2 with pyshacl-turbo 0.2.4. Those alphas are deleted
-from PyPI, so do not compare that row with `turbo-stable-0-2-1`.
+from PyPI, so do not compare that row with `turbo-stable-0-2-17`. Reports from
+before 2026-12-22 label it `turbo-stable-0-2-1`: rdflib-turbo 0.2.1, owlrl-turbo
+0.2.1 and pyshacl-turbo 0.10.27. Those owlrl-turbo and pyshacl-turbo releases are deleted
+from PyPI too.
 
 The wheel builder rejects tracked edits and untracked inputs before building.
 It builds every source archive from a separate detached Git checkout, including

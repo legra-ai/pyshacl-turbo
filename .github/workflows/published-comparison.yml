@@ -6,7 +6,7 @@ on:
       provider:
         description: Exact published rdflib-turbo version
         required: true
-        default: '0.2.12'
+        default: '0.2.19'
         type: string
       facade:
         description: Exact published pyshacl-turbo version compatible with that provider
@@ -15,7 +15,7 @@ on:
       owlrl:
         description: Exact published owlrl-turbo version
         required: true
-        default: '0.2.2'
+        default: '0.2.6'
         type: string
       scope:
         description: Shared trio pipeline, or each product's own phase measured alone
