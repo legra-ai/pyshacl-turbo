@@ -26,7 +26,7 @@ class AuthorityTests(unittest.TestCase):
     def test_execution_peer_includes_published_maintenance(self):
         lock = tomllib.loads((ROOT / "uv.lock").read_text())
         (peer,) = [item for item in lock["package"] if item["name"] == "owlrl-turbo"]
-        self.assertGreaterEqual(Version(peer["version"]), Version("0.2.1"))
+        self.assertGreaterEqual(Version(peer["version"]), Version("0.2.5"))
 
     def test_current_bounded_requirement_selects_the_exact_locked_registry_peer(self):
         lock = tomllib.loads((ROOT / "uv.lock").read_text())

@@ -57,9 +57,9 @@ ENVIRONMENTS = {
         "id": "turbo",
         "backend": "published",
         "requirements": {
-            "rdflib-turbo": "==0.2.13",
-            "owlrl-turbo": "==0.2.2",
-            "pyshacl-turbo": "==0.10.31",
+            "rdflib-turbo": "==0.2.19",
+            "owlrl-turbo": "==0.2.6",
+            "pyshacl-turbo": "==0.10.35",
             "rdflib": "==7.6.0",
         },
     },

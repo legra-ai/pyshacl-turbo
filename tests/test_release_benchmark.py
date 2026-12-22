@@ -113,7 +113,7 @@ def test_candidate_gate_uses_pinned_baselines_and_keeps_published_health_monitor
     environments = bench.validate_matrix(candidate)
     assert {env["id"] for env in environments} == {
         "python-reference",
-        "turbo-stable-0-2-1",
+        "turbo-stable-0-2-17",
         "candidate",
     }
     for env in environments:

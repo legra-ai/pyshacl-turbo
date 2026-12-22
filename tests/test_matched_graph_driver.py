@@ -75,9 +75,9 @@ def test_matrix_has_distinct_frozen_and_jointly_resolved_compatible_roles():
     matrix = json.loads((ROOT / "benchmarks/matched-graph-releases.json").read_text())
     environments = driver.validate_cohort(matrix)
     assert environments["baseline"]["requirements"] == {
-        "rdflib-turbo": "==0.2.1",
-        "owlrl-turbo": "==0.2.1",
-        "pyshacl-turbo": "==0.10.27",
+        "rdflib-turbo": "==0.2.17",
+        "owlrl-turbo": "==0.2.5",
+        "pyshacl-turbo": "==0.10.34",
         "rdflib": "==7.6.0",
     }
     latest = environments["latest-compatible-released"]["requirements"]
@@ -109,7 +109,7 @@ def test_complete_artifact_manifest_does_not_reference_unpublished_virtualenvs(t
         "locks/baseline/uv.lock",
         "originals/provider.whl",
         "originals/provider.tar.gz",
-        "released-stable-0-2-1/.venv/data.json",
+        "released-stable-0-2-17/.venv/data.json",
     ]
     for name in paths:
         path = tmp_path / name
