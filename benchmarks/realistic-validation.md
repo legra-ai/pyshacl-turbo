@@ -228,9 +228,10 @@ Observations:
   order can differ in any run (core, nested, paths). In DCAT-AP, whose shapes graph binds SHACL to
   `shacl:`, pySHACL writes `Value is not of Node Kind shacl:BlankNodeOrIRI` and turbo writes
   `… sh:BlankNodeOrIRI`. The logical workload, † in the earlier run, now has complete equality.
-- **The one-constraint comparison** in the [README](../README.md#shacl-validation) (1.4–1.6×) is a
-  different case on a different machine with earlier releases (rdflib-turbo 0.2.4, pyshacl-turbo
-  0.10.27). It was not measured again here.
+- **The one-constraint comparison** in the [README](../README.md#one-small-constraint) is a
+  different case on a different machine (GitHub-hosted Ubuntu, rdflib-turbo 0.2.17, pyshacl-turbo
+  0.10.33): 2.6–4.3× with the drop-in aliases on, 1.4–1.7× when turbo copies a graph from the
+  original RDFLib on every call. It was not measured here.
 
 ## Where turbo's time goes
 
