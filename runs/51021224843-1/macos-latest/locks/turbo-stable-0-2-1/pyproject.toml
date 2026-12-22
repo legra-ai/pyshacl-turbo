@@ -1,0 +1,13 @@
+[project]
+name = "turbo-stable-0-2-1"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "owlrl-turbo==0.2.1",
+    "pyshacl-turbo==0.10.27",
+    "rdflib==7.6.0",
+    "rdflib-turbo==0.2.1",
+]
+
+[tool.uv]
+prerelease = "allow"
