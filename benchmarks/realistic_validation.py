@@ -71,7 +71,7 @@ ENVIRONMENTS = {
         "requirements": {
             "rdflib-turbo": "==0.2.21",
             "owlrl-turbo": "==0.2.6",
-            "pyshacl-turbo": "==0.10.36",
+            "pyshacl-turbo": "==0.10.35",
             "rdflib": "==7.6.0",
         },
     },
