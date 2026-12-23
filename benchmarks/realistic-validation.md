@@ -25,7 +25,9 @@ CPU time per call against pySHACL, 1,000–100,000 nodes, conforming and violati
 | Real RDFLib graphs (`TURBO_ALIAS=0`) | 4.8–50× (was 1.7–6.0×) | 3.2–6.8× (was 1.7–3.3×) | 113–232× (was 59–105×) |
 
 - Every report graph equals pySHACL's apart from the wording of some `sh:resultMessage`
-  literals (marked † below; see Observations).
+  literals (marked † below; see Observations). Since rdflib-turbo 0.2.24 the only remaining
+  difference is pySHACL's hash-seeded `sh:in` member order (see
+  [Report parity re-measured](#report-parity-re-measured)).
 - The weakest case is property paths over a real RDFLib graph with violations at 100,000 nodes:
   3.2×. Real RDFLib graphs still pay a copy of the whole input on every call, 24–66% of
   the call at 10,000 nodes; the drop-in and native inputs do not.
@@ -81,6 +83,23 @@ CPU time per call against pySHACL, 1,000–100,000 nodes, conforming and violati
 ## Results
 
 `†` = report graph equal to pySHACL's except `sh:resultMessage` wording; no mark = complete report-graph equality; `×` = pySHACL time / turbo time.
+
+### Report parity re-measured
+
+On 23 December 2026 the parity of every cell was measured again with rdflib-turbo 0.2.24 /
+pyshacl-turbo 0.10.38 / owlrl-turbo 0.2.6 against the same reference wheels, all three turbo
+inputs ([raw](realistic-validation-parity-2026-12-23.json)). The timing tables below keep the
+marks of their own 21 December run.
+
+| Cells | Parity |
+|---|---|
+| core, nested, paths violating (1,000–100,000) | † (`sh:in` member order only) |
+| dcat-ap violating (1,000–100,000) | complete equality (was †) |
+| every other measured cell | complete equality |
+
+Not re-measured at 100,000 nodes: sparql (stopped to save time; it was never †) and dcat-ap
+conforming (its reference arm exceeded the harness's one-hour limit on the loaded host).
+dcat-ap violating at 100,000 nodes was observed with one untimed call per arm.
 
 ### CPU time per call (headline)
 
@@ -223,11 +242,13 @@ Observations:
 - **Real RDFLib graphs gain less than turbo graphs.** Each call copies the graph into the native
   store through RDFLib's Python iterator. At 100,000 nodes this input also peaks at 1.1–1.6× pySHACL's
   whole-process memory; the drop-in input peaks at 0.4–0.8×.
-- **Message wording is the only report difference.** Two `sh:resultMessage` texts differ.
-  pySHACL lists `sh:in` members in Python `set` order, which changes with `PYTHONHASHSEED`, so the
-  order can differ in any run (core, nested, paths). In DCAT-AP, whose shapes graph binds SHACL to
-  `shacl:`, pySHACL writes `Value is not of Node Kind shacl:BlankNodeOrIRI` and turbo writes
-  `… sh:BlankNodeOrIRI`. The logical workload, † in the earlier run, now has complete equality.
+- **Message wording is the only report difference.** In this run two `sh:resultMessage` texts
+  differed. pySHACL lists `sh:in` members in Python `set` order, which changes with
+  `PYTHONHASHSEED`, so the order can differ in any run (core, nested, paths). In DCAT-AP, whose
+  shapes graph binds SHACL to `shacl:`, pySHACL writes `Value is not of Node Kind
+  shacl:BlankNodeOrIRI` and turbo wrote `… sh:BlankNodeOrIRI`; rdflib-turbo 0.2.23 binds the
+  `sh` default as pySHACL does, and the re-measurement above has complete DCAT-AP equality. The
+  logical workload, † in the earlier run, now has complete equality.
 - **The one-constraint comparison** in the [README](../README.md#one-small-constraint) is a
   different case on a different machine (GitHub-hosted Ubuntu, rdflib-turbo 0.2.17, pyshacl-turbo
   0.10.33): 2.6–4.3× with the drop-in aliases on, 1.4–1.7× when turbo copies a graph from the

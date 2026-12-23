@@ -37,12 +37,16 @@ constraints it is **246–373×** faster. With real RDFLib graphs the range is
 | SPARQL constraints | conforming | 38,860.2 | 104.1 | **373.4×** | 195.5 | **198.8×** |
 | SPARQL constraints | violating | 39,441.7 | 154.4 | **255.5×** | 253.6 | **155.5×** |
 | DCAT-AP 3.0.0 | conforming | 32,144.0 | 364.4 | **88.2×** | 682.7 | **47.1×** |
-| DCAT-AP 3.0.0 | violating | 31,721.1 | 403.6 | **78.6×** † | 835.1 | **38.0×** † |
+| DCAT-AP 3.0.0 | violating | 31,721.1 | 403.6 | **78.6×** | 835.1 | **38.0×** |
 
 Median CPU time per `validate()` call, including shape compilation and the report.
 No mark: the complete report graph equals pySHACL's. †: only the wording of some
-`sh:resultMessage` values differs. In this table a real RDFLib graph is copied
-on every call, so it gains less and needs more memory than pySHACL; validating
+`sh:resultMessage` values differs: pySHACL lists `sh:in` members in Python `set`
+order, which changes with `PYTHONHASHSEED` between runs. The marks come from a
+report-parity re-measurement on 23 December 2026 with rdflib-turbo 0.2.24 /
+pyshacl-turbo 0.10.38, in which DCAT-AP also matches completely
+([raw](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/realistic-validation-parity-2026-12-23.json)).
+In this table a real RDFLib graph is copied on every call, so it gains less and needs more memory than pySHACL; validating
 an unchanged graph again now reuses that copy (rdflib-turbo 0.2.21), which these
 numbers predate.
 Measured **21 December 2026** on an Apple M3 Max shared with other work, CPython
