@@ -260,7 +260,7 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   or blank-node `sh:condition`, one with `sh:filterShape`, and more than ten
   levels of nested blank-node shapes.
 - SPARQL constraint components give different results where pySHACL 0.40.2 departs
-  from [SHACL section 6.3](https://www.w3.org/TR/shacl/#sparql-constraint-components-validation).
+  from [SHACL section 6.3](https://www.w3.org/TR/shacl/#constraint-components-validation).
   Turbo follows the specification in each case; whether to reproduce pySHACL's
   results instead is undecided.
   - pySHACL binds `?value` before it runs a SELECT validator. The specification
