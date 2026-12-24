@@ -19,42 +19,48 @@
 
 ### SHACL validation
 
-On five realistic Core shape sets with 1,000 to 100,000 nodes, unchanged pySHACL
-code with the turbo imports validates **4.9–88× faster than pySHACL**; on SPARQL
-constraints it is **246–373×** faster. With real RDFLib graphs the range is
-**3.2–50×**, and **113–232×** on SPARQL constraints. Property paths gain least.
+On six realistic shape sets with 10,000 nodes, unchanged pySHACL code with the
+turbo imports validates **10–51× faster than pySHACL**, and **265–393×** faster on
+SPARQL constraints. A real RDFLib graph validated again gets **9.6–49×**, and
+**264–414×** on SPARQL constraints. Property paths gain least.
 
 | Shapes (10,000 nodes) | Data | pySHACL (ms) | Turbo imports (ms) | Speedup | Real RDFLib graph (ms) | Speedup |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Core constraints | conforming | 2,037.0 | 61.6 | **33.1×** | 285.5 | **7.1×** |
-| Core constraints | violating | 2,107.6 | 103.1 | **20.4×** † | 283.9 | **7.4×** † |
-| Nested shapes | conforming | 3,259.8 | 70.3 | **46.4×** | 321.4 | **10.1×** |
-| Nested shapes | violating | 3,505.6 | 154.3 | **22.7×** † | 423.6 | **8.3×** † |
-| Property paths | conforming | 1,587.2 | 171.8 | **9.2×** | 302.1 | **5.3×** |
-| Property paths | violating | 1,869.4 | 308.3 | **6.1×** † | 424.8 | **4.4×** † |
-| Logical constraints | conforming | 2,047.7 | 45.0 | **45.5×** | 150.2 | **13.6×** |
-| Logical constraints | violating | 2,211.1 | 90.0 | **24.6×** | 202.1 | **10.9×** |
-| SPARQL constraints | conforming | 38,860.2 | 104.1 | **373.4×** | 195.5 | **198.8×** |
-| SPARQL constraints | violating | 39,441.7 | 154.4 | **255.5×** | 253.6 | **155.5×** |
-| DCAT-AP 3.0.0 | conforming | 32,144.0 | 364.4 | **88.2×** | 682.7 | **47.1×** |
-| DCAT-AP 3.0.0 | violating | 31,721.1 | 403.6 | **78.6×** | 835.1 | **38.0×** |
+| Core constraints | conforming | 3,262.0 | 96.8 | **33.7×** | 113.6 | **28.7×** |
+| Core constraints | violating | 3,366.2 | 165.6 | **20.3×** † | 183.7 | **18.3×** † |
+| Nested shapes | conforming | 5,222.5 | 103.4 | **50.5×** | 128.9 | **40.5×** |
+| Nested shapes | violating | 5,510.7 | 248.0 | **22.2×** † | 291.6 | **18.9×** † |
+| Property paths | conforming | 2,812.2 | 97.8 | **28.8×** | 102.5 | **27.4×** |
+| Property paths | violating | 3,083.9 | 301.9 | **10.2×** † | 321.5 | **9.6×** † |
+| Logical constraints | conforming | 3,323.0 | 65.5 | **50.7×** | 68.0 | **48.9×** |
+| Logical constraints | violating | 3,472.5 | 134.2 | **25.9×** | 146.4 | **23.7×** |
+| SPARQL constraints | conforming | 56,949.4 | 145.1 | **392.6×** | 137.7 | **413.5×** |
+| SPARQL constraints | violating | 57,953.8 | 218.7 | **265.0×** | 219.3 | **264.3×** |
+| DCAT-AP 3.0.0 | conforming | 42,365.6 | 601.7 | **70.4×** | 619.0 | **68.4×** |
+| DCAT-AP 3.0.0 | violating | 42,503.7 | 682.8 | **62.2×** | 727.5 | **58.4×** |
 
 Median CPU time per `validate()` call, including shape compilation and the report.
 No mark: the complete report graph equals pySHACL's. †: only the wording of some
 `sh:resultMessage` values differs, on purpose: Turbo lists `sh:in` members in the
 shape's own order, while pySHACL lists them in Python `set` order, which changes
-from run to run ([deterministic reports](#deterministic-reports)). The marks come from a
-report-parity re-measurement on 23 December 2026 with rdflib-turbo 0.2.24 /
-pyshacl-turbo 0.10.38, in which DCAT-AP also matches completely
-([raw](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/realistic-validation-parity-2026-12-23.json)).
-In this table a real RDFLib graph is copied on every call, so it gains less and needs more memory than pySHACL; validating
-an unchanged graph again now reuses that copy (rdflib-turbo 0.2.21), which these
-numbers predate.
-Measured **21 December 2026** on an Apple M3 Max shared with other work, CPython
-3.13.18: **rdflib-turbo 0.2.13 / pyshacl-turbo 0.10.31 / owlrl-turbo 0.2.2** against
+from run to run ([deterministic reports](#deterministic-reports)).
+
+Real RDFLib graph: the same RDFLib `Graph` validated again without changes. Turbo
+keeps a native copy of the graph, in the same store layout a native graph uses, and
+validates from that copy when the graph is unchanged (rdflib-turbo 0.2.21; native
+layout since 0.2.29). The first call on a graph, or a call after the graph has
+changed, builds a new copy. That call took 164–1,165 ms here, 1.4–4.1× the time
+with the turbo imports, and it is still 6.7–282× faster than pySHACL
+([repeated-call table](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/realistic-validation-ci-2026-12-24.md)).
+
+Measured **24 December 2026** in CI
+([run 51670545607](https://github.com/legra-ai/pyshacl-turbo/actions/runs/51670545607)) on a
+GitHub `ubuntu-24.04` runner (4 vCPU Intel Xeon 6975P-C), CPython 3.13.18:
+**rdflib-turbo 0.2.29 / pyshacl-turbo 0.10.39 / owlrl-turbo 0.2.6** against
 **RDFLib 7.6.0 / OWL-RL 7.6.2 / pySHACL 0.40.2**, registry wheels only.
-[All sizes, wall times, method and the change since the previous run](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/realistic-validation.md) ·
-[raw samples](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/realistic-validation-2026-12-21.json).
+[Raw samples](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/realistic-validation-ci-2026-12-24.json) ·
+[all tables](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/realistic-validation-ci-2026-12-24.md) ·
+[earlier local runs, sizes and method](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/realistic-validation.md).
 
 #### One small constraint
 
