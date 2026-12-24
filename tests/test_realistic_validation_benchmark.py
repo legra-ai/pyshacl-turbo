@@ -101,3 +101,15 @@ def test_repeated_call_table_compares_with_the_drop_in_time():
         row
         == "| core | 1,000 | conforming | 10.0 | 40.0 | 4.00 | 12.0 | 1.20 | 41.0 | 4.10 | yes |"
     )
+
+
+def test_turbo_versions_select_the_published_trio_under_test():
+    module = harness()
+    environment = module.turbo_environment(["0.2.29", "0.10.39", "0.2.6"])
+    assert environment["requirements"] == {
+        "rdflib-turbo": "==0.2.29",
+        "pyshacl-turbo": "==0.10.39",
+        "owlrl-turbo": "==0.2.6",
+        "rdflib": "==7.6.0",
+    }
+    assert module.turbo_environment(None) == module.ENVIRONMENTS["turbo"]

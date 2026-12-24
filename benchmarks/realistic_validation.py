@@ -78,6 +78,22 @@ ENVIRONMENTS = {
 }
 
 
+def turbo_environment(versions):
+    """The turbo environment, or the published trio given as provider, facade, owlrl versions."""
+    if versions is None:
+        return ENVIRONMENTS["turbo"]
+    provider, facade, owlrl = versions
+    return {
+        **ENVIRONMENTS["turbo"],
+        "requirements": {
+            "rdflib-turbo": f"=={provider}",
+            "pyshacl-turbo": f"=={facade}",
+            "owlrl-turbo": f"=={owlrl}",
+            "rdflib": ENVIRONMENTS["turbo"]["requirements"]["rdflib"],
+        },
+    }
+
+
 # ---------------------------------------------------------------- worker side
 def untimed_step(arm, data_graph):
     """The untimed step before each call of a repeated-call arm, or None."""
@@ -509,6 +525,12 @@ def main():
         help="Add the first-call and changed-graph arms of the repeated-call mode",
     )
     parser.add_argument(
+        "--turbo-versions",
+        nargs=3,
+        metavar=("PROVIDER", "FACADE", "OWLRL"),
+        help="Published rdflib-turbo, pyshacl-turbo and owlrl-turbo versions of the turbo arm",
+    )
+    parser.add_argument(
         "--phases", action="store_true", help="Time turbo's Python phase boundaries per call"
     )
     args = parser.parse_args()
@@ -528,7 +550,8 @@ def main():
         args.arms = [arm for arm in ARMS if args.repeated or arm not in REPEATED_ARMS]
     releases = load("releases", ROOT / "benchmarks/releases.py")
     executables, identities = {}, {}
-    for name, env in ENVIRONMENTS.items():
+    environments = {**ENVIRONMENTS, "turbo": turbo_environment(args.turbo_versions)}
+    for name, env in environments.items():
         project = args.environments / name
         executable = project / ".venv/bin/python"
         if not executable.exists():

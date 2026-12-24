@@ -1,0 +1,96 @@
+name: Realistic validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: Exact published rdflib-turbo version
+        required: true
+        type: string
+      facade:
+        description: Exact published pyshacl-turbo version compatible with that provider
+        required: true
+        type: string
+      owlrl:
+        description: Exact published owlrl-turbo version
+        required: true
+        default: '0.2.6'
+        type: string
+      nodes:
+        description: Space-separated graph sizes
+        required: true
+        default: '10000'
+        type: string
+      repeated:
+        description: Add the first-call and changed-graph arms of the repeated-call mode
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash {0}
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      UV_NO_BUILD: '1'
+      UV_NO_CONFIG: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: '0.13.7'
+          python-version: '3.13.18'
+      - name: Record runner hardware
+        run: lscpu --json > "$RUNNER_TEMP/realistic-host.json" || exit 1
+      - name: Measure realistic validation
+        env:
+          PROVIDER_VERSION: ${{ inputs.provider }}
+          FACADE_VERSION: ${{ inputs.facade }}
+          OWLRL_VERSION: ${{ inputs.owlrl }}
+          NODES: ${{ inputs.nodes }}
+          REPEATED: ${{ inputs.repeated }}
+        run: |
+          for version in "$PROVIDER_VERSION" "$FACADE_VERSION" "$OWLRL_VERSION"; do
+              if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                  printf 'Not one exact published version: %s\n' "$version" >&2
+                  exit 1
+              fi
+          done
+          read -r -a nodes <<< "$NODES"
+          for size in "${nodes[@]}"; do
+              if ! [[ "$size" =~ ^[0-9]+$ ]]; then
+                  printf 'Not a graph size: %s\n' "$size" >&2
+                  exit 1
+              fi
+          done
+          mode=()
+          case "$REPEATED" in
+              true) mode=(--repeated) ;;
+              false) ;;
+              *)
+                  printf 'repeated must be true or false: %s\n' "$REPEATED" >&2
+                  exit 1
+                  ;;
+          esac
+          uv run --no-project --python 3.13.18 python benchmarks/realistic_validation.py \
+              --turbo-versions "$PROVIDER_VERSION" "$FACADE_VERSION" "$OWLRL_VERSION" \
+              --nodes "${nodes[@]}" "${mode[@]}" \
+              --environments "$RUNNER_TEMP/realistic/environments" \
+              --output "$RUNNER_TEMP/realistic/realistic.json" || exit 1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: realistic-validation
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/realistic-host.json
+            ${{ runner.temp }}/realistic/realistic.json
+            ${{ runner.temp }}/realistic/realistic.md
