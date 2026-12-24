@@ -304,3 +304,11 @@ kind = "intentional"
 baseline = "pyshacl"
 reason = "Beyond pySHACL: Turbo implements sh:uniqueValuesFor for nested sh:node validation against the reached shape target set and matches the original W3C validation report; pySHACL ignores this constraint."
 adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "report-determinism"
+case = "in"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Turbo lists sh:in members in the shape's own order; pySHACL prints them in Python set order, so its message and report graph change with PYTHONHASHSEED."
+adr = "docs/adr/0051-deterministic-reports.md"

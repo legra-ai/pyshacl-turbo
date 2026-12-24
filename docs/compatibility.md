@@ -209,8 +209,13 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   default messages. Several `sh:or`/`sh:and`/`sh:xone` lists or `sh:not` values
   are listed in RDFLib insertion order, as in pySHACL. One text gap remains in
   the divergence ledger: an invalid `rdf:HTML` literal still prints the
-  converted-value suffix. pySHACL itself prints `sh:in` members in Python set
-  order, which varies between processes.
+  converted-value suffix.
+- `sh:in` messages differ from pySHACL's on purpose. Turbo lists the members in the
+  shape's own order; pySHACL 0.40.2 prints them in Python set order, which varies
+  between processes. Turbo's report text and canonical report graph are the same in
+  every process, within the limits of [ADR 0051](adr/0051-deterministic-reports.md).
+  The [divergence ledger](../tests/divergences.toml) records the difference, and
+  `tests/test_report_determinism.py` checks both engines.
 - `Validator.run()` honours the reference extension hooks. It calls
   `self.make_executor()` and validates with that executor's options
   (`advanced_mode`, `abort_on_first`, `allow_infos`, `allow_warnings`,
