@@ -210,6 +210,11 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   are listed in RDFLib insertion order, as in pySHACL. One text gap remains in
   the divergence ledger: an invalid `rdf:HTML` literal still prints the
   converted-value suffix.
+- Report text cuts a blank-node description off after six nested blank nodes and
+  reuses descriptions that earlier results finished, as pySHACL does. A shape with
+  several failing constraints can still differ: pySHACL evaluates them in the order
+  in which the shapes graph declares them, Turbo in a fixed order. This changes the
+  order of nested details and, beyond six levels, which descriptions are cut off.
 - `sh:in` messages differ from pySHACL's on purpose. Turbo lists the members in the
   shape's own order; pySHACL 0.40.2 prints them in Python set order, which varies
   between processes. Turbo's report text and canonical report graph are the same in
