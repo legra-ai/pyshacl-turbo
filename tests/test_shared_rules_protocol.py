@@ -108,10 +108,13 @@ def test_native_rules_preserve_wrapper_ownership_options_and_compilation(provide
         "focus_nodes": ["urn:s"],
         "use_shapes": ["urn:S"],
     }
+    program.validate(data, use_shapes=["urn:S"])
     program.validate(data)
     program.shacl_rules(data)
-    assert sum(call[0] == "share" for call in provider) == 1
-    assert provider[0][1] is program._native
+    # The selection and the complete program are each shared once.
+    shared = [call[1] for call in provider if call[0] == "share"]
+    assert len(shared) == 2
+    assert shared[1] is program._native is not shared[0]
 
 
 def test_native_rules_guard_protocol_format_and_engine_before_conversion(provider, monkeypatch):

@@ -253,6 +253,28 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 - Multiple custom parameter values produce all combinations; pySHACL chooses an
   arbitrary single value. Referenced cyclic blank-node descriptions are retained
   in report graphs rather than truncated at a fixed depth.
+- `use_shapes` limits a shapes graph as pySHACL does: the listed shapes and the
+  blank-node shapes they contain are loaded, a reference to any other named shape
+  is skipped, and shapes left out cannot fail to load. pySHACL fails on some
+  selections that Turbo validates: a selected shape whose rule has an unselected
+  or blank-node `sh:condition`, one with `sh:filterShape`, and more than ten
+  levels of nested blank-node shapes.
+- SPARQL constraint components give different results where pySHACL 0.40.2 departs
+  from [SHACL section 6.3](https://www.w3.org/TR/shacl/#constraint-components-validation).
+  Turbo follows the specification in each case; whether to reproduce pySHACL's
+  results instead is undecided.
+  - pySHACL binds `?value` before it runs a SELECT validator. The specification
+    binds `value` only for ASK validators, so a `sh:nodeValidator` that selects
+    `?value` finds violations in Turbo and none in pySHACL.
+  - pySHACL leaves `$value` unbound in an ASK validator when the value node is
+    `0`, `0.0`, `false` or an empty string, and can then report a valid value.
+  - pySHACL runs a `sh:propertyValidator` once per value node, which repeats its
+    results, and never runs it for a focus node without values.
+  - pySHACL adds the messages of a constraint's earlier results to its later ones,
+    does not fill in selected variables other than `?this`, `?value` and `?path`,
+    and rejects `AS ?value` in a SELECT validator.
+  - pySHACL ignores a component whose type is an indirect subclass of
+    `sh:ConstraintComponent`.
 - Remote SPARQL endpoint inputs are not implemented. The native engine currently
   evaluates constraints against a local dataset or a snapshot of a local Store;
   it has no backend for querying a live endpoint. An endpoint URL passed with
