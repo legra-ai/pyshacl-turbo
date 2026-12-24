@@ -19,10 +19,10 @@
 
 ### SHACL validation
 
-On six realistic shape sets with 10,000 nodes, unchanged pySHACL code with the
-turbo imports validates **10–51× faster than pySHACL**, and **265–393×** faster on
-SPARQL constraints. A real RDFLib graph validated again gets **9.6–49×**, and
-**264–414×** on SPARQL constraints. Property paths gain least.
+On five realistic Core shape sets with 10,000 nodes, unchanged pySHACL code with
+the turbo imports validates **10–70× faster than pySHACL**, and a sixth set of SPARQL
+constraints validates **265–393×** faster. A real RDFLib graph validated again gets
+**9.6–68×**, and **264–414×** on SPARQL constraints. Property paths gain least.
 
 | Shapes (10,000 nodes) | Data | pySHACL (ms) | Turbo imports (ms) | Speedup | Real RDFLib graph (ms) | Speedup |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
