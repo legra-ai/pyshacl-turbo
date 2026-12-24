@@ -41,8 +41,9 @@ constraints it is **246–373×** faster. With real RDFLib graphs the range is
 
 Median CPU time per `validate()` call, including shape compilation and the report.
 No mark: the complete report graph equals pySHACL's. †: only the wording of some
-`sh:resultMessage` values differs: pySHACL lists `sh:in` members in Python `set`
-order, which changes with `PYTHONHASHSEED` between runs. The marks come from a
+`sh:resultMessage` values differs, on purpose: Turbo lists `sh:in` members in the
+shape's own order, while pySHACL lists them in Python `set` order, which changes
+from run to run ([deterministic reports](#deterministic-reports)). The marks come from a
 report-parity re-measurement on 23 December 2026 with rdflib-turbo 0.2.24 /
 pyshacl-turbo 0.10.38, in which DCAT-AP also matches completely
 ([raw](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/realistic-validation-parity-2026-12-23.json)).
@@ -140,6 +141,48 @@ Shape compilation, Core validation, SPARQL constraints, targets, rules and
 inference execute in Rust. Compile shapes once and reuse them across datasets;
 pass RDFLib graphs or PyOxigraph Stores directly. There is no runtime dependency
 on pySHACL or owlrl. Native execution releases the Python GIL.
+
+## Deterministic reports
+
+The same data and shapes give the same report text and the same report graph in
+every run. pySHACL's vary: it keeps `sh:in` values in a Python `set`, whose order
+changes with each process's hash seed. For `sh:in ( "red" "green" "blue" "white"
+"black" )` and the value `"pink"`, two runs of pySHACL 0.40.2 print:
+
+```text
+Value Literal("pink") not in list ['Literal("white")', 'Literal("green")', 'Literal("red")', 'Literal("black")', 'Literal("blue")']
+Value Literal("pink") not in list ['Literal("blue")', 'Literal("red")', 'Literal("white")', 'Literal("green")', 'Literal("black")']
+```
+
+pyshacl-turbo keeps the order written in the shape, every time:
+
+```text
+Value Literal("pink") not in list ['Literal("red")', 'Literal("green")', 'Literal("blue")', 'Literal("white")', 'Literal("black")']
+```
+
+So with the same package versions and apart from the limits below, a changed
+report means that the data or the shapes changed. You can diff reports in CI,
+compare them with stored snapshots, cache them and keep them as audit records.
+
+[A test](https://github.com/legra-ai/pyshacl-turbo/blob/main/tests/test_report_determinism.py)
+validates in fresh processes with different hash seeds and requires identical text
+and an identical canonical graph. It covers Core, nested, logical, closed and
+property-path shapes, SPARQL constraints, blank nodes, RDFS and OWL-RL inference,
+and SHACL-AF rules, functions and targets, with native graphs, original RDFLib
+graphs and Turtle documents as input.
+
+What can still differ between runs:
+
+- **Blank-node labels**, and so serialized report files (Turtle, N-Triples,
+  JSON-LD). Compare report graphs with `rdflib.compare.isomorphic`, or compare the text.
+- A SPARQL constraint message whose placeholder, such as `{?value}`, is bound to a
+  blank node: it prints that node's label, as in pySHACL.
+- SPARQL queries with an open answer: `LIMIT` without `ORDER BY`, `GROUP_CONCAT`,
+  `RAND()`, `NOW()` or `UUID()`.
+- Graphs built in a different order: some messages list values in the order in which
+  the triples were added. Parsing the same file always gives the same order.
+
+See [ADR 0051](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/adr/0051-deterministic-reports.md).
 
 ## Compatibility
 

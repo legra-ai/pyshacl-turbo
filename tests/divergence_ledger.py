@@ -30,6 +30,7 @@ class Suite(enum.StrEnum):
     PYSHACL_UPSTREAM = "pyshacl-upstream"
     DIRECT_CONTRACT = "direct-contract"
     PYSHACL_CLI = "pyshacl-cli"
+    REPORT_DETERMINISM = "report-determinism"
 
 
 class Kind(enum.StrEnum):
