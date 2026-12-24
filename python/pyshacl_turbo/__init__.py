@@ -5,6 +5,7 @@ import logging
 import sys
 import warnings
 from collections.abc import Iterable, Sequence
+from copy import copy
 from dataclasses import replace
 from functools import lru_cache, wraps
 from importlib.metadata import version
@@ -103,6 +104,22 @@ def _restore_selected_failure(function):
     return wrapped
 
 
+def _on_selected_shapes(method):
+    """Run a compiled program's method on the program ``use_shapes`` limits it to.
+
+    ``_all_references`` keeps references to unselected shapes, for pySHACL's
+    ``Shape.validate``, which starts at one shape of a complete shapes graph.
+    """
+
+    @wraps(method)
+    def selected(program, *args, use_shapes=None, _all_references=False, **kwargs):
+        if use_shapes and not _all_references:
+            program = program._select(use_shapes)
+        return method(program, *args, use_shapes=use_shapes, **kwargs)
+
+    return selected
+
+
 def _failure_result(function):
     @wraps(function)
     def wrapped(*args, **kwargs):
@@ -164,6 +181,7 @@ def _compile_native(
     conditional_shapes=False,
     conformance="current",
     policy_id=None,
+    use_shapes=(),
 ):
     with native_failures():
         return (
@@ -175,6 +193,7 @@ def _compile_native(
                 _policy=_native._REGEX_POLICY,
                 conformance=conformance,
                 **({"conditional_shapes": True} if conditional_shapes else {}),
+                **({"use_shapes": list(use_shapes)} if use_shapes else {}),
             ),
             source,
         )
@@ -196,18 +215,20 @@ def _compile_for_data(
     rules=False,
     conditional_shapes=False,
     conformance=_UNSET,
+    use_shapes=None,
 ):
     if type(conditional_shapes) is not bool:
         raise TypeError("conditional_shapes must be a bool")
     runtime = _shared_runtime(data_graph)
     if runtime is not None and (not rules or isinstance(data_graph, runtime.Dataset)):
         _check_shared_engine(runtime._native)
-    return compile_shapes(
+    return CompiledShapes(
         shacl_graph,
         shacl_graph_format=shacl_graph_format,
         advanced=advanced,
+        conditional_shapes=conditional_shapes,
         conformance=conformance,
-        **({"conditional_shapes": True} if conditional_shapes else {}),
+        _use_shapes=use_shapes,
     )
 
 
@@ -283,6 +304,7 @@ class CompiledShapes:
         advanced=False,
         conditional_shapes=False,
         conformance=_UNSET,
+        _use_shapes=None,
     ):
         source_graph = shacl_graph.graph if isinstance(shacl_graph, ShapesGraph) else shacl_graph
         self._conformance = select(
@@ -293,7 +315,10 @@ class CompiledShapes:
         if type(conditional_shapes) is not bool:
             raise TypeError("conditional_shapes must be a bool")
         self._conditional_shapes = conditional_shapes
-        self._prepare(shacl_graph, shacl_graph_format, advanced)
+        # Whether this program holds only the shapes of one use_shapes selection.
+        self._selected = bool(_use_shapes)
+        self._selection = None
+        self._prepare(shacl_graph, shacl_graph_format, advanced, _use_shapes)
         if self._native is None:
             source, advanced, namespaces, numeric_booleans = self._shared_spec
             self._native, source = _compile_native(
@@ -304,6 +329,11 @@ class CompiledShapes:
                 conformance=self.conformance.canonical,
                 policy_id=self.conformance.policy_id,
                 **({"conditional_shapes": True} if self._conditional_shapes else {}),
+                **(
+                    {"use_shapes": tuple(_expand_names(dict(namespaces), _use_shapes))}
+                    if _use_shapes
+                    else {}
+                ),
             )
             self._shared_spec = (source, advanced, namespaces, numeric_booleans)
         # Whether validation needs an extension host even with nothing registered.
@@ -314,7 +344,7 @@ class CompiledShapes:
         """Immutable policy captured before shape preparation and compilation."""
         return self._conformance
 
-    def _prepare(self, shacl_graph, shacl_graph_format, advanced):
+    def _prepare(self, shacl_graph, shacl_graph_format, advanced, use_shapes):
         self._advanced = advanced
         numeric_booleans = isinstance(shacl_graph, Graph)
         self._shapes_graph = None
@@ -330,7 +360,11 @@ class CompiledShapes:
             self._blank_nodes = {}
             try:
                 self._native, self._shape_namespaces = compile_native(
-                    advanced, **({"conditional_shapes": True} if self._conditional_shapes else {})
+                    advanced,
+                    **({"conditional_shapes": True} if self._conditional_shapes else {}),
+                    **(
+                        {"use_shapes": _expand_names(shacl_graph, use_shapes)} if use_shapes else {}
+                    ),
                 )
             except _native.ShapeLoadFailure as error:
                 raise ShapeLoadError(*error.args) from error
@@ -381,6 +415,7 @@ class CompiledShapes:
             self, node, skip
         )
 
+    @_on_selected_shapes
     def validate(
         self,
         data_graph,
@@ -533,6 +568,25 @@ class CompiledShapes:
     _validate = validate
     validate = _restore_selected_failure(validate)
 
+    def _select(self, use_shapes):
+        """This program limited to ``use_shapes``, as pySHACL loads a selection.
+
+        References to other named shapes are skipped. The most recent selection
+        is kept, so repeated validation does not compile it again.
+        """
+        if self._selected:
+            return self
+        names = tuple(_expand_names(dict(self._shape_namespaces), use_shapes))
+        if self._selection is None or self._selection[0] != names:
+            program = copy(self)
+            with native_failures():
+                program._native = self._native.select(list(names), _policy=_native._REGEX_POLICY)
+            program._selected = True
+            program._shared_program = None
+            program._uses_extensions = program._native.uses_extensions
+            self._selection = (names, program)
+        return self._selection[1]
+
     def _extensions(self, js):
         """The extension host of this validation; None keeps it fully native."""
         shapes_graph = self._shapes_graph
@@ -544,6 +598,7 @@ class CompiledShapes:
             shapes_graph, self._uses_extensions, js=js, advanced=self._advanced
         )
 
+    @_on_selected_shapes
     def shacl_rules(
         self,
         data_graph,
@@ -699,6 +754,7 @@ def validate(
 ):
     info = select(conformance, data_graph, shacl_graph, ont_graph)
     report_normalize = kwargs.pop("_normalize_report_literals", True)
+    all_references = kwargs.pop("_all_references", False)
     check_dash = kwargs.pop("check_dash_result", False)
     meta_shacl = kwargs.pop("meta_shacl", kwargs.pop("metashacl", False))
     abort_on_first = kwargs.pop("abort_on_error", abort_on_first)
@@ -818,6 +874,7 @@ def validate(
         advanced,
         conditional_shapes=conditional_shapes,
         conformance=info.requested,
+        use_shapes=None if all_references else use_shapes,
     )
     result = program._validate(
         data_graph,
@@ -836,6 +893,7 @@ def validate(
         _prepare_dataset=dataset_preparation,
         _ontology=ontology,
         _js=js,
+        _all_references=all_references,
     )
     borrowed_original = isinstance(data_graph, DataGraph) and data_graph.impl is original
     if (
@@ -953,6 +1011,7 @@ def shacl_rules(
         rules=True,
         conditional_shapes=conditional_shapes,
         conformance=info.requested,
+        use_shapes=use_shapes,
     ).shacl_rules(
         data_graph,
         data_graph_format=data_graph_format,

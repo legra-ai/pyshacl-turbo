@@ -132,5 +132,6 @@ class Shape(ShapeMethods):
             max_validation_depth=executor.max_validation_depth,
             focus_nodes=focus_list,
             use_shapes=[self.node],
+            _all_references=True,
         )
         return conforms, NativeResults(report, text, (self.sg.graph, data)).results()
