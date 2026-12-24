@@ -1,0 +1,3597 @@
+{
+  "date": "2026-12-24T21:31:46.619595+00:00",
+  "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+  "python": "3.13.18 (main, Oct 26 2026, 14:08:20) [Clang 23.1.3 ]",
+  "packages": {
+    "reference": {
+      "pyshacl": "0.40.2",
+      "html5rdf": "1.2.1",
+      "prettytable": "3.19.0",
+      "pyparsing": "3.3.4",
+      "packaging": "26.4",
+      "rdflib": "7.6.0",
+      "owlrl": "7.6.2",
+      "wcwidth": "0.9.6"
+    },
+    "turbo": {
+      "rdflib-turbo": "0.2.29",
+      "html5rdf": "1.2.1",
+      "pyparsing": "3.3.4",
+      "pyshacl-turbo": "0.10.39",
+      "owlrl-turbo": "0.2.6",
+      "packaging": "26.4",
+      "rdflib": "7.6.0"
+    }
+  },
+  "source_revision": "b577f2ab82f931695a0b2c43c589f894ea166c54",
+  "harness_sha256": {
+    "benchmarks/realistic_validation.py": "64154f65b98a6ea6ea394cf8f5f3e068443ed3bcabc31ae8641a272192e0812d",
+    "benchmarks/realistic/workloads.py": "b3826b08c683df7fae9651c18fa520586ea7cde585b2496be09d82610a0821d3"
+  },
+  "runs": [
+    {
+      "workload": "core",
+      "nodes": 10000,
+      "violating": false,
+      "arms": {
+        "rdflib-changed": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            354656495,
+            350225956,
+            338991666
+          ],
+          "samples_cpu_ns": [
+            354641395,
+            350228623,
+            338981259
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 308342784,
+          "loads": [
+            [
+              [
+                1.2822265625,
+                0.3671875,
+                0.12548828125
+              ],
+              [
+                1.25927734375,
+                0.3779296875,
+                0.13037109375
+              ]
+            ]
+          ],
+          "median_ms": 350.225956,
+          "median_cpu_ms": 350.228623
+        },
+        "rdflib-first": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            312712979,
+            299240653,
+            302675642
+          ],
+          "samples_cpu_ns": [
+            312693935,
+            299246501,
+            302667899
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 268709888,
+          "loads": [
+            [
+              [
+                1.25927734375,
+                0.3779296875,
+                0.13037109375
+              ],
+              [
+                1.25927734375,
+                0.3779296875,
+                0.13037109375
+              ]
+            ]
+          ],
+          "median_ms": 302.675642,
+          "median_cpu_ms": 302.667899
+        },
+        "dropin": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            97733529,
+            96797794,
+            96319163
+          ],
+          "samples_cpu_ns": [
+            97713953,
+            96798653,
+            96319693
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 133427200,
+          "loads": [
+            [
+              [
+                1.25927734375,
+                0.3779296875,
+                0.13037109375
+              ],
+              [
+                1.23828125,
+                0.388671875,
+                0.13525390625
+              ]
+            ]
+          ],
+          "median_ms": 96.797794,
+          "median_cpu_ms": 96.798653
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            116997858,
+            113579577,
+            113334107
+          ],
+          "samples_cpu_ns": [
+            116972524,
+            113571050,
+            113336941
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 256532480,
+          "loads": [
+            [
+              [
+                1.23828125,
+                0.388671875,
+                0.13525390625
+              ],
+              [
+                1.23828125,
+                0.388671875,
+                0.13525390625
+              ]
+            ]
+          ],
+          "median_ms": 113.579577,
+          "median_cpu_ms": 113.57105
+        },
+        "reference": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            3265221162,
+            3262211295,
+            3235653937
+          ],
+          "samples_cpu_ns": [
+            3265025439,
+            3262014057,
+            3235106061
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 175984640,
+          "loads": [
+            [
+              [
+                1.23828125,
+                0.388671875,
+                0.13525390625
+              ],
+              [
+                1.18505859375,
+                0.41943359375,
+                0.14990234375
+              ]
+            ]
+          ],
+          "median_ms": 3262.211295,
+          "median_cpu_ms": 3262.014057
+        },
+        "native": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            93944247,
+            93937932,
+            94451041
+          ],
+          "samples_cpu_ns": [
+            93940241,
+            93935832,
+            94435737
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 124043264,
+          "loads": [
+            [
+              [
+                1.18505859375,
+                0.41943359375,
+                0.14990234375
+              ],
+              [
+                1.169921875,
+                0.42919921875,
+                0.15478515625
+              ]
+            ]
+          ],
+          "median_ms": 93.944247,
+          "median_cpu_ms": 93.940241
+        }
+      },
+      "comparisons": {
+        "rdflib-changed": 9.314590306950294,
+        "rdflib-first": 10.77791154069808,
+        "dropin": 33.70129793453764,
+        "rdflib-graph": 28.721812328989394,
+        "native": 34.724971450353955
+      },
+      "parity": {
+        "rdflib-changed": "full",
+        "rdflib-first": "full",
+        "dropin": "full",
+        "rdflib-graph": "full",
+        "native": "full"
+      }
+    },
+    {
+      "workload": "core",
+      "nodes": 10000,
+      "violating": true,
+      "arms": {
+        "dropin": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "2567fd93f329ca17682f461a327082415b5da44c3bcbbdd479a3166ba1d27aa8"
+            },
+            "structure": {
+              "triples": 7755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "e3c5d1641ac8be5549a34e444400d25ea6712927ea3c43adff0ab1b03dc2c0a4"
+            }
+          },
+          "samples_ns": [
+            166358921,
+            163972756,
+            165644138
+          ],
+          "samples_cpu_ns": [
+            166354916,
+            163975949,
+            165637417
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 153362432,
+          "loads": [
+            [
+              [
+                1.169921875,
+                0.42919921875,
+                0.15478515625
+              ],
+              [
+                1.169921875,
+                0.42919921875,
+                0.15478515625
+              ]
+            ]
+          ],
+          "median_ms": 165.644138,
+          "median_cpu_ms": 165.637417
+        },
+        "reference": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "ac773bc868519c2cf014b7a4468178703be79c09a1756436d67e960a0871bd81"
+            },
+            "structure": {
+              "triples": 7755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "e3c5d1641ac8be5549a34e444400d25ea6712927ea3c43adff0ab1b03dc2c0a4"
+            }
+          },
+          "samples_ns": [
+            3318035567,
+            3537339052,
+            3366404490
+          ],
+          "samples_cpu_ns": [
+            3317864390,
+            3537076916,
+            3366177772
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 185303040,
+          "loads": [
+            [
+              [
+                1.169921875,
+                0.42919921875,
+                0.15478515625
+              ],
+              [
+                1.1318359375,
+                0.4580078125,
+                0.16943359375
+              ]
+            ]
+          ],
+          "median_ms": 3366.40449,
+          "median_cpu_ms": 3366.177772
+        },
+        "rdflib-changed": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "2567fd93f329ca17682f461a327082415b5da44c3bcbbdd479a3166ba1d27aa8"
+            },
+            "structure": {
+              "triples": 7755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "e3c5d1641ac8be5549a34e444400d25ea6712927ea3c43adff0ab1b03dc2c0a4"
+            }
+          },
+          "samples_ns": [
+            402329327,
+            390433709,
+            385087008
+          ],
+          "samples_cpu_ns": [
+            402271151,
+            390421465,
+            385039602
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 334942208,
+          "loads": [
+            [
+              [
+                1.1318359375,
+                0.4580078125,
+                0.16943359375
+              ],
+              [
+                1.12109375,
+                0.46728515625,
+                0.17431640625
+              ]
+            ]
+          ],
+          "median_ms": 390.433709,
+          "median_cpu_ms": 390.421465
+        },
+        "rdflib-first": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "2567fd93f329ca17682f461a327082415b5da44c3bcbbdd479a3166ba1d27aa8"
+            },
+            "structure": {
+              "triples": 7755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "e3c5d1641ac8be5549a34e444400d25ea6712927ea3c43adff0ab1b03dc2c0a4"
+            }
+          },
+          "samples_ns": [
+            366137432,
+            368143715,
+            366880046
+          ],
+          "samples_cpu_ns": [
+            366132846,
+            368128814,
+            366857985
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 291733504,
+          "loads": [
+            [
+              [
+                1.12109375,
+                0.46728515625,
+                0.17431640625
+              ],
+              [
+                1.111328125,
+                0.4765625,
+                0.17919921875
+              ]
+            ]
+          ],
+          "median_ms": 366.880046,
+          "median_cpu_ms": 366.857985
+        },
+        "native": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "2567fd93f329ca17682f461a327082415b5da44c3bcbbdd479a3166ba1d27aa8"
+            },
+            "structure": {
+              "triples": 7755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "e3c5d1641ac8be5549a34e444400d25ea6712927ea3c43adff0ab1b03dc2c0a4"
+            }
+          },
+          "samples_ns": [
+            160398338,
+            161226969,
+            163458911
+          ],
+          "samples_cpu_ns": [
+            160388349,
+            161224220,
+            163449939
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 146112512,
+          "loads": [
+            [
+              [
+                1.111328125,
+                0.4765625,
+                0.17919921875
+              ],
+              [
+                1.111328125,
+                0.4765625,
+                0.17919921875
+              ]
+            ]
+          ],
+          "median_ms": 161.226969,
+          "median_cpu_ms": 161.22422
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "2567fd93f329ca17682f461a327082415b5da44c3bcbbdd479a3166ba1d27aa8"
+            },
+            "structure": {
+              "triples": 7755,
+              "blank_node_classes": 1014,
+              "blank_nodes": 1014,
+              "sha256": "e3c5d1641ac8be5549a34e444400d25ea6712927ea3c43adff0ab1b03dc2c0a4"
+            }
+          },
+          "samples_ns": [
+            182066556,
+            183660144,
+            185149078
+          ],
+          "samples_cpu_ns": [
+            182071211,
+            183655031,
+            185132778
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 263389184,
+          "loads": [
+            [
+              [
+                1.111328125,
+                0.4765625,
+                0.17919921875
+              ],
+              [
+                1.10205078125,
+                0.4853515625,
+                0.18408203125
+              ]
+            ]
+          ],
+          "median_ms": 183.660144,
+          "median_cpu_ms": 183.655031
+        }
+      },
+      "comparisons": {
+        "dropin": 20.323112732187358,
+        "rdflib-changed": 8.622217837241097,
+        "rdflib-first": 9.175763377439175,
+        "native": 20.879909303511127,
+        "rdflib-graph": 18.3295320186616
+      },
+      "parity": {
+        "dropin": "messages",
+        "rdflib-changed": "messages",
+        "rdflib-first": "messages",
+        "native": "messages",
+        "rdflib-graph": "messages"
+      }
+    },
+    {
+      "workload": "nested",
+      "nodes": 10000,
+      "violating": false,
+      "arms": {
+        "rdflib-changed": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            430421775,
+            419600325,
+            425174165
+          ],
+          "samples_cpu_ns": [
+            430424084,
+            419593779,
+            425154892
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 365211648,
+          "loads": [
+            [
+              [
+                1.10205078125,
+                0.4853515625,
+                0.18408203125
+              ],
+              [
+                1.09375,
+                0.494140625,
+                0.1884765625
+              ]
+            ]
+          ],
+          "median_ms": 425.174165,
+          "median_cpu_ms": 425.154892
+        },
+        "reference": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            5222751794,
+            5222714894,
+            5234454189
+          ],
+          "samples_cpu_ns": [
+            5222529153,
+            5222437876,
+            5234215800
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 206602240,
+          "loads": [
+            [
+              [
+                1.09375,
+                0.494140625,
+                0.1884765625
+              ],
+              [
+                1.06640625,
+                0.52783203125,
+                0.2060546875
+              ]
+            ]
+          ],
+          "median_ms": 5222.751794,
+          "median_cpu_ms": 5222.529153
+        },
+        "dropin": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            103445611,
+            102351312,
+            105066805
+          ],
+          "samples_cpu_ns": [
+            103447635,
+            102346031,
+            105069239
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 155037696,
+          "loads": [
+            [
+              [
+                1.06640625,
+                0.52783203125,
+                0.2060546875
+              ],
+              [
+                1.06103515625,
+                0.5361328125,
+                0.21044921875
+              ]
+            ]
+          ],
+          "median_ms": 103.445611,
+          "median_cpu_ms": 103.447635
+        },
+        "rdflib-first": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            317595390,
+            332357182,
+            340138696
+          ],
+          "samples_cpu_ns": [
+            317572452,
+            332360674,
+            340127382
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 307474432,
+          "loads": [
+            [
+              [
+                1.06103515625,
+                0.5361328125,
+                0.21044921875
+              ],
+              [
+                1.06103515625,
+                0.5361328125,
+                0.21044921875
+              ]
+            ]
+          ],
+          "median_ms": 332.357182,
+          "median_cpu_ms": 332.360674
+        },
+        "native": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            106506585,
+            105603776,
+            106712175
+          ],
+          "samples_cpu_ns": [
+            106510057,
+            105606962,
+            106704086
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 145584128,
+          "loads": [
+            [
+              [
+                1.0556640625,
+                0.5439453125,
+                0.21484375
+              ],
+              [
+                1.0556640625,
+                0.5439453125,
+                0.21484375
+              ]
+            ]
+          ],
+          "median_ms": 106.506585,
+          "median_cpu_ms": 106.510057
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            133691873,
+            128909781,
+            128701005
+          ],
+          "samples_cpu_ns": [
+            133686471,
+            128913096,
+            128695646
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 294318080,
+          "loads": [
+            [
+              [
+                1.0556640625,
+                0.5439453125,
+                0.21484375
+              ],
+              [
+                1.0556640625,
+                0.5439453125,
+                0.21484375
+              ]
+            ]
+          ],
+          "median_ms": 128.909781,
+          "median_cpu_ms": 128.913096
+        }
+      },
+      "comparisons": {
+        "rdflib-changed": 12.283793851867738,
+        "dropin": 50.4879012604991,
+        "rdflib-first": 15.714273910289682,
+        "native": 49.0368909490432,
+        "rdflib-graph": 40.514782924035835
+      },
+      "parity": {
+        "rdflib-changed": "full",
+        "dropin": "full",
+        "rdflib-first": "full",
+        "native": "full",
+        "rdflib-graph": "full"
+      }
+    },
+    {
+      "workload": "nested",
+      "nodes": 10000,
+      "violating": true,
+      "arms": {
+        "rdflib-changed": {
+          "observation": {
+            "conforms": false,
+            "results": 1600,
+            "graph": {
+              "triples": 15428,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "a78d131b3ed5ad6fa961163d4aa1d11ee097d011ae99919548ded354b0f0b2e9"
+            },
+            "structure": {
+              "triples": 13828,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "467fe78ac7f8da5b2b77fc02fae411d27bf2b0eecd55437cb65bf190e2f4841d"
+            }
+          },
+          "samples_ns": [
+            537769583,
+            535029652,
+            654805121
+          ],
+          "samples_cpu_ns": [
+            537750688,
+            534997149,
+            654803122
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 407879680,
+          "loads": [
+            [
+              [
+                1.0556640625,
+                0.5439453125,
+                0.21484375
+              ],
+              [
+                1.05078125,
+                0.5517578125,
+                0.21923828125
+              ]
+            ]
+          ],
+          "median_ms": 537.769583,
+          "median_cpu_ms": 537.750688
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": false,
+            "results": 1600,
+            "graph": {
+              "triples": 15428,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "a78d131b3ed5ad6fa961163d4aa1d11ee097d011ae99919548ded354b0f0b2e9"
+            },
+            "structure": {
+              "triples": 13828,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "467fe78ac7f8da5b2b77fc02fae411d27bf2b0eecd55437cb65bf190e2f4841d"
+            }
+          },
+          "samples_ns": [
+            291556915,
+            288986118,
+            438419267
+          ],
+          "samples_cpu_ns": [
+            291560500,
+            288979345,
+            438390020
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 328884224,
+          "loads": [
+            [
+              [
+                1.04638671875,
+                0.5595703125,
+                0.2236328125
+              ],
+              [
+                1.04638671875,
+                0.5595703125,
+                0.2236328125
+              ]
+            ]
+          ],
+          "median_ms": 291.556915,
+          "median_cpu_ms": 291.5605
+        },
+        "native": {
+          "observation": {
+            "conforms": false,
+            "results": 1600,
+            "graph": {
+              "triples": 15428,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "a78d131b3ed5ad6fa961163d4aa1d11ee097d011ae99919548ded354b0f0b2e9"
+            },
+            "structure": {
+              "triples": 13828,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "467fe78ac7f8da5b2b77fc02fae411d27bf2b0eecd55437cb65bf190e2f4841d"
+            }
+          },
+          "samples_ns": [
+            240203789,
+            273176256,
+            241338945
+          ],
+          "samples_cpu_ns": [
+            240194314,
+            273156980,
+            241329302
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 161169408,
+          "loads": [
+            [
+              [
+                1.04638671875,
+                0.5595703125,
+                0.2236328125
+              ],
+              [
+                1.04248046875,
+                0.56689453125,
+                0.22802734375
+              ]
+            ]
+          ],
+          "median_ms": 241.338945,
+          "median_cpu_ms": 241.329302
+        },
+        "dropin": {
+          "observation": {
+            "conforms": false,
+            "results": 1600,
+            "graph": {
+              "triples": 15428,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "a78d131b3ed5ad6fa961163d4aa1d11ee097d011ae99919548ded354b0f0b2e9"
+            },
+            "structure": {
+              "triples": 13828,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "467fe78ac7f8da5b2b77fc02fae411d27bf2b0eecd55437cb65bf190e2f4841d"
+            }
+          },
+          "samples_ns": [
+            245579448,
+            282947029,
+            247986969
+          ],
+          "samples_cpu_ns": [
+            245583659,
+            282929246,
+            247972801
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 164294656,
+          "loads": [
+            [
+              [
+                1.04248046875,
+                0.56689453125,
+                0.22802734375
+              ],
+              [
+                1.04248046875,
+                0.56689453125,
+                0.22802734375
+              ]
+            ]
+          ],
+          "median_ms": 247.986969,
+          "median_cpu_ms": 247.972801
+        },
+        "reference": {
+          "observation": {
+            "conforms": false,
+            "results": 1600,
+            "graph": {
+              "triples": 15428,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "23b0a1168916f191d3e775cbae84955260d47149531cd4f32a52753891f8fa88"
+            },
+            "structure": {
+              "triples": 13828,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "467fe78ac7f8da5b2b77fc02fae411d27bf2b0eecd55437cb65bf190e2f4841d"
+            }
+          },
+          "samples_ns": [
+            5616564724,
+            5489198465,
+            5511113361
+          ],
+          "samples_cpu_ns": [
+            5615992557,
+            5488786401,
+            5510731916
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 240488448,
+          "loads": [
+            [
+              [
+                1.04248046875,
+                0.56689453125,
+                0.22802734375
+              ],
+              [
+                1.02734375,
+                0.6025390625,
+                0.25
+              ]
+            ]
+          ],
+          "median_ms": 5511.113361,
+          "median_cpu_ms": 5510.731916
+        },
+        "rdflib-first": {
+          "observation": {
+            "conforms": false,
+            "results": 1600,
+            "graph": {
+              "triples": 15428,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "a78d131b3ed5ad6fa961163d4aa1d11ee097d011ae99919548ded354b0f0b2e9"
+            },
+            "structure": {
+              "triples": 13828,
+              "blank_node_classes": 2210,
+              "blank_nodes": 2210,
+              "sha256": "467fe78ac7f8da5b2b77fc02fae411d27bf2b0eecd55437cb65bf190e2f4841d"
+            }
+          },
+          "samples_ns": [
+            501377112,
+            478049037,
+            621392580
+          ],
+          "samples_cpu_ns": [
+            501369620,
+            478012960,
+            621340891
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 362618880,
+          "loads": [
+            [
+              [
+                1.02734375,
+                0.6025390625,
+                0.25
+              ],
+              [
+                1.02490234375,
+                0.609375,
+                0.25439453125
+              ]
+            ]
+          ],
+          "median_ms": 501.377112,
+          "median_cpu_ms": 501.36962
+        }
+      },
+      "comparisons": {
+        "rdflib-changed": 10.248094230721858,
+        "rdflib-graph": 18.902358604665576,
+        "native": 22.835574096837124,
+        "dropin": 22.223399008518065,
+        "rdflib-first": 10.991952422830183
+      },
+      "parity": {
+        "rdflib-changed": "messages",
+        "rdflib-graph": "messages",
+        "native": "messages",
+        "dropin": "messages",
+        "rdflib-first": "messages"
+      }
+    },
+    {
+      "workload": "paths",
+      "nodes": 10000,
+      "violating": false,
+      "arms": {
+        "reference": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            2824989255,
+            2812894738,
+            2804601892
+          ],
+          "samples_cpu_ns": [
+            2823808540,
+            2812191167,
+            2804053935
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 134672384,
+          "loads": [
+            [
+              [
+                1.02490234375,
+                0.609375,
+                0.25439453125
+              ],
+              [
+                1.0185546875,
+                0.62939453125,
+                0.267578125
+              ]
+            ]
+          ],
+          "median_ms": 2812.894738,
+          "median_cpu_ms": 2812.191167
+        },
+        "rdflib-first": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            204259536,
+            194673614,
+            194116281
+          ],
+          "samples_cpu_ns": [
+            204254779,
+            194663562,
+            194111565
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 213893120,
+          "loads": [
+            [
+              [
+                1.0185546875,
+                0.62939453125,
+                0.267578125
+              ],
+              [
+                1.0185546875,
+                0.62939453125,
+                0.267578125
+              ]
+            ]
+          ],
+          "median_ms": 194.673614,
+          "median_cpu_ms": 194.663562
+        },
+        "rdflib-changed": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            240860770,
+            248368815,
+            240907339
+          ],
+          "samples_cpu_ns": [
+            240829895,
+            248363057,
+            240909806
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 246366208,
+          "loads": [
+            [
+              [
+                1.0166015625,
+                0.6357421875,
+                0.27197265625
+              ],
+              [
+                1.0166015625,
+                0.6357421875,
+                0.27197265625
+              ]
+            ]
+          ],
+          "median_ms": 240.907339,
+          "median_cpu_ms": 240.909806
+        },
+        "native": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            97138995,
+            96442650,
+            97289267
+          ],
+          "samples_cpu_ns": [
+            97140947,
+            96438004,
+            97278420
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 112791552,
+          "loads": [
+            [
+              [
+                1.0166015625,
+                0.6357421875,
+                0.27197265625
+              ],
+              [
+                1.0166015625,
+                0.6357421875,
+                0.27197265625
+              ]
+            ]
+          ],
+          "median_ms": 97.138995,
+          "median_cpu_ms": 97.140947
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            102514181,
+            102699780,
+            101969981
+          ],
+          "samples_cpu_ns": [
+            102505920,
+            102701182,
+            101966659
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 202760192,
+          "loads": [
+            [
+              [
+                1.0166015625,
+                0.6357421875,
+                0.27197265625
+              ],
+              [
+                1.01513671875,
+                0.64208984375,
+                0.2763671875
+              ]
+            ]
+          ],
+          "median_ms": 102.514181,
+          "median_cpu_ms": 102.50592
+        },
+        "dropin": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            98936242,
+            97772453,
+            97079495
+          ],
+          "samples_cpu_ns": [
+            98939063,
+            97751365,
+            97073564
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 122331136,
+          "loads": [
+            [
+              [
+                1.01513671875,
+                0.64208984375,
+                0.2763671875
+              ],
+              [
+                1.01513671875,
+                0.64208984375,
+                0.2763671875
+              ]
+            ]
+          ],
+          "median_ms": 97.772453,
+          "median_cpu_ms": 97.751365
+        }
+      },
+      "comparisons": {
+        "rdflib-first": 14.449286065033961,
+        "rdflib-changed": 11.676251747565066,
+        "native": 28.957420632157046,
+        "rdflib-graph": 27.439079262604654,
+        "dropin": 28.769808383553595
+      },
+      "parity": {
+        "rdflib-first": "full",
+        "rdflib-changed": "full",
+        "native": "full",
+        "rdflib-graph": "full",
+        "dropin": "full"
+      }
+    },
+    {
+      "workload": "paths",
+      "nodes": 10000,
+      "violating": true,
+      "arms": {
+        "native": {
+          "observation": {
+            "conforms": false,
+            "results": 2889,
+            "graph": {
+              "triples": 25542,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "8bf930abaf01e2db9cbff3c61327f04d5d91016a477f7545491673f9a0544ab8"
+            },
+            "structure": {
+              "triples": 22653,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "cb8c994717fc0fedbd46678f2abaa3cce74f8ff30845dac730103961bba3514e"
+            }
+          },
+          "samples_ns": [
+            312768211,
+            293957226,
+            340452025
+          ],
+          "samples_cpu_ns": [
+            312762689,
+            293920613,
+            340440623
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 179142656,
+          "loads": [
+            [
+              [
+                1.01513671875,
+                0.64208984375,
+                0.2763671875
+              ],
+              [
+                1.01513671875,
+                0.64208984375,
+                0.2763671875
+              ]
+            ]
+          ],
+          "median_ms": 312.768211,
+          "median_cpu_ms": 312.762689
+        },
+        "rdflib-changed": {
+          "observation": {
+            "conforms": false,
+            "results": 2889,
+            "graph": {
+              "triples": 25542,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "8bf930abaf01e2db9cbff3c61327f04d5d91016a477f7545491673f9a0544ab8"
+            },
+            "structure": {
+              "triples": 22653,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "cb8c994717fc0fedbd46678f2abaa3cce74f8ff30845dac730103961bba3514e"
+            }
+          },
+          "samples_ns": [
+            457685775,
+            538777292,
+            459999522
+          ],
+          "samples_cpu_ns": [
+            457687404,
+            538744920,
+            459985181
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 298397696,
+          "loads": [
+            [
+              [
+                1.01513671875,
+                0.64208984375,
+                0.2763671875
+              ],
+              [
+                1.013671875,
+                0.6484375,
+                0.2802734375
+              ]
+            ]
+          ],
+          "median_ms": 459.999522,
+          "median_cpu_ms": 459.985181
+        },
+        "reference": {
+          "observation": {
+            "conforms": false,
+            "results": 2889,
+            "graph": {
+              "triples": 25542,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "fe8df7537f6ff190554da7f5779ca426d1b42dfce4aab74b404790c376a75278"
+            },
+            "structure": {
+              "triples": 22653,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "cb8c994717fc0fedbd46678f2abaa3cce74f8ff30845dac730103961bba3514e"
+            }
+          },
+          "samples_ns": [
+            3084065774,
+            3033534505,
+            3160184280
+          ],
+          "samples_cpu_ns": [
+            3083884518,
+            3033439742,
+            3159997385
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 182292480,
+          "loads": [
+            [
+              [
+                1.013671875,
+                0.6484375,
+                0.2802734375
+              ],
+              [
+                1.009765625,
+                0.666015625,
+                0.2919921875
+              ]
+            ]
+          ],
+          "median_ms": 3084.065774,
+          "median_cpu_ms": 3083.884518
+        },
+        "dropin": {
+          "observation": {
+            "conforms": false,
+            "results": 2889,
+            "graph": {
+              "triples": 25542,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "8bf930abaf01e2db9cbff3c61327f04d5d91016a477f7545491673f9a0544ab8"
+            },
+            "structure": {
+              "triples": 22653,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "cb8c994717fc0fedbd46678f2abaa3cce74f8ff30845dac730103961bba3514e"
+            }
+          },
+          "samples_ns": [
+            301909884,
+            298617425,
+            368884700
+          ],
+          "samples_cpu_ns": [
+            301913226,
+            298612479,
+            368870471
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 205795328,
+          "loads": [
+            [
+              [
+                1.009765625,
+                0.666015625,
+                0.2919921875
+              ],
+              [
+                1.0087890625,
+                0.671875,
+                0.2958984375
+              ]
+            ]
+          ],
+          "median_ms": 301.909884,
+          "median_cpu_ms": 301.913226
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": false,
+            "results": 2889,
+            "graph": {
+              "triples": 25542,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "8bf930abaf01e2db9cbff3c61327f04d5d91016a477f7545491673f9a0544ab8"
+            },
+            "structure": {
+              "triples": 22653,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "cb8c994717fc0fedbd46678f2abaa3cce74f8ff30845dac730103961bba3514e"
+            }
+          },
+          "samples_ns": [
+            321537086,
+            391922469,
+            318515443
+          ],
+          "samples_cpu_ns": [
+            321526706,
+            391907334,
+            318516220
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 248582144,
+          "loads": [
+            [
+              [
+                1.0087890625,
+                0.671875,
+                0.2958984375
+              ],
+              [
+                1.0087890625,
+                0.671875,
+                0.2958984375
+              ]
+            ]
+          ],
+          "median_ms": 321.537086,
+          "median_cpu_ms": 321.526706
+        },
+        "rdflib-first": {
+          "observation": {
+            "conforms": false,
+            "results": 2889,
+            "graph": {
+              "triples": 25542,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "8bf930abaf01e2db9cbff3c61327f04d5d91016a477f7545491673f9a0544ab8"
+            },
+            "structure": {
+              "triples": 22653,
+              "blank_node_classes": 2911,
+              "blank_nodes": 2911,
+              "sha256": "cb8c994717fc0fedbd46678f2abaa3cce74f8ff30845dac730103961bba3514e"
+            }
+          },
+          "samples_ns": [
+            431656059,
+            519699363,
+            428689078
+          ],
+          "samples_cpu_ns": [
+            431634292,
+            519669560,
+            428684415
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 277364736,
+          "loads": [
+            [
+              [
+                1.0087890625,
+                0.671875,
+                0.2958984375
+              ],
+              [
+                1.0078125,
+                0.677734375,
+                0.2998046875
+              ]
+            ]
+          ],
+          "median_ms": 431.656059,
+          "median_cpu_ms": 431.634292
+        }
+      },
+      "comparisons": {
+        "native": 9.860547413496572,
+        "rdflib-changed": 6.704497779891171,
+        "dropin": 10.215186509097531,
+        "rdflib-graph": 9.591633153010537,
+        "rdflib-first": 7.144729489364123
+      },
+      "parity": {
+        "native": "messages",
+        "rdflib-changed": "messages",
+        "dropin": "messages",
+        "rdflib-graph": "messages",
+        "rdflib-first": "messages"
+      }
+    },
+    {
+      "workload": "logical",
+      "nodes": 10000,
+      "violating": false,
+      "arms": {
+        "rdflib-changed": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            190007213,
+            184003732,
+            188199817
+          ],
+          "samples_cpu_ns": [
+            190002446,
+            183998636,
+            188192168
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 225591296,
+          "loads": [
+            [
+              [
+                1.0078125,
+                0.677734375,
+                0.2998046875
+              ],
+              [
+                1.0068359375,
+                0.68310546875,
+                0.3037109375
+              ]
+            ]
+          ],
+          "median_ms": 188.199817,
+          "median_cpu_ms": 188.192168
+        },
+        "dropin": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            66235223,
+            65516160,
+            64907420
+          ],
+          "samples_cpu_ns": [
+            66232084,
+            65518033,
+            64909350
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 117108736,
+          "loads": [
+            [
+              [
+                1.0068359375,
+                0.68310546875,
+                0.3037109375
+              ],
+              [
+                1.0068359375,
+                0.68310546875,
+                0.3037109375
+              ]
+            ]
+          ],
+          "median_ms": 65.51616,
+          "median_cpu_ms": 65.518033
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            68758901,
+            67983706,
+            67925456
+          ],
+          "samples_cpu_ns": [
+            68762156,
+            67985813,
+            67927390
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 189468672,
+          "loads": [
+            [
+              [
+                1.0068359375,
+                0.68310546875,
+                0.3037109375
+              ],
+              [
+                1.0068359375,
+                0.68310546875,
+                0.3037109375
+              ]
+            ]
+          ],
+          "median_ms": 67.983706,
+          "median_cpu_ms": 67.985813
+        },
+        "rdflib-first": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            163992002,
+            166437704,
+            159595791
+          ],
+          "samples_cpu_ns": [
+            163987513,
+            166440301,
+            159580432
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 193785856,
+          "loads": [
+            [
+              [
+                1.0068359375,
+                0.68310546875,
+                0.3037109375
+              ],
+              [
+                1.005859375,
+                0.6884765625,
+                0.3076171875
+              ]
+            ]
+          ],
+          "median_ms": 163.992002,
+          "median_cpu_ms": 163.987513
+        },
+        "native": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            64819968,
+            64748358,
+            64566627
+          ],
+          "samples_cpu_ns": [
+            64816269,
+            64749679,
+            64567794
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 109088768,
+          "loads": [
+            [
+              [
+                1.005859375,
+                0.6884765625,
+                0.3076171875
+              ],
+              [
+                1.005859375,
+                0.6884765625,
+                0.3076171875
+              ]
+            ]
+          ],
+          "median_ms": 64.748358,
+          "median_cpu_ms": 64.749679
+        },
+        "reference": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            3323145025,
+            3256530524,
+            3336585852
+          ],
+          "samples_cpu_ns": [
+            3322978840,
+            3256339790,
+            3336382366
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 153288704,
+          "loads": [
+            [
+              [
+                1.005859375,
+                0.6884765625,
+                0.3076171875
+              ],
+              [
+                1.00439453125,
+                0.70458984375,
+                0.3193359375
+              ]
+            ]
+          ],
+          "median_ms": 3323.145025,
+          "median_cpu_ms": 3322.97884
+        }
+      },
+      "comparisons": {
+        "rdflib-changed": 17.657535899729382,
+        "dropin": 50.722524412297666,
+        "rdflib-graph": 48.88149264766472,
+        "rdflib-first": 20.264067664714524,
+        "native": 51.324004618001275
+      },
+      "parity": {
+        "rdflib-changed": "full",
+        "dropin": "full",
+        "rdflib-graph": "full",
+        "rdflib-first": "full",
+        "native": "full"
+      }
+    },
+    {
+      "workload": "logical",
+      "nodes": 10000,
+      "violating": true,
+      "arms": {
+        "rdflib-first": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "c4bcc8eb666b381784507516f2e6353a16b04049793d995581f963e4a4d7abc7"
+            },
+            "structure": {
+              "triples": 7002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "cc98f658a6bc57cffddc76a05c1190c7e414c77480a875e9bf25a9263e6a84af"
+            }
+          },
+          "samples_ns": [
+            290413532,
+            235628816,
+            235961806
+          ],
+          "samples_cpu_ns": [
+            290407127,
+            235621210,
+            235938120
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 220196864,
+          "loads": [
+            [
+              [
+                1.00439453125,
+                0.70458984375,
+                0.3193359375
+              ],
+              [
+                1.00390625,
+                0.7099609375,
+                0.3232421875
+              ]
+            ]
+          ],
+          "median_ms": 235.961806,
+          "median_cpu_ms": 235.93812
+        },
+        "reference": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "c4bcc8eb666b381784507516f2e6353a16b04049793d995581f963e4a4d7abc7"
+            },
+            "structure": {
+              "triples": 7002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "cc98f658a6bc57cffddc76a05c1190c7e414c77480a875e9bf25a9263e6a84af"
+            }
+          },
+          "samples_ns": [
+            3453202933,
+            3472702322,
+            3489185906
+          ],
+          "samples_cpu_ns": [
+            3453016788,
+            3472484133,
+            3488950251
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 158568448,
+          "loads": [
+            [
+              [
+                1.00390625,
+                0.7099609375,
+                0.3232421875
+              ],
+              [
+                1.00244140625,
+                0.724609375,
+                0.3349609375
+              ]
+            ]
+          ],
+          "median_ms": 3472.702322,
+          "median_cpu_ms": 3472.484133
+        },
+        "native": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "c4bcc8eb666b381784507516f2e6353a16b04049793d995581f963e4a4d7abc7"
+            },
+            "structure": {
+              "triples": 7002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "cc98f658a6bc57cffddc76a05c1190c7e414c77480a875e9bf25a9263e6a84af"
+            }
+          },
+          "samples_ns": [
+            135160120,
+            134579691,
+            132033289
+          ],
+          "samples_cpu_ns": [
+            135156565,
+            134581191,
+            132027976
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 137449472,
+          "loads": [
+            [
+              [
+                1.00244140625,
+                0.724609375,
+                0.3349609375
+              ],
+              [
+                1.00244140625,
+                0.724609375,
+                0.3349609375
+              ]
+            ]
+          ],
+          "median_ms": 134.579691,
+          "median_cpu_ms": 134.581191
+        },
+        "dropin": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "c4bcc8eb666b381784507516f2e6353a16b04049793d995581f963e4a4d7abc7"
+            },
+            "structure": {
+              "triples": 7002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "cc98f658a6bc57cffddc76a05c1190c7e414c77480a875e9bf25a9263e6a84af"
+            }
+          },
+          "samples_ns": [
+            134504507,
+            133881742,
+            134206407
+          ],
+          "samples_cpu_ns": [
+            134509075,
+            133875375,
+            134208026
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 145027072,
+          "loads": [
+            [
+              [
+                1.00244140625,
+                0.724609375,
+                0.3349609375
+              ],
+              [
+                1.00244140625,
+                0.724609375,
+                0.3349609375
+              ]
+            ]
+          ],
+          "median_ms": 134.206407,
+          "median_cpu_ms": 134.208026
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "c4bcc8eb666b381784507516f2e6353a16b04049793d995581f963e4a4d7abc7"
+            },
+            "structure": {
+              "triples": 7002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "cc98f658a6bc57cffddc76a05c1190c7e414c77480a875e9bf25a9263e6a84af"
+            }
+          },
+          "samples_ns": [
+            198788232,
+            146414013,
+            142018055
+          ],
+          "samples_cpu_ns": [
+            198773993,
+            146410103,
+            142014045
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 208056320,
+          "loads": [
+            [
+              [
+                1.001953125,
+                0.7294921875,
+                0.3388671875
+              ],
+              [
+                1.001953125,
+                0.7294921875,
+                0.3388671875
+              ]
+            ]
+          ],
+          "median_ms": 146.414013,
+          "median_cpu_ms": 146.410103
+        },
+        "rdflib-changed": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 8002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "c4bcc8eb666b381784507516f2e6353a16b04049793d995581f963e4a4d7abc7"
+            },
+            "structure": {
+              "triples": 7002,
+              "blank_node_classes": 1001,
+              "blank_nodes": 1001,
+              "sha256": "cc98f658a6bc57cffddc76a05c1190c7e414c77480a875e9bf25a9263e6a84af"
+            }
+          },
+          "samples_ns": [
+            323296514,
+            263299064,
+            268984383
+          ],
+          "samples_cpu_ns": [
+            323277807,
+            263301059,
+            268986523
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 247128064,
+          "loads": [
+            [
+              [
+                1.001953125,
+                0.7294921875,
+                0.3388671875
+              ],
+              [
+                1.00146484375,
+                0.734375,
+                0.3427734375
+              ]
+            ]
+          ],
+          "median_ms": 268.984383,
+          "median_cpu_ms": 268.986523
+        }
+      },
+      "comparisons": {
+        "rdflib-first": 14.717222167726586,
+        "native": 25.80405926180942,
+        "dropin": 25.875831114381892,
+        "rdflib-graph": 23.718374019295542,
+        "rdflib-changed": 12.91042358395952
+      },
+      "parity": {
+        "rdflib-first": "full",
+        "native": "full",
+        "dropin": "full",
+        "rdflib-graph": "full",
+        "rdflib-changed": "full"
+      }
+    },
+    {
+      "workload": "sparql",
+      "nodes": 10000,
+      "violating": false,
+      "arms": {
+        "rdflib-first": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            201859375,
+            199109613,
+            207044247
+          ],
+          "samples_cpu_ns": [
+            201862271,
+            199106786,
+            207048449
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 171147264,
+          "loads": [
+            [
+              [
+                1.00146484375,
+                0.734375,
+                0.3427734375
+              ],
+              [
+                1.00146484375,
+                0.734375,
+                0.3427734375
+              ]
+            ]
+          ],
+          "median_ms": 201.859375,
+          "median_cpu_ms": 201.862271
+        },
+        "native": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            139158244,
+            138723124,
+            137846340
+          ],
+          "samples_cpu_ns": [
+            139144078,
+            138723963,
+            137847069
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 102686720,
+          "loads": [
+            [
+              [
+                1.00146484375,
+                0.734375,
+                0.3427734375
+              ],
+              [
+                1.00146484375,
+                0.734375,
+                0.3427734375
+              ]
+            ]
+          ],
+          "median_ms": 138.723124,
+          "median_cpu_ms": 138.723963
+        },
+        "rdflib-changed": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            228873926,
+            231210896,
+            245348133
+          ],
+          "samples_cpu_ns": [
+            228866721,
+            231203874,
+            245333726
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 189210624,
+          "loads": [
+            [
+              [
+                1.00146484375,
+                0.734375,
+                0.3427734375
+              ],
+              [
+                1.0009765625,
+                0.7392578125,
+                0.3466796875
+              ]
+            ]
+          ],
+          "median_ms": 231.210896,
+          "median_cpu_ms": 231.203874
+        },
+        "reference": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            56800156059,
+            56952678041,
+            57069215190
+          ],
+          "samples_cpu_ns": [
+            56797592744,
+            56949430558,
+            57065790834
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 128946176,
+          "loads": [
+            [
+              [
+                1.0009765625,
+                0.7392578125,
+                0.3466796875
+              ],
+              [
+                1.0,
+                0.88671875,
+                0.4990234375
+              ]
+            ]
+          ],
+          "median_ms": 56952.678041,
+          "median_cpu_ms": 56949.430558
+        },
+        "dropin": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            146042488,
+            144994330,
+            145067789
+          ],
+          "samples_cpu_ns": [
+            146045779,
+            144975839,
+            145070397
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 109604864,
+          "loads": [
+            [
+              [
+                1.0,
+                0.88671875,
+                0.4990234375
+              ],
+              [
+                1.0,
+                0.88671875,
+                0.4990234375
+              ]
+            ]
+          ],
+          "median_ms": 145.067789,
+          "median_cpu_ms": 145.070397
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            138358082,
+            137276248,
+            137739956
+          ],
+          "samples_cpu_ns": [
+            138346644,
+            137268669,
+            137724886
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 160358400,
+          "loads": [
+            [
+              [
+                1.0,
+                0.88671875,
+                0.4990234375
+              ],
+              [
+                1.0,
+                0.88671875,
+                0.4990234375
+              ]
+            ]
+          ],
+          "median_ms": 137.739956,
+          "median_cpu_ms": 137.724886
+        }
+      },
+      "comparisons": {
+        "rdflib-first": 282.1403664853317,
+        "native": 410.5492754113582,
+        "rdflib-changed": 246.32350389317293,
+        "dropin": 392.5935483927448,
+        "rdflib-graph": 413.4797171054708
+      },
+      "parity": {
+        "rdflib-first": "full",
+        "native": "full",
+        "rdflib-changed": "full",
+        "dropin": "full",
+        "rdflib-graph": "full"
+      }
+    },
+    {
+      "workload": "sparql",
+      "nodes": 10000,
+      "violating": true,
+      "arms": {
+        "rdflib-first": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 9006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "638b09b2ed2d4695a80d0384590af15dde0b08fe3e52f8549478ea211b7124c7"
+            },
+            "structure": {
+              "triples": 8006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "7c171e6894f22eb2774aac9b94bc2957c1813132b443f3643864d3f0cb5875cf"
+            }
+          },
+          "samples_ns": [
+            306546979,
+            299833038,
+            296799647
+          ],
+          "samples_cpu_ns": [
+            306536061,
+            299814809,
+            296802933
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 200511488,
+          "loads": [
+            [
+              [
+                1.0,
+                0.88671875,
+                0.4990234375
+              ],
+              [
+                1.0,
+                0.888671875,
+                0.501953125
+              ]
+            ]
+          ],
+          "median_ms": 299.833038,
+          "median_cpu_ms": 299.814809
+        },
+        "reference": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 9006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "638b09b2ed2d4695a80d0384590af15dde0b08fe3e52f8549478ea211b7124c7"
+            },
+            "structure": {
+              "triples": 8006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "7c171e6894f22eb2774aac9b94bc2957c1813132b443f3643864d3f0cb5875cf"
+            }
+          },
+          "samples_ns": [
+            57834773620,
+            57959088789,
+            57957675365
+          ],
+          "samples_cpu_ns": [
+            57831371189,
+            57955250665,
+            57953846900
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 137232384,
+          "loads": [
+            [
+              [
+                1.0,
+                0.888671875,
+                0.501953125
+              ],
+              [
+                1.046875,
+                0.9716796875,
+                0.62939453125
+              ]
+            ]
+          ],
+          "median_ms": 57957.675365,
+          "median_cpu_ms": 57953.8469
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 9006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "638b09b2ed2d4695a80d0384590af15dde0b08fe3e52f8549478ea211b7124c7"
+            },
+            "structure": {
+              "triples": 8006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "7c171e6894f22eb2774aac9b94bc2957c1813132b443f3643864d3f0cb5875cf"
+            }
+          },
+          "samples_ns": [
+            216980474,
+            219322837,
+            219422421
+          ],
+          "samples_cpu_ns": [
+            216966295,
+            219309980,
+            219426011
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 186671104,
+          "loads": [
+            [
+              [
+                1.046875,
+                0.9716796875,
+                0.62939453125
+              ],
+              [
+                1.046875,
+                0.9716796875,
+                0.62939453125
+              ]
+            ]
+          ],
+          "median_ms": 219.322837,
+          "median_cpu_ms": 219.30998
+        },
+        "native": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 9006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "638b09b2ed2d4695a80d0384590af15dde0b08fe3e52f8549478ea211b7124c7"
+            },
+            "structure": {
+              "triples": 8006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "7c171e6894f22eb2774aac9b94bc2957c1813132b443f3643864d3f0cb5875cf"
+            }
+          },
+          "samples_ns": [
+            217187012,
+            216346352,
+            219346491
+          ],
+          "samples_cpu_ns": [
+            217177932,
+            216330851,
+            219332440
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 133042176,
+          "loads": [
+            [
+              [
+                1.046875,
+                0.9716796875,
+                0.62939453125
+              ],
+              [
+                1.04296875,
+                0.97216796875,
+                0.6318359375
+              ]
+            ]
+          ],
+          "median_ms": 217.187012,
+          "median_cpu_ms": 217.177932
+        },
+        "dropin": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 9006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "638b09b2ed2d4695a80d0384590af15dde0b08fe3e52f8549478ea211b7124c7"
+            },
+            "structure": {
+              "triples": 8006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "7c171e6894f22eb2774aac9b94bc2957c1813132b443f3643864d3f0cb5875cf"
+            }
+          },
+          "samples_ns": [
+            218619014,
+            218719686,
+            221469827
+          ],
+          "samples_cpu_ns": [
+            218610237,
+            218715040,
+            221442664
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 139644928,
+          "loads": [
+            [
+              [
+                1.04296875,
+                0.97216796875,
+                0.6318359375
+              ],
+              [
+                1.04296875,
+                0.97216796875,
+                0.6318359375
+              ]
+            ]
+          ],
+          "median_ms": 218.719686,
+          "median_cpu_ms": 218.71504
+        },
+        "rdflib-changed": {
+          "observation": {
+            "conforms": false,
+            "results": 1000,
+            "graph": {
+              "triples": 9006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "638b09b2ed2d4695a80d0384590af15dde0b08fe3e52f8549478ea211b7124c7"
+            },
+            "structure": {
+              "triples": 8006,
+              "blank_node_classes": 1003,
+              "blank_nodes": 1003,
+              "sha256": "7c171e6894f22eb2774aac9b94bc2957c1813132b443f3643864d3f0cb5875cf"
+            }
+          },
+          "samples_ns": [
+            348009759,
+            349566387,
+            348328404
+          ],
+          "samples_cpu_ns": [
+            348013438,
+            349556340,
+            348313680
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 221560832,
+          "loads": [
+            [
+              [
+                1.04296875,
+                0.97216796875,
+                0.6318359375
+              ],
+              [
+                1.0390625,
+                0.97265625,
+                0.63427734375
+              ]
+            ]
+          ],
+          "median_ms": 348.328404,
+          "median_cpu_ms": 348.31368
+        }
+      },
+      "comparisons": {
+        "rdflib-first": 193.2998303042242,
+        "rdflib-graph": 264.2573667100613,
+        "native": 266.8560832956254,
+        "dropin": 264.9860944158452,
+        "rdflib-changed": 166.38802549389573
+      },
+      "parity": {
+        "rdflib-first": "full",
+        "rdflib-graph": "full",
+        "native": "full",
+        "dropin": "full",
+        "rdflib-changed": "full"
+      }
+    },
+    {
+      "workload": "dcat-ap",
+      "nodes": 10000,
+      "violating": false,
+      "arms": {
+        "dropin": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            602007722,
+            601773859,
+            601445169
+          ],
+          "samples_cpu_ns": [
+            601945320,
+            601671690,
+            601363082
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 169598976,
+          "loads": [
+            [
+              [
+                1.0390625,
+                0.97265625,
+                0.63427734375
+              ],
+              [
+                1.0390625,
+                0.97265625,
+                0.63427734375
+              ]
+            ]
+          ],
+          "median_ms": 601.773859,
+          "median_cpu_ms": 601.67169
+        },
+        "native": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            598667989,
+            597992308,
+            599426764
+          ],
+          "samples_cpu_ns": [
+            598636960,
+            597940646,
+            599371019
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 160268288,
+          "loads": [
+            [
+              [
+                1.0390625,
+                0.97265625,
+                0.63427734375
+              ],
+              [
+                1.03564453125,
+                0.97314453125,
+                0.63671875
+              ]
+            ]
+          ],
+          "median_ms": 598.667989,
+          "median_cpu_ms": 598.63696
+        },
+        "rdflib-first": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            992978252,
+            982230217,
+            990301051
+          ],
+          "samples_cpu_ns": [
+            992941198,
+            982163220,
+            990257035
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 369008640,
+          "loads": [
+            [
+              [
+                1.03564453125,
+                0.97314453125,
+                0.63671875
+              ],
+              [
+                1.03271484375,
+                0.9736328125,
+                0.638671875
+              ]
+            ]
+          ],
+          "median_ms": 990.301051,
+          "median_cpu_ms": 990.257035
+        },
+        "reference": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            42380553537,
+            42367954076,
+            42291177174
+          ],
+          "samples_cpu_ns": [
+            42378319270,
+            42365561726,
+            42288611659
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 239620096,
+          "loads": [
+            [
+              [
+                1.03271484375,
+                0.9736328125,
+                0.638671875
+              ],
+              [
+                1.0,
+                0.99072265625,
+                0.70703125
+              ]
+            ]
+          ],
+          "median_ms": 42367.954076,
+          "median_cpu_ms": 42365.561726
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            624017801,
+            619052367,
+            616707866
+          ],
+          "samples_cpu_ns": [
+            623988647,
+            619049822,
+            616665964
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 353427456,
+          "loads": [
+            [
+              [
+                1.0,
+                0.99072265625,
+                0.70703125
+              ],
+              [
+                1.0,
+                0.9912109375,
+                0.708984375
+              ]
+            ]
+          ],
+          "median_ms": 619.052367,
+          "median_cpu_ms": 619.049822
+        },
+        "rdflib-changed": {
+          "observation": {
+            "conforms": true,
+            "results": 0,
+            "graph": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            },
+            "structure": {
+              "triples": 2,
+              "blank_node_classes": 1,
+              "blank_nodes": 1,
+              "sha256": "63d922962ff1f1ba803079059b92f742a0c54be0cc3718a5dbdb08692edd7d3c"
+            }
+          },
+          "samples_ns": [
+            1058157835,
+            1056572811,
+            1050055352
+          ],
+          "samples_cpu_ns": [
+            1058097088,
+            1056502408,
+            1049987003
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 440258560,
+          "loads": [
+            [
+              [
+                1.0,
+                0.99169921875,
+                0.7109375
+              ],
+              [
+                1.0,
+                0.9921875,
+                0.712890625
+              ]
+            ]
+          ],
+          "median_ms": 1056.572811,
+          "median_cpu_ms": 1056.502408
+        }
+      },
+      "comparisons": {
+        "dropin": 70.4051088998866,
+        "native": 70.77036830843481,
+        "rdflib-first": 42.782903272915945,
+        "rdflib-graph": 68.4400162805613,
+        "rdflib-changed": 40.099417318812684
+      },
+      "parity": {
+        "dropin": "full",
+        "native": "full",
+        "rdflib-first": "full",
+        "rdflib-graph": "full",
+        "rdflib-changed": "full"
+      }
+    },
+    {
+      "workload": "dcat-ap",
+      "nodes": 10000,
+      "violating": true,
+      "arms": {
+        "reference": {
+          "observation": {
+            "conforms": false,
+            "results": 1200,
+            "graph": {
+              "triples": 10402,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "624a6c9ef608f2a6438ba9b5aed2f0411268e5ee47f5064a61a4e12bfb1d2093"
+            },
+            "structure": {
+              "triples": 9202,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "1d0d67ccee4d8f8b02527fb8036cc39e7296c5802f280655c2a0b474390bfa1a"
+            }
+          },
+          "samples_ns": [
+            42429092939,
+            42591819742,
+            42506039244
+          ],
+          "samples_cpu_ns": [
+            42426820932,
+            42589437325,
+            42503687612
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 244322304,
+          "loads": [
+            [
+              [
+                1.0,
+                0.9921875,
+                0.712890625
+              ],
+              [
+                1.0,
+                1.0,
+                0.76806640625
+              ]
+            ]
+          ],
+          "median_ms": 42506.039244,
+          "median_cpu_ms": 42503.687612
+        },
+        "dropin": {
+          "observation": {
+            "conforms": false,
+            "results": 1200,
+            "graph": {
+              "triples": 10402,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "624a6c9ef608f2a6438ba9b5aed2f0411268e5ee47f5064a61a4e12bfb1d2093"
+            },
+            "structure": {
+              "triples": 9202,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "1d0d67ccee4d8f8b02527fb8036cc39e7296c5802f280655c2a0b474390bfa1a"
+            }
+          },
+          "samples_ns": [
+            677103658,
+            682863916,
+            724296102
+          ],
+          "samples_cpu_ns": [
+            677078494,
+            682848788,
+            724211454
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 184049664,
+          "loads": [
+            [
+              [
+                1.0,
+                1.0,
+                0.76806640625
+              ],
+              [
+                1.0,
+                1.0,
+                0.76953125
+              ]
+            ]
+          ],
+          "median_ms": 682.863916,
+          "median_cpu_ms": 682.848788
+        },
+        "native": {
+          "observation": {
+            "conforms": false,
+            "results": 1200,
+            "graph": {
+              "triples": 10402,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "624a6c9ef608f2a6438ba9b5aed2f0411268e5ee47f5064a61a4e12bfb1d2093"
+            },
+            "structure": {
+              "triples": 9202,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "1d0d67ccee4d8f8b02527fb8036cc39e7296c5802f280655c2a0b474390bfa1a"
+            }
+          },
+          "samples_ns": [
+            680129280,
+            683335166,
+            683683000
+          ],
+          "samples_cpu_ns": [
+            680112243,
+            683324812,
+            683635591
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 178331648,
+          "loads": [
+            [
+              [
+                1.0,
+                1.0,
+                0.76953125
+              ],
+              [
+                1.0,
+                1.0,
+                0.77099609375
+              ]
+            ]
+          ],
+          "median_ms": 683.335166,
+          "median_cpu_ms": 683.324812
+        },
+        "rdflib-graph": {
+          "observation": {
+            "conforms": false,
+            "results": 1200,
+            "graph": {
+              "triples": 10402,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "624a6c9ef608f2a6438ba9b5aed2f0411268e5ee47f5064a61a4e12bfb1d2093"
+            },
+            "structure": {
+              "triples": 9202,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "1d0d67ccee4d8f8b02527fb8036cc39e7296c5802f280655c2a0b474390bfa1a"
+            }
+          },
+          "samples_ns": [
+            727530241,
+            727320823,
+            876431728
+          ],
+          "samples_cpu_ns": [
+            727506281,
+            727261777,
+            876407835
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 353587200,
+          "loads": [
+            [
+              [
+                1.0,
+                1.0,
+                0.77099609375
+              ],
+              [
+                1.0,
+                1.0,
+                0.7724609375
+              ]
+            ]
+          ],
+          "median_ms": 727.530241,
+          "median_cpu_ms": 727.506281
+        },
+        "rdflib-first": {
+          "observation": {
+            "conforms": false,
+            "results": 1200,
+            "graph": {
+              "triples": 10402,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "624a6c9ef608f2a6438ba9b5aed2f0411268e5ee47f5064a61a4e12bfb1d2093"
+            },
+            "structure": {
+              "triples": 9202,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "1d0d67ccee4d8f8b02527fb8036cc39e7296c5802f280655c2a0b474390bfa1a"
+            }
+          },
+          "samples_ns": [
+            1094448873,
+            1082386183,
+            1232597307
+          ],
+          "samples_cpu_ns": [
+            1094419386,
+            1082320870,
+            1232552590
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 401756160,
+          "loads": [
+            [
+              [
+                1.0,
+                1.0,
+                0.7724609375
+              ],
+              [
+                1.0,
+                1.0,
+                0.775390625
+              ]
+            ]
+          ],
+          "median_ms": 1094.448873,
+          "median_cpu_ms": 1094.419386
+        },
+        "rdflib-changed": {
+          "observation": {
+            "conforms": false,
+            "results": 1200,
+            "graph": {
+              "triples": 10402,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "624a6c9ef608f2a6438ba9b5aed2f0411268e5ee47f5064a61a4e12bfb1d2093"
+            },
+            "structure": {
+              "triples": 9202,
+              "blank_node_classes": 1201,
+              "blank_nodes": 1201,
+              "sha256": "1d0d67ccee4d8f8b02527fb8036cc39e7296c5802f280655c2a0b474390bfa1a"
+            }
+          },
+          "samples_ns": [
+            1164755845,
+            1158624096,
+            1313602249
+          ],
+          "samples_cpu_ns": [
+            1164667585,
+            1158597733,
+            1313506033
+          ],
+          "phases_ns": [],
+          "peak_rss_bytes": 463699968,
+          "loads": [
+            [
+              [
+                1.0,
+                1.0,
+                0.775390625
+              ],
+              [
+                1.0,
+                1.0,
+                0.77685546875
+              ]
+            ]
+          ],
+          "median_ms": 1164.755845,
+          "median_cpu_ms": 1164.667585
+        }
+      },
+      "comparisons": {
+        "dropin": 62.24672039047967,
+        "native": 62.20379304172969,
+        "rdflib-graph": 58.42511671483907,
+        "rdflib-first": 38.83784824729771,
+        "rdflib-changed": 36.49351872881136
+      },
+      "parity": {
+        "dropin": "full",
+        "native": "full",
+        "rdflib-graph": "full",
+        "rdflib-first": "full",
+        "rdflib-changed": "full"
+      }
+    }
+  ]
+}
