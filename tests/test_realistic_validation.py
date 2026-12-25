@@ -61,6 +61,32 @@ def test_pool_keeps_every_sample_and_the_weakest_parity():
     assert "5.0× †" in bench.render_table(merged, "median_cpu_ms")
 
 
+def test_pool_adds_the_cells_of_another_job():
+    first, other = report("full", arm(100), arm(10)), report("full", arm(200), arm(10))
+    other["runs"][0]["workload"] = "paths"
+    merged = bench.pool([first, other])
+    assert [row["workload"] for row in merged["runs"]] == ["core", "paths"]
+    assert merged["runs"][1] == other["runs"][0]
+
+
+def test_a_run_without_pyshacl_says_so_and_still_compares_the_turbo_reports(tmp_path):
+    without = report("full", arm(100), arm(10))
+    row = without["runs"][0]
+    row["arms"] = {"dropin": arm(10), "native": arm(11)}
+    row["parity"] = row["comparisons"] = {}
+    bench.write_report(without, tmp_path / "r.json")
+    text = (tmp_path / "r.md").read_text()
+    assert "No parity check against pySHACL** in this run for: core 1,000 conforming." in text
+    assert "complete report graphs equal: core 1,000 conforming" in text
+    assert "×" not in text.split("\n| core", 1)[1].split("\n", 1)[0]
+    observation = row["arms"]["native"]["observation"]
+    observation["graph"] = "other wording"
+    assert "equal except `sh:resultMessage` wording: core" in bench.render_checks(without)
+    observation["structure"] = "other"
+    assert "**reports differ**: core" in bench.render_checks(without)
+    assert "No parity check" not in bench.render_checks(report("full", arm(100), arm(10)))
+
+
 def test_pool_rejects_other_versions_and_changed_reports():
     first = report("full", arm(100), arm(10))
     other = copy.deepcopy(first)

@@ -26,6 +26,21 @@ on:
         required: true
         default: true
         type: boolean
+      arms:
+        description: Space-separated arms, exactly as given; empty runs every arm of the chosen mode. Without reference (pySHACL) there is no parity check against it
+        required: false
+        default: ''
+        type: string
+      workloads:
+        description: Space-separated workloads
+        required: true
+        default: 'core nested paths logical sparql dcat-ap'
+        type: string
+      split:
+        description: Run each workload in its own job; all arms of a cell stay in one job
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -35,7 +50,72 @@ defaults:
     shell: bash {0}
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
+    steps:
+      - name: Plan the jobs
+        id: parts
+        env:
+          ARMS: ${{ inputs.arms }}
+          WORKLOADS: ${{ inputs.workloads }}
+          SPLIT: ${{ inputs.split }}
+        run: |
+          read -r -a arms <<< "$ARMS"
+          seen=' '
+          for arm in "${arms[@]}"; do
+              case "$arm" in
+                  reference | dropin | rdflib-graph | native | rdflib-first | rdflib-changed) ;;
+                  *)
+                      printf 'Not an arm: %s\n' "$arm" >&2
+                      exit 1
+                      ;;
+              esac
+              if [[ "$seen" == *" $arm "* ]]; then
+                  printf 'Arm given twice: %s\n' "$arm" >&2
+                  exit 1
+              fi
+              seen+="$arm "
+          done
+          read -r -a workloads <<< "$WORKLOADS"
+          if (( ${#workloads[@]} == 0 )); then
+              printf 'No workload given\n' >&2
+              exit 1
+          fi
+          seen=' '
+          each=''
+          for workload in "${workloads[@]}"; do
+              case "$workload" in
+                  core | nested | paths | logical | sparql | dcat-ap) ;;
+                  *)
+                      printf 'Not a workload: %s\n' "$workload" >&2
+                      exit 1
+                      ;;
+              esac
+              if [[ "$seen" == *" $workload "* ]]; then
+                  printf 'Workload given twice: %s\n' "$workload" >&2
+                  exit 1
+              fi
+              seen+="$workload "
+              each+="${each:+,}{\"artifact\":\"realistic-validation-$workload\",\"workloads\":\"$workload\"}"
+          done
+          case "$SPLIT" in
+              true) parts="[$each]" ;;
+              false) parts="[{\"artifact\":\"realistic-validation\",\"workloads\":\"${workloads[*]}\"}]" ;;
+              *)
+                  printf 'split must be true or false: %s\n' "$SPLIT" >&2
+                  exit 1
+                  ;;
+          esac
+          printf 'parts=%s\n' "$parts" >> "$GITHUB_OUTPUT" || exit 1
   benchmark:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     env:
@@ -57,6 +137,8 @@ jobs:
           OWLRL_VERSION: ${{ inputs.owlrl }}
           NODES: ${{ inputs.nodes }}
           REPEATED: ${{ inputs.repeated }}
+          ARMS: ${{ inputs.arms }}
+          WORKLOADS: ${{ matrix.part.workloads }}
         run: |
           for version in "$PROVIDER_VERSION" "$FACADE_VERSION" "$OWLRL_VERSION"; do
               if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -80,15 +162,20 @@ jobs:
                   exit 1
                   ;;
           esac
+          read -r -a workloads <<< "$WORKLOADS"
+          read -r -a arms <<< "$ARMS"
+          if (( ${#arms[@]} > 0 )); then
+              mode+=(--arms "${arms[@]}")
+          fi
           uv run --no-project --python 3.13.18 python benchmarks/realistic_validation.py \
               --turbo-versions "$PROVIDER_VERSION" "$FACADE_VERSION" "$OWLRL_VERSION" \
-              --nodes "${nodes[@]}" "${mode[@]}" \
+              --nodes "${nodes[@]}" --workloads "${workloads[@]}" "${mode[@]}" \
               --environments "$RUNNER_TEMP/realistic/environments" \
               --output "$RUNNER_TEMP/realistic/realistic.json" || exit 1
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: realistic-validation
+          name: ${{ matrix.part.artifact }}
           if-no-files-found: error
           path: |
             ${{ runner.temp }}/realistic-host.json
