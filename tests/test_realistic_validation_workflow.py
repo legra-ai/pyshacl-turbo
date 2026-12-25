@@ -9,6 +9,9 @@ from pathlib import Path
 import pytest
 import yaml
 
+# The steps run on ubuntu-24.04 only; Windows' own bash is a WSL launcher.
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="POSIX shell workflow steps")
+
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = yaml.load(
     (ROOT / ".github/workflows/realistic-validation.yml").read_text(), Loader=yaml.BaseLoader
