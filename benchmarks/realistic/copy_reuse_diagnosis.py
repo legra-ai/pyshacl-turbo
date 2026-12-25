@@ -34,6 +34,9 @@ VARIANTS = {
     "copy-gcoff": "0",
     "copy-freeze": "0",
     "copy-nograph": "0",
+    "copy-docorder": "0",
+    "copy-setorder": "0",
+    "copy-termaddress": "0",
 }
 PHASES = (
     ("_input", "input"),
@@ -64,6 +67,40 @@ def document_order(graph):
 def set_order(graph):
     """The kept copy's order: the store's row set, copied and iterated."""
     return graph.store._Memory__contextTriples[graph.store._Memory__ctx_to_str(graph)].copy()
+
+
+REORDERED = ("copy-docorder", "copy-setorder", "copy-termaddress")
+
+
+class Row(tuple):
+    """A context row whose hash, and so its place in the row set, is chosen."""
+
+    __slots__ = ()
+    places = None
+
+    def __hash__(self):
+        return self.places[id(self)] if self.places else tuple.__hash__(self)
+
+
+def reorder(graph, order):
+    """Replace the store's row set by equal rows that iterate in the chosen order.
+
+    The graph, store and terms stay exact, so the copy is built and reused on
+    the ordinary path; only the order in which its rows are read differs.
+    """
+    rows = [Row(row) for row in document_order(graph)]
+    if order == "termaddress":
+        rows.sort(key=lambda row: tuple(map(id, row)))
+    if order != "setorder":
+        Row.places = {id(row): place for place, row in enumerate(rows)}
+    contexts = graph.store._Memory__contextTriples
+    key = graph.store._Memory__ctx_to_str(graph)
+    replaced = set(rows)
+    assert len(replaced) == len(contexts[key])
+    if order != "setorder":
+        assert all(a is b for a, b in zip(replaced.copy(), rows, strict=True))
+    contexts[key] = replaced
+    return rows
 
 
 ORDERS = {
@@ -113,6 +150,8 @@ def worker(variant, name, nodes, violating, repeats):
 
         graph = rdflib.Graph().parse(data=data, format="turtle")
         shapes = rdflib.Graph().parse(data=shapes_text, format="turtle")
+    if variant in REORDERED:
+        keep.append(reorder(graph, variant.removeprefix("copy-")))
     del data
     gc.collect()
 
@@ -169,6 +208,11 @@ def worker(variant, name, nodes, violating, repeats):
         else:
             collections.append((info["generation"], (time.perf_counter_ns() - started[0]) / 1e6))
 
+    if variant in {"copy", *REORDERED}:
+        from rdflib_turbo._native import shacl
+
+        copies = shacl._INPUT_COPIES
+        assert (copies.built, copies.reused) == (1, 0), (copies.built, copies.reused)
     gc.callbacks.append(observe)
     samples = []
     for _ in range(repeats):

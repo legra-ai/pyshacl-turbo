@@ -9,6 +9,10 @@ on:
         required: true
         default: '["core:c", "nested:c", "nested:v", "paths:v"]'
         type: string
+      variants:
+        required: true
+        default: dropin copy copy-setorder copy-docorder copy-termaddress
+        type: string
       nodes:
         required: true
         default: '100000'
@@ -39,14 +43,16 @@ jobs:
         env:
           CELL: ${{ matrix.cell }}
           NODES: ${{ inputs.nodes }}
+          VARIANTS: ${{ inputs.variants }}
         run: |
           mkdir -p "$RUNNER_TEMP/env" || exit 1
           lscpu | tee "$RUNNER_TEMP/host.txt" || exit 1
           uv init --bare --python 3.13.18 "$RUNNER_TEMP/env" || exit 1
           uv add --project "$RUNNER_TEMP/env" rdflib==7.6.0 rdflib-turbo==0.2.32 \
               pyshacl-turbo==0.10.41 owlrl-turbo==0.2.7 || exit 1
+          read -r -a variants <<< "$VARIANTS"
           "$RUNNER_TEMP/env/.venv/bin/python" -B benchmarks/realistic/copy_reuse_diagnosis.py \
-              --cells "$CELL" --nodes "$NODES" --rounds 2 --repeats 5 \
+              --cells "$CELL" --nodes "$NODES" --rounds 3 --repeats 5 --variants "${variants[@]}" \
               --output "$RUNNER_TEMP/diagnosis.json" > "$RUNNER_TEMP/diagnosis.md"
           rc=$?
           tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/diagnosis.md" || exit 1
