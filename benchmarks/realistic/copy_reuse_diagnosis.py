@@ -37,6 +37,9 @@ VARIANTS = {
     "copy-docorder": "0",
     "copy-setorder": "0",
     "copy-termaddress": "0",
+    "copy-docorder-gcoff": "0",
+    "copy-hexblank": "0",
+    "copy-docorder-hexblank": "0",
 }
 PHASES = (
     ("_input", "input"),
@@ -69,7 +72,34 @@ def set_order(graph):
     return graph.store._Memory__contextTriples[graph.store._Memory__ctx_to_str(graph)].copy()
 
 
-REORDERED = ("copy-docorder", "copy-setorder", "copy-termaddress")
+REORDERED = (
+    "copy-docorder",
+    "copy-docorder-gcoff",
+    "copy-setorder",
+    "copy-termaddress",
+    "copy-docorder-hexblank",
+)
+COPIED = {"copy", "copy-hexblank", *REORDERED}
+
+
+def hex_blank_nodes(graph):
+    """The same graph with rdflib-turbo's 32-digit blank-node ids instead of RDFLib's."""
+    import rdflib
+
+    names, numbers = {}, random.Random(7)
+
+    def rename(term):
+        if type(term) is not rdflib.BNode:
+            return term
+        if term not in names:
+            names[term] = rdflib.BNode(f"{numbers.getrandbits(128) | 1 << 127:032x}")
+        return names[term]
+
+    renamed = rdflib.Graph()
+    for row in document_order(graph):
+        renamed.add(tuple(map(rename, row)))
+    assert len(renamed) == len(graph)
+    return renamed
 
 
 class Row(tuple):
@@ -150,8 +180,10 @@ def worker(variant, name, nodes, violating, repeats):
 
         graph = rdflib.Graph().parse(data=data, format="turtle")
         shapes = rdflib.Graph().parse(data=shapes_text, format="turtle")
+    if variant.endswith("hexblank"):
+        graph = hex_blank_nodes(graph)
     if variant in REORDERED:
-        keep.append(reorder(graph, variant.removeprefix("copy-")))
+        keep.append(reorder(graph, variant.split("-")[1]))
     del data
     gc.collect()
 
@@ -208,7 +240,7 @@ def worker(variant, name, nodes, violating, repeats):
         else:
             collections.append((info["generation"], (time.perf_counter_ns() - started[0]) / 1e6))
 
-    if variant in {"copy", *REORDERED}:
+    if variant in COPIED:
         from rdflib_turbo._native import shacl
 
         copies = shacl._INPUT_COPIES
