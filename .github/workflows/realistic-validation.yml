@@ -1,46 +1,18 @@
+# Diagnosis branch only, never merged: dispatch with --ref perf/copy-reuse-diagnosis.
 name: Realistic validation
 
 on:
   workflow_dispatch:
     inputs:
-      provider:
-        description: Exact published rdflib-turbo version
+      cells:
+        description: JSON list of workload:c or workload:v cells, one job each
         required: true
-        type: string
-      facade:
-        description: Exact published pyshacl-turbo version compatible with that provider
-        required: true
-        type: string
-      owlrl:
-        description: Exact published owlrl-turbo version
-        required: true
-        default: '0.2.6'
+        default: '["core:c", "nested:c", "nested:v", "paths:v"]'
         type: string
       nodes:
-        description: Space-separated graph sizes
         required: true
-        default: '10000'
+        default: '100000'
         type: string
-      repeated:
-        description: Add the first-call and changed-graph arms of the repeated-call mode
-        required: true
-        default: true
-        type: boolean
-      arms:
-        description: Space-separated arms, exactly as given; empty runs every arm of the chosen mode. Without reference (pySHACL) there is no parity check against it
-        required: false
-        default: ''
-        type: string
-      workloads:
-        description: Space-separated workloads
-        required: true
-        default: 'core nested paths logical sparql dcat-ap'
-        type: string
-      split:
-        description: Run each workload in its own job; all arms of a cell stay in one job
-        required: true
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -50,134 +22,40 @@ defaults:
     shell: bash {0}
 
 jobs:
-  plan:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      parts: ${{ steps.parts.outputs.parts }}
-    steps:
-      - name: Plan the jobs
-        id: parts
-        env:
-          ARMS: ${{ inputs.arms }}
-          WORKLOADS: ${{ inputs.workloads }}
-          SPLIT: ${{ inputs.split }}
-        run: |
-          read -r -a arms <<< "$ARMS"
-          seen=' '
-          for arm in "${arms[@]}"; do
-              case "$arm" in
-                  reference | dropin | rdflib-graph | native | rdflib-first | rdflib-changed) ;;
-                  *)
-                      printf 'Not an arm: %s\n' "$arm" >&2
-                      exit 1
-                      ;;
-              esac
-              if [[ "$seen" == *" $arm "* ]]; then
-                  printf 'Arm given twice: %s\n' "$arm" >&2
-                  exit 1
-              fi
-              seen+="$arm "
-          done
-          read -r -a workloads <<< "$WORKLOADS"
-          if (( ${#workloads[@]} == 0 )); then
-              printf 'No workload given\n' >&2
-              exit 1
-          fi
-          seen=' '
-          each=''
-          for workload in "${workloads[@]}"; do
-              case "$workload" in
-                  core | nested | paths | logical | sparql | dcat-ap) ;;
-                  *)
-                      printf 'Not a workload: %s\n' "$workload" >&2
-                      exit 1
-                      ;;
-              esac
-              if [[ "$seen" == *" $workload "* ]]; then
-                  printf 'Workload given twice: %s\n' "$workload" >&2
-                  exit 1
-              fi
-              seen+="$workload "
-              each+="${each:+,}{\"artifact\":\"realistic-validation-$workload\",\"workloads\":\"$workload\"}"
-          done
-          case "$SPLIT" in
-              true) parts="[$each]" ;;
-              false) parts="[{\"artifact\":\"realistic-validation\",\"workloads\":\"${workloads[*]}\"}]" ;;
-              *)
-                  printf 'split must be true or false: %s\n' "$SPLIT" >&2
-                  exit 1
-                  ;;
-          esac
-          printf 'parts=%s\n' "$parts" >> "$GITHUB_OUTPUT" || exit 1
-  benchmark:
-    needs: plan
+  diagnose:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+        cell: ${{ fromJSON(inputs.cells) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 300
-    env:
-      UV_NO_BUILD: '1'
-      UV_NO_CONFIG: '1'
-      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: '0.13.7'
           python-version: '3.13.18'
-      - name: Record runner hardware
-        run: lscpu --json > "$RUNNER_TEMP/realistic-host.json" || exit 1
-      - name: Measure realistic validation
+      - name: Diagnose
         env:
-          PROVIDER_VERSION: ${{ inputs.provider }}
-          FACADE_VERSION: ${{ inputs.facade }}
-          OWLRL_VERSION: ${{ inputs.owlrl }}
+          CELL: ${{ matrix.cell }}
           NODES: ${{ inputs.nodes }}
-          REPEATED: ${{ inputs.repeated }}
-          ARMS: ${{ inputs.arms }}
-          WORKLOADS: ${{ matrix.part.workloads }}
         run: |
-          for version in "$PROVIDER_VERSION" "$FACADE_VERSION" "$OWLRL_VERSION"; do
-              if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-                  printf 'Not one exact published version: %s\n' "$version" >&2
-                  exit 1
-              fi
-          done
-          read -r -a nodes <<< "$NODES"
-          for size in "${nodes[@]}"; do
-              if ! [[ "$size" =~ ^[0-9]+$ ]]; then
-                  printf 'Not a graph size: %s\n' "$size" >&2
-                  exit 1
-              fi
-          done
-          mode=()
-          case "$REPEATED" in
-              true) mode=(--repeated) ;;
-              false) ;;
-              *)
-                  printf 'repeated must be true or false: %s\n' "$REPEATED" >&2
-                  exit 1
-                  ;;
-          esac
-          read -r -a workloads <<< "$WORKLOADS"
-          read -r -a arms <<< "$ARMS"
-          if (( ${#arms[@]} > 0 )); then
-              mode+=(--arms "${arms[@]}")
-          fi
-          uv run --no-project --python 3.13.18 python benchmarks/realistic_validation.py \
-              --turbo-versions "$PROVIDER_VERSION" "$FACADE_VERSION" "$OWLRL_VERSION" \
-              --nodes "${nodes[@]}" --workloads "${workloads[@]}" "${mode[@]}" \
-              --environments "$RUNNER_TEMP/realistic/environments" \
-              --output "$RUNNER_TEMP/realistic/realistic.json" || exit 1
+          mkdir -p "$RUNNER_TEMP/env" || exit 1
+          lscpu | tee "$RUNNER_TEMP/host.txt" || exit 1
+          uv init --bare --python 3.13.18 "$RUNNER_TEMP/env" || exit 1
+          uv add --project "$RUNNER_TEMP/env" rdflib==7.6.0 rdflib-turbo==0.2.32 \
+              pyshacl-turbo==0.10.41 owlrl-turbo==0.2.7 || exit 1
+          "$RUNNER_TEMP/env/.venv/bin/python" -B benchmarks/realistic/copy_reuse_diagnosis.py \
+              --cells "$CELL" --nodes "$NODES" --rounds 2 --repeats 5 \
+              --output "$RUNNER_TEMP/diagnosis.json" > "$RUNNER_TEMP/diagnosis.md"
+          rc=$?
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/diagnosis.md" || exit 1
+          exit "$rc"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ${{ matrix.part.artifact }}
-          if-no-files-found: error
+          name: diagnosis-${{ strategy.job-index }}
           path: |
-            ${{ runner.temp }}/realistic-host.json
-            ${{ runner.temp }}/realistic/realistic.json
-            ${{ runner.temp }}/realistic/realistic.md
+            ${{ runner.temp }}/host.txt
+            ${{ runner.temp }}/diagnosis.json
+            ${{ runner.temp }}/diagnosis.md
