@@ -344,8 +344,24 @@ def summarise(value):
 PARITY_ORDER = ("full", "messages", "differs")
 
 
+def agreement(left, right):
+    """How two observed reports agree: complete graph, all but messages, or not."""
+    if left == right:
+        return "full"
+    left, right = ({k: v for k, v in one.items() if k != "graph"} for one in (left, right))
+    return "messages" if left == right else "differs"
+
+
+def turbo_agreement(row):
+    """Weakest agreement between the reports of a cell's turbo arms; None below two arms."""
+    observed = [value["observation"] for arm, value in row["arms"].items() if arm != "reference"]
+    if len(observed) < 2:
+        return None
+    return max((agreement(observed[0], other) for other in observed[1:]), key=PARITY_ORDER.index)
+
+
 def pool(reports):
-    """Merge independent rounds of one environment pair; every sample is retained."""
+    """Merge rounds of one environment pair; every sample and every separate cell is retained."""
     merged = json.loads(json.dumps(reports[0]))
     merged["rounds"] = [
         {key: report[key] for key in ("date", "source_revision", "harness_sha256")}
@@ -358,6 +374,11 @@ def pool(reports):
                 raise ValueError(f"Rounds differ in {key}; versions are never mixed in one table")
         for row in report["runs"]:
             cell = (row["workload"], row["nodes"], row["violating"])
+            if cell not in rows:
+                # Another job's part of the matrix: a cell measured only there.
+                rows[cell] = json.loads(json.dumps(row))
+                merged["runs"].append(rows[cell])
+                continue
             target = rows[cell]
             if row["arms"].keys() != target["arms"].keys():
                 raise ValueError(f"Rounds measured different arms for {cell}")
@@ -411,11 +432,12 @@ def render_table(report, key):
     lines = ["| " + " | ".join(header) + " |", "|---|---:|---|" + "---:|" * (len(header) - 3)]
     for row in report["runs"]:
         reference = row["arms"].get("reference")
+        observed = reference or next(iter(row["arms"].values()), None)
         cells = [
             row["workload"],
             f"{row['nodes']:,}",
             "violating" if row["violating"] else "conforming",
-            f"{reference['observation']['results']:,}" if reference else "—",
+            f"{observed['observation']['results']:,}" if observed else "—",
             f"{reference[key]:,.1f}" if reference else "—",
         ]
         for arm in ("dropin", "rdflib-graph", "native"):
@@ -478,6 +500,37 @@ def render_changes(baseline, report):
     return "\n".join(lines) + "\n"
 
 
+def cell_name(row):
+    return f"{row['workload']} {row['nodes']:,} {'violating' if row['violating'] else 'conforming'}"
+
+
+def render_checks(report):
+    """What the reports were compared with: pySHACL where it ran, and one another."""
+    lines = []
+    unchecked = [cell_name(row) for row in report["runs"] if "reference" not in row["arms"]]
+    if unchecked:
+        lines.append(
+            "**No parity check against pySHACL** in this run for: "
+            + ", ".join(unchecked)
+            + ". pySHACL was not run there, so those cells have no speedup."
+        )
+    cells = {}
+    for row in report["runs"]:
+        cells.setdefault(turbo_agreement(row), []).append(cell_name(row))
+    titles = {
+        "full": "complete report graphs equal",
+        "messages": "equal except `sh:resultMessage` wording",
+        "differs": "**reports differ**",
+        None: "not compared, fewer than two turbo arms",
+    }
+    lines.append(
+        "Turbo arms' reports compared with one another: "
+        + "; ".join(f"{titles[key]}: {', '.join(cells[key])}" for key in titles if key in cells)
+        + "."
+    )
+    return "\n\n".join(lines) + "\n"
+
+
 def write_report(report, output):
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2) + "\n")
@@ -491,7 +544,7 @@ def write_report(report, output):
         text += "\nRepeated calls, median CPU milliseconds per call:\n\n" + render_repeated(
             report, "median_cpu_ms"
         )
-    output.with_suffix(".md").write_text(text)
+    output.with_suffix(".md").write_text(text + "\n" + render_checks(report))
 
 
 def main():
@@ -508,7 +561,7 @@ def main():
     )
     parser.add_argument("--environments", type=Path, default=ROOT / "benchmark-artifacts/realistic")
     parser.add_argument("--output", type=Path, default=ROOT / "benchmark-artifacts/realistic.json")
-    parser.add_argument("--workloads", nargs="+", default=list(WORKLOADS))
+    parser.add_argument("--workloads", nargs="+", choices=list(WORKLOADS), default=list(WORKLOADS))
     parser.add_argument("--nodes", type=int, nargs="+", default=[1000, 10000, 100000])
     parser.add_argument("--arms", nargs="+", choices=list(ARMS))
     parser.add_argument("--timeout", type=float, default=3600)
@@ -621,16 +674,8 @@ def main():
                 for arm, value in row["arms"].items():
                     if arm == "reference" or ref is None:
                         continue
-                    left, right = ref["observation"], value["observation"]
                     row["comparisons"][arm] = ref["median_ms"] / value["median_ms"]
-                    row["parity"][arm] = (
-                        "full"
-                        if left == right
-                        else "messages"
-                        if {k: v for k, v in left.items() if k != "graph"}
-                        == {k: v for k, v in right.items() if k != "graph"}
-                        else "differs"
-                    )
+                    row["parity"][arm] = agreement(ref["observation"], value["observation"])
                 write_report(report, args.output)
     write_report(report, args.output)
 
