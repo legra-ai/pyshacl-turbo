@@ -142,6 +142,60 @@ dcat-ap violating at 100,000 nodes was observed with one untimed call per arm.
 | dcat-ap | 100,000 | conforming | 0 | 307,648.8 | 3,957.8 | 77.7× | 8,157.8 | 37.7× | 3,510.2 | 87.6× |
 | dcat-ap | 100,000 | violating | 12,000 | 314,094.4 | 4,176.0 | 75.2× † | 9,111.2 | 34.5× † | 3,992.1 | 78.7× † |
 
+### Repeated calls at 100,000 nodes
+
+Measured in CI on 25 December 2026 with rdflib-turbo 0.2.32 / pyshacl-turbo 0.10.41 /
+owlrl-turbo 0.2.7: validating an unchanged real RDFLib graph again, against the drop-in
+(aliases on) time. The target is at most 1.3×. Median CPU milliseconds of three samples;
+every arm of a cell ran on one machine, but the cells and the two runs used different ones.
+[Run 1](https://github.com/legra-ai/pyshacl-turbo/actions/runs/51748392199) covers all cells; [run 2](https://github.com/legra-ai/pyshacl-turbo/actions/runs/51750325470) repeats core, nested and paths.
+
+| Workload | Data | Run 1 drop-in | Run 1 repeated | × | Run 2 drop-in | Run 2 repeated | × |
+|---|---|---:|---:|---:|---:|---:|---:|
+| core | conforming | 1,258.9 | 1,496.7 | 1.19 | 952.8 | 1,156.0 | 1.21 |
+| core | violating | 2,272.4 | 2,482.1 | 1.09 | 1,840.2 | 2,066.7 | 1.12 |
+| nested | conforming | 1,616.7 | 2,028.9 | 1.25 | 1,316.8 | 1,913.8 | 1.45 |
+| nested | violating | 3,864.8 | 4,413.8 | 1.14 | 3,184.9 | 4,095.8 | 1.29 |
+| paths | conforming | 1,346.1 | 1,763.4 | 1.31 | 1,698.9 | 2,024.0 | 1.19 |
+| paths | violating | 4,674.2 | 7,739.7 | 1.66 | 6,054.0 | 9,501.4 | 1.57 |
+| logical | conforming | 940.9 | 1,066.5 | 1.13 | — | — | — |
+| logical | violating | 2,057.5 | 2,120.9 | 1.03 | — | — | — |
+| sparql | conforming | 1,497.5 | 1,497.9 | 1.00 | — | — | — |
+| sparql | violating | 2,405.6 | 2,330.2 | 0.97 | — | — | — |
+| dcat-ap | conforming | 6,253.4 | 6,870.5 | 1.10 | — | — | — |
+| dcat-ap | violating | 7,379.6 | 8,541.3 | 1.16 | — | — | — |
+
+nested conforming, paths conforming and paths violating miss the target in at least one run.
+pySHACL was not run, so there is no parity check against it here; the reports of all turbo
+arms were identical in every cell. All tables, samples and hosts:
+[run 1](realistic-validation-ci-100k-2026-12-25.md)
+([JSON](realistic-validation-ci-100k-2026-12-25.json)),
+[run 2](realistic-validation-ci-100k-2026-12-25-repeat.md)
+([JSON](realistic-validation-ci-100k-2026-12-25-repeat.json)),
+[hosts](realistic-validation-ci-100k-2026-12-25-host.json).
+
+**Causes.** Separate CI runs of the same versions changed one property at a time
+([samples](realistic-validation-copy-diagnosis-2026-12-25.json), 10 or 15 per variant;
+[script](https://github.com/legra-ai/pyshacl-turbo/blob/4e04ef3/benchmarks/realistic/copy_reuse_diagnosis.py)).
+Ratios are against the drop-in arm of the same job:
+
+| Cell | Kept copy | Rows in document order | Hexadecimal blank-node ids | Both |
+|---|---:|---:|---:|---:|
+| core conforming | 1.33 | 1.04 | no blank nodes | — |
+| paths conforming | 1.30 | 1.07 | not measured | — |
+| nested conforming | 1.58 | 1.33 (collector off) | 1.36 | 1.00 |
+
+- **Row order.** The copy is filled from a Python `set`, in hash order, so neighbouring
+  records are far apart in the native store. A parsed graph is filled in document order.
+- **Blank-node ids.** RDFLib's parser names blank nodes with 36 characters; rdflib-turbo's
+  uses 32 hexadecimal digits. Renaming them so removes the rest of the nested gap.
+- **Full garbage collections** explain paths violating. A report large enough to trigger one
+  makes Python walk the whole RDFLib graph. Calls without one took 0.95–0.97× the drop-in
+  time, calls with one 1.33–1.41×. A native graph next to an unrelated RDFLib graph of the
+  same size shows the same jump. In conforming calls no collection runs, and the unrelated
+  graph makes no difference.
+- **The unchanged-graph check** takes 27–81 ms at this size.
+
 ### Change since 2026-12-18
 
 CPU time per call and speedup over pySHACL, rdflib-turbo 0.2.7 + pyshacl-turbo 0.10.28 →

@@ -364,22 +364,26 @@ def pool(reports):
     """Merge rounds of one environment pair; every sample and every separate cell is retained."""
     merged = json.loads(json.dumps(reports[0]))
     merged["rounds"] = [
-        {key: report[key] for key in ("date", "source_revision", "harness_sha256")}
+        {key: report[key] for key in ("date", "platform", "source_revision", "harness_sha256")}
         for report in reports
     ]
     rows = {(row["workload"], row["nodes"], row["violating"]): row for row in merged["runs"]}
+    for row in merged["runs"]:
+        row.setdefault("platform", merged["platform"])
     for report in reports[1:]:
-        for key in ("platform", "python", "packages"):
+        for key in ("python", "packages"):
             if report[key] != merged[key]:
                 raise ValueError(f"Rounds differ in {key}; versions are never mixed in one table")
         for row in report["runs"]:
             cell = (row["workload"], row["nodes"], row["violating"])
             if cell not in rows:
                 # Another job's part of the matrix: a cell measured only there.
-                rows[cell] = json.loads(json.dumps(row))
+                rows[cell] = {"platform": report["platform"], **json.loads(json.dumps(row))}
                 merged["runs"].append(rows[cell])
                 continue
             target = rows[cell]
+            if row.get("platform", report["platform"]) != target["platform"]:
+                raise ValueError(f"Rounds differ in platform for {cell}; hosts are never mixed")
             if row["arms"].keys() != target["arms"].keys():
                 raise ValueError(f"Rounds measured different arms for {cell}")
             for arm, value in row["arms"].items():

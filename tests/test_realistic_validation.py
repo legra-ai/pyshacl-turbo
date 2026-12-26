@@ -64,9 +64,13 @@ def test_pool_keeps_every_sample_and_the_weakest_parity():
 def test_pool_adds_the_cells_of_another_job():
     first, other = report("full", arm(100), arm(10)), report("full", arm(200), arm(10))
     other["runs"][0]["workload"] = "paths"
+    other["platform"] = "another runner"
     merged = bench.pool([first, other])
     assert [row["workload"] for row in merged["runs"]] == ["core", "paths"]
-    assert merged["runs"][1] == other["runs"][0]
+    assert merged["runs"][1] == {**other["runs"][0], "platform": "another runner"}
+    other["runs"][0]["workload"] = "core"
+    with pytest.raises(ValueError, match="hosts are never mixed"):
+        bench.pool([first, other])
 
 
 def test_a_run_without_pyshacl_says_so_and_still_compares_the_turbo_reports(tmp_path):
