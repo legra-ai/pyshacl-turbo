@@ -72,6 +72,28 @@ def verify_source_package(
         raise ValueError("Published provider source package differs from its original wheel")
 
 
+def keep_built_features(resolved, tree):
+    """Drop features the wheel build does not enable.
+
+    `cargo metadata` unifies dev-dependency features into its resolve graph;
+    `cargo tree --edges normal,build` reports only what a wheel build compiles.
+    """
+    built = {}
+    for line in tree.splitlines():
+        package, separator, features = line.removesuffix(" (*)").partition("|")
+        if separator:
+            name, version = package.split()[:2]
+            built.setdefault((name, version.removeprefix("v")), set()).update(features.split(","))
+    packages = {
+        package["id"]: (package["name"], package["version"])
+        for package in resolved.get("packages", [])
+    }
+    for node in resolved.get("resolve", {}).get("nodes", []):
+        key = packages.get(node["id"])
+        if key in built:
+            node["features"] = [name for name in node["features"] if name in built[key]]
+
+
 def metadata(owner):
     manifest = tomllib.loads((owner / "pyproject.toml").read_text())
     cargo = tomllib.loads((owner / "Cargo.toml").read_text())
@@ -118,7 +140,33 @@ def metadata(owner):
     ]
     # cargo writes UTF-8 whatever the host locale (cp1252 on Windows).
     result = subprocess.run(command, check=True, text=True, encoding="utf-8", capture_output=True)
-    return json.loads(result.stdout), {"rustc": rustc, "command": command, "maturin": maturin}
+    resolved = json.loads(result.stdout)
+    tree = subprocess.run(
+        [
+            "cargo",
+            "+" + expected,
+            "tree",
+            "--locked",
+            "--manifest-path",
+            str(owner / "Cargo.toml"),
+            "--target",
+            hosts[0],
+            "--features",
+            ",".join(maturin["features"]),
+            "--edges",
+            "normal,build",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}|{f}",
+        ],
+        check=True,
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+    ).stdout
+    keep_built_features(resolved, tree)
+    return resolved, {"rustc": rustc, "command": command, "maturin": maturin}
 
 
 def restore_source_identity(owner, output, archive, sha256, expected_fingerprint):

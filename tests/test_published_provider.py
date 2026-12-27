@@ -148,6 +148,10 @@ def test_source_metadata_selects_the_owners_compiler_without_a_facade_toolchain(
             return SimpleNamespace(
                 stdout="rustc 1.99.1 (fixture)\nhost: x86_64-unknown-linux-gnu\n"
             )
+        if command[2] == "tree":
+            assert command[command.index("--edges") + 1] == "normal,build"
+            assert command[command.index("--target") + 1] == "x86_64-unknown-linux-gnu"
+            return SimpleNamespace(stdout="")
         assert command[:3] == ["cargo", "+1.99.1", "metadata"]
         assert command[command.index("--filter-platform") + 1] == "x86_64-unknown-linux-gnu"
         assert set(command[command.index("--features") + 1].split(",")) == {
@@ -160,7 +164,40 @@ def test_source_metadata_selects_the_owners_compiler_without_a_facade_toolchain(
     monkeypatch.setattr(helper.subprocess, "run", run)
     metadata, _ = helper.metadata(tmp_path)
     assert metadata == {"source": "fixture"}
-    assert len(calls) == 2
+    assert len(calls) == 3
+
+
+def test_source_metadata_drops_features_that_only_dev_dependencies_enable(tmp_path, monkeypatch):
+    # cargo metadata unifies dev-dependency features; the published wheel is built without them.
+    helper = module()
+    (tmp_path / "Cargo.toml").write_text(
+        '[dependencies]\npyshacl-turbo-engine={path="crates/engine"}\n'
+    )
+    (tmp_path / "rust-toolchain.toml").write_text('[toolchain]\nchannel="1.99.1"\n')
+    (tmp_path / "pyproject.toml").write_text(
+        '[build-system]\nrequires=["maturin==1.16.0"]\n'
+        '[tool.maturin]\nprofile="release"\nlocked=true\nfeatures=["pyo3/extension-module","pyo3/abi3-py311","persistence"]\n'
+    )
+    resolved = {
+        "packages": [{"id": "store-id", "name": "oxigraph", "version": "0.5.13"}],
+        "resolve": {"nodes": [{"id": "store-id", "features": ["document-io", "rdf-12"]}]},
+    }
+
+    def run(command, **kwargs):
+        if command[0] == "rustc":
+            return SimpleNamespace(
+                stdout="rustc 1.99.1 (fixture)\nhost: x86_64-unknown-linux-gnu\n"
+            )
+        if command[2] == "tree":
+            return SimpleNamespace(
+                stdout="oxigraph v0.5.13 (/owner/vendor/oxigraph)|rdf-12\n"
+                "oxigraph v0.5.13 (/owner/vendor/oxigraph)|rdf-12 (*)\n"
+            )
+        return SimpleNamespace(stdout=json.dumps(resolved))
+
+    monkeypatch.setattr(helper.subprocess, "run", run)
+    metadata, _ = helper.metadata(tmp_path)
+    assert metadata["resolve"]["nodes"][0]["features"] == ["rdf-12"]
 
 
 def test_source_metadata_decodes_cargo_output_as_utf8_on_any_locale(tmp_path, monkeypatch):
