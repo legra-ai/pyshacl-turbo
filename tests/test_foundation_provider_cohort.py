@@ -54,12 +54,12 @@ def test_locked_owl_peer_preserves_the_reference_graph_ledger(canonical_release_
     selected = [row for row in lock["package"] if row["name"] == "owlrl-turbo"]
     assert len(selected) == 1
     peer = selected[0]
-    assert peer["version"] == "0.2.6"
+    assert peer["version"] == "0.2.10"
     assert peer["source"] == {"registry": "https://pypi.org/simple"}
     assert (
         peer["sdist"]["hash"]
-        == "sha256:a793be2d33ba0a8c9239a6c913ce61afb8a3cbb4f978e8d66d2aaf4d632d7fd3"
+        == "sha256:e7f79fc0e018b453ea6556c598ed3c298a3a9b9dc2f2cb778785f717442845df"
     )
     assert {wheel["hash"] for wheel in peer["wheels"]} == {
-        "sha256:4a56ff32423859f1d2b3602f5ee1bb1212c8fbebc4895c9878ad78ead2d79ee1",
+        "sha256:0e15109603d4a23a80f6fd749cddebdfdfb5b684d34189f645662ea89d9137ea",
     }
