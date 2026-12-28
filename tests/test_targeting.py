@@ -72,18 +72,19 @@ def test_targeting_keeps_sparql_limit_semantics_and_skip_sets_independent():
 
 
 def test_targeting_skip_and_inactive_shapes_prevent_target_evaluation():
+    # The engine supports no SERVICE, so this target always fails when it is evaluated.
     shapes = graph("""ex:Good sh:targetNode ex:a.
         ex:Bad a sh:NodeShape; sh:target [a sh:SPARQLTarget;
-          sh:select "SELECT (?missing AS ?this) WHERE {}"].
+          sh:select "SELECT ?this WHERE { SERVICE <urn:none> { ?this ?p ?o } }"].
         ex:Disabled a sh:NodeShape; sh:deactivated true; sh:target [a sh:SPARQLTarget;
-          sh:select "SELECT (?missing AS ?this) WHERE {}"].
+          sh:select "SELECT ?this WHERE { SERVICE <urn:none> { ?this ?p ?o } }"].
         ex:Property a sh:PropertyShape; sh:path ex:p; sh:target [a sh:SPARQLTarget;
-          sh:select "SELECT (?missing AS ?this) WHERE {}"].""")
+          sh:select "SELECT ?this WHERE { SERVICE <urn:none> { ?this ?p ?o } }"].""")
     program = turbo.compile_shapes(shapes, advanced=True)
     snapshot = turbo.prepare_target_data(graph(""))
     assert program.targeting(snapshot, EX.a, skip={EX.Bad}) == [EX.Good]
     for _ in range(2):
-        with pytest.raises(ValueError, match="unbound"):
+        with pytest.raises(RuntimeError, match="service <urn:none> is not supported"):
             program.targeting(snapshot, EX.a)
     assert program.targeting(snapshot, EX.a, skip={EX.Bad}) == [EX.Good]
 
