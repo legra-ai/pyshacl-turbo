@@ -77,6 +77,15 @@ def test_forbidden_construct_inside_exists_is_detected():
         )
 
 
+def test_a_query_that_cannot_be_parsed_is_a_validation_failure():
+    # SHACL 1.0, section 5.2.1. pySHACL raises rdflib's ParseException.
+    shapes = graph("""ex:S sh:targetNode ex:s; sh:sparql [sh:select "SELECT $this WHERE {"].""")
+    conforms, failure, _ = turbo.validate(graph(""), shacl_graph=shapes)
+    assert not conforms
+    assert isinstance(failure, turbo.ValidationFailure)
+    assert "SPARQL parse error" in str(failure)
+
+
 def test_sparql_current_shape_prebinding():
     _, report, _ = turbo.validate(
         graph(""),

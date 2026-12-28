@@ -72,7 +72,7 @@ def test_prefix_changes_and_advanced_configuration_do_not_share_statements():
 def test_compilation_failures_are_not_cached():
     shapes = graph("""ex:CacheFailure sh:targetNode ex:s;
       sh:sparql [sh:select "INVALID QUERY"].""")
-    with pytest.raises(ValueError, match="SPARQL"):
+    with pytest.raises(turbo.errors.ValidationFailure, match="SPARQL"):
         turbo.compile_shapes(shapes)
     constraint = next(shapes.objects(EX.CacheFailure, SH.sparql))
     shapes.set((constraint, SH.select, Literal("SELECT $this WHERE {}")))
