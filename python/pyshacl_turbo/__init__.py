@@ -27,6 +27,7 @@ from ._profiles import (
     result_policy,
     select,
 )
+from ._writing import write_graph
 from .errors import (
     ConstraintLoadError,
     ReportableRuntimeError,
@@ -959,7 +960,7 @@ def validate(
     if serialize_report_graph:
         conforms, report, text = result
         fmt = serialize_report_graph if isinstance(serialize_report_graph, str) else "turtle"
-        result = conforms, report.serialize(format=fmt, encoding="utf-8"), text
+        result = conforms, write_graph(report, fmt, encoding="utf-8"), text
     return result
 
 
@@ -1100,7 +1101,7 @@ def shacl_rules(
             for prefix, namespace in result.namespaces():
                 dataset.bind(prefix, namespace)
             result = dataset
-        return result.serialize(format=rdf_format)
+        return write_graph(result, rdf_format)
     if inplace and public_input_view is not None:
         return public_input_view
     if isinstance(original, Graph) and not isinstance(result, DataGraph):
