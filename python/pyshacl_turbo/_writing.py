@@ -19,7 +19,9 @@ def permitted_format(graph, destination, rdf_format):
 
 def write_graph(graph, rdf_format, **options):
     """Serialize a graph of any class to text or, with an encoding, to bytes."""
-    return graph.serialize(format=permitted_format(graph, None, rdf_format), **options)
+    if not getattr(graph, "_turbo_native_graph", False):
+        rdf_format = permitted_format(graph, None, rdf_format)
+    return graph.serialize(format=rdf_format, **options)
 
 
 class ReportGraph(Graph):
