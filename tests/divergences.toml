@@ -222,7 +222,7 @@ suite = "w3c-shacl12"
 case = "sparql/node/sparql-failure-001.ttl::sparql-failure-001"
 kind = "intentional"
 baseline = "pyshacl"
-reason = "Beyond pySHACL: Turbo reports a SPARQL solution binding ?failure true as a validation failure."
+reason = "Bug in pySHACL: its README promises a ValidationFailure where the specification requires one, and SHACL 1.0 section 5.3 requires one when a solution binds ?failure to true, but its SPARQL constraints report an ordinary result. Turbo reports the failure."
 adr = "docs/adr/0047-conformance-divergence-ledger.md"
 
 [[divergence]]
@@ -230,7 +230,7 @@ suite = "w3c-shacl12"
 case = "sparql/scope-interactions/solution-declared-failure/manifest.ttl::solution-declared-failure"
 kind = "intentional"
 baseline = "pyshacl"
-reason = "Beyond pySHACL: Turbo reports a SPARQL solution binding ?failure true as a validation failure."
+reason = "Bug in pySHACL: its README promises a ValidationFailure where the specification requires one, and SHACL 1.0 section 5.3 requires one when a solution binds ?failure to true, but its SPARQL constraints report an ordinary result. Turbo reports the failure."
 adr = "docs/adr/0047-conformance-divergence-ledger.md"
 
 [[divergence]]
@@ -262,7 +262,7 @@ suite = "pyshacl-cli"
 case = "validate/rules-option"
 kind = "intentional"
 baseline = "pyshacl"
-reason = "Superset: Turbo's pyshacl command also accepts --rules (its pyshacl_rules implementation) and expands the rules; pySHACL rejects the option with exit 2."
+reason = "Bug in pySHACL: its pyshacl --help documents --rules as the same as pyshacl_rules, but the second parser does not know the option and exits 2 with 'unrecognized arguments: --rules'. Turbo expands the rules as documented."
 adr = "docs/adr/0049-pyshacl-import-alias.md"
 
 [[divergence]]
