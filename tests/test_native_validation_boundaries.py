@@ -22,7 +22,6 @@ from rdflib import Graph
         'sh:uniqueLang "invalid"',
         'sh:closed "invalid"',
         "sh:closed true; sh:ignoredProperties (1)",
-        "sh:property ex:MissingPath",
         "sh:sparql [sh:select 1]",
         'sh:sparql [sh:select "ASK {}"]',
         "sh:target [a sh:SPARQLTarget]",
@@ -45,6 +44,20 @@ def test_invalid_executable_declarations_fail_before_use(declaration):
     """
     with pytest.raises((ValueError, NotImplementedError)):
         turbo.compile_shapes(Graph().parse(data=source, format="turtle"), advanced=True)
+
+
+@pytest.mark.parametrize("target", ["sh:targetNode ex:s", "sh:targetClass ex:Unused"])
+def test_a_missing_property_shape_fails_only_for_a_node_that_needs_it(target):
+    source = f"""@prefix sh: <http://www.w3.org/ns/shacl#>.
+    @prefix ex: <https://example.org/>.
+    ex:S a sh:NodeShape; {target}; sh:property ex:MissingPath.
+    """
+    shapes = turbo.compile_shapes(Graph().parse(data=source, format="turtle"), advanced=True)
+    if "targetNode" in target:
+        with pytest.raises(ValueError, match="MissingPath"):
+            shapes.validate(Graph())
+    else:
+        assert shapes.validate(Graph())[0]
 
 
 def test_invalid_length_declarations_raise_the_reference_constraint_error():
