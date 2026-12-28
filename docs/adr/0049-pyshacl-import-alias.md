@@ -113,6 +113,11 @@ pySHACL's options, including `-q/--sparql-mode` (local inputs are rejected
 with pySHACL's message; remote endpoints raise `NotImplementedError`, exit 3)
 and `--server`/`PYSHACL_SERVER`, which starts the HTTP service, or exits 1
 like a pySHACL without its optional HTTP components.
+`--rules` expands the rules, which is what pySHACL's own `--help` documents ("Same
+as `pyshacl_rules`"). There it is a defect, not an unsupported option: its command
+hands over to a second parser that reads the same arguments, does not know `--rules`
+and exits 2.
+A documented option that is broken in pySHACL works here; we do not copy the defect.
 
 **Differential gates keep comparing with pySHACL.** `tests/conftest.py`, the
 Makefile, `scripts/provider_validation.py` and every workflow set
