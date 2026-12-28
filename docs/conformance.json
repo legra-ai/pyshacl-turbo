@@ -22,8 +22,8 @@
       "gap": 0
     },
     "w3c-shacl12": {
-      "intentional": 25,
-      "gap": 0
+      "intentional": 31,
+      "gap": 2
     }
   },
   "w3c-shacl10": {
@@ -141,10 +141,10 @@
       },
       "VALIDATE": {
         "pyshacl-turbo": {
-          "error": 9,
-          "fail": 46,
+          "error": 5,
+          "fail": 44,
           "not-run": 11,
-          "pass": 208
+          "pass": 214
         },
         "pyshacl": {
           "error": 11,
@@ -156,10 +156,10 @@
     },
     "outcomes": {
       "pyshacl-turbo": {
-        "error": 9,
-        "fail": 46,
+        "error": 5,
+        "fail": 44,
         "not-run": 670,
-        "pass": 208
+        "pass": 214
       },
       "pyshacl": {
         "error": 11,
@@ -169,8 +169,9 @@
       }
     },
     "relations": {
-      "beyond-pyshacl": 25,
-      "pyshacl-parity": 908
+      "beyond-pyshacl": 31,
+      "different-failure": 2,
+      "pyshacl-parity": 900
     },
     "not_run": {
       "NODE_EXPRESSIONS": 276,
