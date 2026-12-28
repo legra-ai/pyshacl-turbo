@@ -7,7 +7,7 @@ import warnings
 from collections.abc import Iterable, Sequence
 from copy import copy
 from dataclasses import replace
-from functools import lru_cache, wraps
+from functools import lru_cache, partial, wraps
 from importlib.metadata import version
 from pathlib import Path
 
@@ -91,6 +91,37 @@ def _check_rule_output(runtime, source, result, inplace):
         raise RuntimeError("Invalid native rule expansion result ownership or graph scope")
 
 
+def _facts_of(data):
+    """The facts of a graph that rdflib-turbo moved to RDFLib's Memory for its N3 formulas."""
+    if sys.modules.get("rdflib_turbo") is None:
+        return None
+    from rdflib_turbo._facts import facts_of
+
+    while isinstance(data, DataGraph):
+        data = data._view
+    return facts_of(data)
+
+
+def _validate_facts(function):
+    """Validate the facts of graphs with N3 formulas: not the statements inside them."""
+
+    @wraps(function)
+    def wrapped(data_graph, *args, **kwargs):
+        facts = _facts_of(data_graph)
+        for name in ("shacl_graph", "ont_graph"):
+            other = _facts_of(kwargs.get(name))
+            if other is not None:
+                kwargs[name] = other.graph
+        if facts is None:
+            return function(data_graph, *args, **kwargs)
+        result = function(facts.graph, *args, **kwargs)
+        if kwargs.get("inplace"):
+            facts.write_back()
+        return result
+
+    return wrapped
+
+
 def _restore_selected_failure(function):
     @wraps(function)
     def wrapped(*args, **kwargs):
@@ -118,6 +149,16 @@ def _on_selected_shapes(method):
         return method(program, *args, use_shapes=use_shapes, **kwargs)
 
     return selected
+
+
+def _validate_compiled_facts(method):
+    """`_validate_facts` for a compiled program."""
+
+    @wraps(method)
+    def wrapped(program, data_graph, **kwargs):
+        return _validate_facts(partial(method, program))(data_graph, **kwargs)
+
+    return wrapped
 
 
 def _failure_result(function):
@@ -415,6 +456,7 @@ class CompiledShapes:
             self, node, skip
         )
 
+    @_validate_compiled_facts
     @_on_selected_shapes
     def validate(
         self,
@@ -918,6 +960,7 @@ def validate(
     return result
 
 
+validate = _validate_facts(validate)
 _validate_direct = _restore_selected_failure(validate)
 validate = _restore_selected_failure(_failure_result(validate))
 

@@ -41,7 +41,7 @@ def select(conformance=_UNSET, *sources, retained=None):
         else:
             info = resolve_conformance(conformance)
         for owner in _owners(sources):
-            owner._native.require_conformance(info.canonical)
+            owner._require_conformance(info.canonical)
         if retained is not None and info.policy_id != retained.policy_id:
             raise ValueError("Conformance selection conflicts with the compiled artifact policy")
         return info
