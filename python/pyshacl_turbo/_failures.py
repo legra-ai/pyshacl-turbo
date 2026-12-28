@@ -2,7 +2,7 @@
 
 from contextlib import contextmanager
 
-from rdflib_turbo._native import SharedValidationFailure
+from rdflib_turbo import _native as runtime
 
 from . import _native
 from .errors import (
@@ -35,7 +35,7 @@ def native_failures():
         raise ShapeLoadError(*error.args) from error
     except _native.ConstraintLoadFailure as error:
         raise ConstraintLoadError(*error.args) from error
-    except (_native.ValidationFailure, SharedValidationFailure) as error:
+    except (_native.ValidationFailure, runtime.SharedValidationFailure) as error:
         # pySHACL reports unsupported SPARQL constraints as a ValidationFailure.
         raise ValidationFailure(str(error)) from error
     except tuple(MALFORMED) as error:
