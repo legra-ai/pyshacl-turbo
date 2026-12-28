@@ -144,37 +144,51 @@ dcat-ap violating at 100,000 nodes was observed with one untimed call per arm.
 
 ### Repeated calls at 100,000 nodes
 
-Measured in CI on 25 December 2026 with rdflib-turbo 0.2.32 / pyshacl-turbo 0.10.41 /
-owlrl-turbo 0.2.7: validating an unchanged real RDFLib graph again, against the drop-in
+Measured in CI on 28 December 2026 with rdflib-turbo 0.2.52 / pyshacl-turbo 0.10.43 /
+owlrl-turbo 0.2.11: validating an unchanged real RDFLib graph again, against the drop-in
 (aliases on) time. The target is at most 1.3×. Median CPU milliseconds of three samples;
 every arm of a cell ran on one machine, but the cells and the two runs used different ones.
-[Run 1](https://github.com/legra-ai/pyshacl-turbo/actions/runs/51748392199) covers all cells; [run 2](https://github.com/legra-ai/pyshacl-turbo/actions/runs/51750325470) repeats core, nested and paths.
+[Run 1](https://github.com/legra-ai/pyshacl-turbo/actions/runs/52320234439) covers all cells; [run 2](https://github.com/legra-ai/pyshacl-turbo/actions/runs/52320290533) repeats core, nested and paths.
+The last column has the ratios of the two runs of 25 December 2026 with rdflib-turbo 0.2.32.
 
-| Workload | Data | Run 1 drop-in | Run 1 repeated | × | Run 2 drop-in | Run 2 repeated | × |
-|---|---|---:|---:|---:|---:|---:|---:|
-| core | conforming | 1,258.9 | 1,496.7 | 1.19 | 952.8 | 1,156.0 | 1.21 |
-| core | violating | 2,272.4 | 2,482.1 | 1.09 | 1,840.2 | 2,066.7 | 1.12 |
-| nested | conforming | 1,616.7 | 2,028.9 | 1.25 | 1,316.8 | 1,913.8 | 1.45 |
-| nested | violating | 3,864.8 | 4,413.8 | 1.14 | 3,184.9 | 4,095.8 | 1.29 |
-| paths | conforming | 1,346.1 | 1,763.4 | 1.31 | 1,698.9 | 2,024.0 | 1.19 |
-| paths | violating | 4,674.2 | 7,739.7 | 1.66 | 6,054.0 | 9,501.4 | 1.57 |
-| logical | conforming | 940.9 | 1,066.5 | 1.13 | — | — | — |
-| logical | violating | 2,057.5 | 2,120.9 | 1.03 | — | — | — |
-| sparql | conforming | 1,497.5 | 1,497.9 | 1.00 | — | — | — |
-| sparql | violating | 2,405.6 | 2,330.2 | 0.97 | — | — | — |
-| dcat-ap | conforming | 6,253.4 | 6,870.5 | 1.10 | — | — | — |
-| dcat-ap | violating | 7,379.6 | 8,541.3 | 1.16 | — | — | — |
+| Workload | Data | Run 1 drop-in | Run 1 repeated | × | Run 2 drop-in | Run 2 repeated | × | × with 0.2.32 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| core | conforming | 993.8 | 1,091.0 | 1.10 | 1,332.9 | 1,379.1 | 1.03 | 1.19 / 1.21 |
+| core | violating | 1,952.0 | 2,122.1 | 1.09 | 2,406.4 | 2,410.2 | 1.00 | 1.09 / 1.12 |
+| nested | conforming | 1,504.5 | 2,275.9 | 1.51 | 1,643.5 | 1,950.5 | 1.19 | 1.25 / 1.45 |
+| nested | violating | 3,731.3 | 4,508.8 | 1.21 | 3,876.2 | 4,332.8 | 1.12 | 1.14 / 1.29 |
+| paths | conforming | 1,224.0 | 1,442.1 | 1.18 | 1,660.5 | 1,909.9 | 1.15 | 1.31 / 1.19 |
+| paths | violating | 4,550.8 | 7,794.5 | 1.71 | 6,150.6 | 8,801.9 | 1.43 | 1.66 / 1.57 |
+| logical | conforming | 996.3 | 1,039.1 | 1.04 | — | — | — | 1.13 |
+| logical | violating | 2,081.3 | 2,079.8 | 1.00 | — | — | — | 1.03 |
+| sparql | conforming | 1,216.1 | 1,185.8 | 0.98 | — | — | — | 1.00 |
+| sparql | violating | 2,052.1 | 2,015.0 | 0.98 | — | — | — | 0.97 |
+| dcat-ap | conforming | 7,207.0 | 7,787.4 | 1.08 | — | — | — | 1.10 |
+| dcat-ap | violating | 8,638.0 | 9,469.4 | 1.10 | — | — | — | 1.16 |
 
-nested conforming, paths conforming and paths violating miss the target in at least one run.
-pySHACL was not run, so there is no parity check against it here; the reports of all turbo
-arms were identical in every cell. All tables, samples and hosts:
+paths violating misses the target in both runs, nested conforming in one of two. The paths job of
+run 1 is a second attempt: the first stopped before measuring, because its package index did not
+list 0.2.52 yet. pySHACL was not run, so there is no parity check against it here; the reports of
+all turbo arms were identical in every cell. All tables, samples and hosts:
+[run 1](realistic-validation-ci-100k-2026-12-28.md)
+([JSON](realistic-validation-ci-100k-2026-12-28.json)),
+[run 2](realistic-validation-ci-100k-2026-12-28-repeat.md)
+([JSON](realistic-validation-ci-100k-2026-12-28-repeat.json)),
+[hosts](realistic-validation-ci-100k-2026-12-28-host.json).
+With 0.2.32:
 [run 1](realistic-validation-ci-100k-2026-12-25.md)
 ([JSON](realistic-validation-ci-100k-2026-12-25.json)),
 [run 2](realistic-validation-ci-100k-2026-12-25-repeat.md)
 ([JSON](realistic-validation-ci-100k-2026-12-25-repeat.json)),
 [hosts](realistic-validation-ci-100k-2026-12-25-host.json).
 
-**Causes.** Separate CI runs of the same versions changed one property at a time
+**Row order since 0.2.52.** The copy takes its rows subject by subject instead of in hash order.
+The table above cannot show what that gives: many other changes were released since 0.2.32, and the
+machines differ. [CI compared two builds](https://github.com/legra-ai/rdflib-turbo/pull/435) with and without the
+change on one machine per cell (core, nested and paths). At 100,000 nodes repeated calls got 4–11%
+faster and first calls 6–17%. That is less than the diagnosis below suggested for rows in document order.
+
+**Causes with 0.2.32.** Separate CI runs on 25 December 2026 changed one property at a time
 ([samples](realistic-validation-copy-diagnosis-2026-12-25.json), 10 or 15 per variant;
 [script](https://github.com/legra-ai/pyshacl-turbo/blob/4e04ef3/benchmarks/realistic/copy_reuse_diagnosis.py)).
 Ratios are against the drop-in arm of the same job:
@@ -185,8 +199,8 @@ Ratios are against the drop-in arm of the same job:
 | paths conforming | 1.30 | 1.07 | not measured | — |
 | nested conforming | 1.58 | 1.33 (collector off) | 1.36 | 1.00 |
 
-- **Row order.** The copy is filled from a Python `set`, in hash order, so neighbouring
-  records are far apart in the native store. A parsed graph is filled in document order.
+- **Row order.** The copy was filled from a Python `set`, in hash order, so neighbouring
+  records were far apart in the native store. A parsed graph is filled in document order.
 - **Blank-node ids.** RDFLib's parser names blank nodes with 36 characters; rdflib-turbo's
   uses 32 hexadecimal digits. Renaming them so removes the rest of the nested gap.
 - **Full garbage collections** explain paths violating. A report large enough to trigger one

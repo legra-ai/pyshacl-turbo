@@ -54,19 +54,21 @@ with the turbo imports, and it is still 6.7–282× faster than pySHACL
 ([repeated-call table](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/realistic-validation-ci-2026-12-24.md)).
 
 At 100,000 nodes the target for validating an unchanged RDFLib graph again is at most
-1.3× the time with the turbo imports. Nine of the twelve cells met it, at 0.97–1.29×;
-three did not:
+1.3× the time with the turbo imports. Ten of the twelve cells met it, at 0.98–1.21×;
+two did not:
 
 | Shapes (100,000 nodes) | Data | First run | Second run |
 | --- | --- | ---: | ---: |
-| Nested shapes | conforming | 1.25× | **1.45×** |
-| Property paths | conforming | **1.31×** | 1.19× |
-| Property paths | violating | **1.66×** | **1.57×** |
+| Nested shapes | conforming | **1.51×** | 1.19× |
+| Property paths | violating | **1.71×** | **1.43×** |
 
-The first call, or a call after a change, took 1.6–4.9× the time with the turbo imports.
-Measured in CI on 25 December 2026 with rdflib-turbo 0.2.32 / pyshacl-turbo 0.10.41 /
-owlrl-turbo 0.2.7 ([all cells](https://github.com/legra-ai/pyshacl-turbo/actions/runs/51748392199),
-[core, nested and paths again](https://github.com/legra-ai/pyshacl-turbo/actions/runs/51750325470)). pySHACL was not run at this size, so
+The first call, or a call after a change, took 1.5–4.9× the time with the turbo imports.
+Since rdflib-turbo 0.2.52 the copy takes its rows subject by subject, which makes first and
+repeated calls faster; for repeated calls the gain is smaller than the earlier diagnosis suggested
+([separate comparison of that change](https://github.com/legra-ai/rdflib-turbo/pull/435)).
+Measured in CI on 28 December 2026 with **rdflib-turbo 0.2.52** / pyshacl-turbo 0.10.43 /
+owlrl-turbo 0.2.11 ([all cells](https://github.com/legra-ai/pyshacl-turbo/actions/runs/52320234439),
+[core, nested and paths again](https://github.com/legra-ai/pyshacl-turbo/actions/runs/52320290533)). pySHACL was not run at this size, so
 these runs give no speedup over it and no check against its reports; the turbo inputs'
 reports were identical to one another
 ([all cells and causes](https://github.com/legra-ai/pyshacl-turbo/blob/main/benchmarks/realistic-validation.md#repeated-calls-at-100000-nodes)).
