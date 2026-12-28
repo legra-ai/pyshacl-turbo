@@ -98,6 +98,9 @@ def _facts_of(data):
     from rdflib_turbo._facts import facts_of
 
     while isinstance(data, DataGraph):
+        if data.is_oxigraph:
+            # A pyoxigraph store holds no formulas.
+            return None
         data = data._view
     return facts_of(data)
 
