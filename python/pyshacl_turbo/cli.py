@@ -12,6 +12,7 @@ from rdflib.namespace import SH
 
 from . import shacl_rules, validate, validate_each
 from ._profiles import select
+from ._writing import write_graph
 
 
 def table(headers, rows, *, center=False):
@@ -84,7 +85,7 @@ def serialize_graph(graph, rdf_format):
         for prefix, namespace in graph.namespaces():
             dataset.bind(prefix, namespace)
         graph = dataset
-    return graph.serialize(format=rdf_format)
+    return write_graph(graph, rdf_format)
 
 
 def main(argv=None):

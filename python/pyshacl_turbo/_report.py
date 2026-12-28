@@ -2,13 +2,14 @@
 
 from rdflib import BNode, Literal, URIRef
 from rdflib.collection import Collection
-from rdflib.graph import Graph
 from rdflib.namespace import RDF, SH
+
+from ._writing import ReportGraph
 
 
 class ReportBuilder:
     def __init__(self, shapes):
-        self.graph = Graph(bind_namespaces="core")
+        self.graph = ReportGraph(bind_namespaces="core")
         for prefix, namespace in shapes.graph.namespaces():
             self.graph.bind(prefix, namespace)
         self.nodes = {}

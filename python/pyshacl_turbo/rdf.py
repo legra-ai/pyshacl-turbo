@@ -25,6 +25,7 @@ from rdflib.plugins.parsers.ntriples import (
 from rdflib.util import guess_format
 
 from . import _native
+from ._writing import ReportGraph
 from .term_input import _TermBatch
 
 
@@ -197,7 +198,9 @@ def _decode_terms(
     result = (
         _decoded_dataset(_bind_namespaces)
         if named
-        else Graph(identifier=identifier, bind_namespaces=_bind_namespaces)
+        else (Graph if copied_subjects is None else ReportGraph)(
+            identifier=identifier, bind_namespaces=_bind_namespaces
+        )
     )
     for quad_index, quad in enumerate(quads):
         s, p, o, g = quad
