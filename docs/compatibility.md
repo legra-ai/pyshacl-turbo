@@ -131,9 +131,10 @@ inputs, and acceptance of malformed DASH reports missing `sh:conforms`.
 - Paths, URLs, files, text and bytes; Turtle, TriG, N-Triples, N-Quads, RDF/XML, N3
   and JSON-LD boundary formats; imports, Meta-SHACL, focus/shape selection,
   severity options, multiple input graphs, report serialization and CLI tools.
-- Graphs with N3 formulas and variables, of rdflib-turbo. Validation uses a copy of the
-  facts, in which each formula and variable is a blank node. The statements inside a
-  formula are no facts. When pySHACL infers on a Dataset it does count them, and reports
+- N3 text with formulas (`{ ... }`) in data and shapes, and graphs of rdflib-turbo that hold
+  formulas and variables. The statements inside a formula are no facts. A graph is validated
+  through a copy of its facts, in which each formula and variable is a blank node. When
+  pySHACL infers on a Dataset it does count the statements inside formulas, and reports
   violations that are not there. A report names a formula by its blank node, where pySHACL
   makes an invalid IRI from the text of the Python object. `shacl_rules` raises
   `NotImplementedError` for such a graph.
