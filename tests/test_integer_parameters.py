@@ -113,10 +113,16 @@ def test_malformed_integer_lexical_forms_raise(parameter, lexical):
         assert actual.value.link == expected.value.link
 
 
-def test_zero_min_length_accepts_blank_nodes_like_reference():
+def test_zero_min_length_rejects_blank_nodes_unlike_reference():
+    # pySHACL's docstring and SHACL 1.0, section 4.4.1: "or where v is a blank node".
     data = graph("")
-    data.add((EX.s, EX.p, BNode("value")))
-    assert compare(data, parameter_shape("minLength", Literal(0)))[0]
+    value = BNode("value")
+    data.add((EX.s, EX.p, value))
+    shapes = parameter_shape("minLength", Literal(0))
+    assert pyshacl.validate(data, shacl_graph=shapes)[0]
+    conforms, report, _ = turbo.validate(data, shacl_graph=shapes)
+    assert not conforms
+    assert [type(node) for node in report.objects(None, SH.value)] == [BNode]
 
 
 def assert_reference_constraint_error(shapes):
