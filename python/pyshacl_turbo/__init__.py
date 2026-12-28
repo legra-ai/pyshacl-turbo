@@ -94,8 +94,6 @@ def _check_rule_output(runtime, source, result, inplace):
 
 def _facts_of(data):
     """The facts of a graph that rdflib-turbo moved to RDFLib's Memory for its N3 formulas."""
-    if sys.modules.get("rdflib_turbo") is None:
-        return None
     from rdflib_turbo._facts import facts_of
 
     while isinstance(data, DataGraph):
