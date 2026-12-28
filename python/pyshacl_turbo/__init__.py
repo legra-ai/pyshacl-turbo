@@ -41,14 +41,14 @@ from ._profiles import (
 from ._running import running_part
 from ._sources import Source, reads_once
 from ._writing import write_graph
+from .errors import ConstraintLoadError as ConstraintLoadError
 from .errors import (
-    ConstraintLoadError,
     ReportableRuntimeError,
-    ShapeLoadError,
     ShapeRecursionWarning,
     ValidationFailure,
     ValidationWarning,
 )
+from .errors import ShapeLoadError as ShapeLoadError
 from .graph_abstraction import DataGraph, _reject_native_store_graph
 from .rdf import (
     Input,
@@ -453,11 +453,9 @@ class CompiledShapes:
         self._numeric_booleans = numeric_booleans
         compile_native = getattr(shacl_graph, "_compile_shared_shapes", None)
         if callable(compile_native):
-            from rdflib_turbo import _native as shared
-
             self.graph = shacl_graph
             self._blank_nodes = {}
-            try:
+            with native_failures():
                 self._native, self._shape_namespaces = compile_native(
                     advanced,
                     **({"conditional_shapes": True} if self._conditional_shapes else {}),
@@ -465,13 +463,6 @@ class CompiledShapes:
                         {"use_shapes": _expand_names(shacl_graph, use_shapes)} if use_shapes else {}
                     ),
                 )
-            except _native.ShapeLoadFailure as error:
-                raise ShapeLoadError(*error.args) from error
-            except _native.ConstraintLoadFailure as error:
-                raise ConstraintLoadError(*error.args) from error
-            except shared.SharedValidationFailure as failure:
-                # pySHACL reports unsupported SPARQL constraints as a ValidationFailure.
-                raise ValidationFailure(str(failure)) from failure
             self._shared_spec = None
             self._shared_program = None
             return
@@ -585,27 +576,25 @@ class CompiledShapes:
             settings["shape_terms" if _exact_terms else "use_shapes"] = shapes
             if inference not in (None, "none"):
                 settings["inference"] = inference
-            try:
-                ontology = () if _ontology is None else (_ontology.inoculation(),)
-                with execute(
-                    self._shared_program, json.dumps(settings), inplace, *ontology
-                ) as result:
-                    conforms, report, text, recursion_warnings = result
-                    if type(conforms) is not bool:
-                        raise TypeError("Native report conformance must be a boolean")
-                    _emit_recursion_warnings(recursion_warnings)
-                    report_graph = _graph(
-                        report,
-                        self._blank_nodes,
-                        preserve_ids=True,
-                        report=True,
-                        normalize=_normalize_report_literals,
-                        _report_conforms=conforms,
-                    )
-                    for prefix, namespace in self._shape_namespaces:
-                        report_graph.bind(prefix, namespace)
-            except shared.SharedValidationFailure as failure:
-                raise ValidationFailure(str(failure)) from failure
+            ontology = () if _ontology is None else (_ontology.inoculation(),)
+            with (
+                native_failures(),
+                execute(self._shared_program, json.dumps(settings), inplace, *ontology) as result,
+            ):
+                conforms, report, text, recursion_warnings = result
+                if type(conforms) is not bool:
+                    raise TypeError("Native report conformance must be a boolean")
+                _emit_recursion_warnings(recursion_warnings)
+                report_graph = _graph(
+                    report,
+                    self._blank_nodes,
+                    preserve_ids=True,
+                    report=True,
+                    normalize=_normalize_report_literals,
+                    _report_conforms=conforms,
+                )
+                for prefix, namespace in self._shape_namespaces:
+                    report_graph.bind(prefix, namespace)
             return conforms, result_policy(report_graph, self.conformance), text
         inference = inference_mode(inference)
         if inference not in (None, "none"):
@@ -878,15 +867,13 @@ class CompiledShapes:
             if inference is not None:
                 settings["inference"] = inference
             ontology = () if _ontology is None else (_ontology.inoculation(),)
-            try:
-                with execute(
-                    self._shared_program, json.dumps(settings), inplace, *ontology
-                ) as result:
-                    expanded, recursion_warnings = result
-                    _check_rule_output(runtime, data_graph, expanded, inplace)
-                    _emit_recursion_warnings(recursion_warnings)
-            except shared.SharedValidationFailure as failure:
-                raise ValidationFailure(str(failure)) from failure
+            with (
+                native_failures(),
+                execute(self._shared_program, json.dumps(settings), inplace, *ontology) as result,
+            ):
+                expanded, recursion_warnings = result
+                _check_rule_output(runtime, data_graph, expanded, inplace)
+                _emit_recursion_warnings(recursion_warnings)
             return result_policy(expanded, self.conformance)
         if inference is not None:
             raise NotImplementedError(

@@ -117,6 +117,42 @@ class RuleLoadError(ReportableRuntimeError):
         return f"RuleLoadError: {self}"
 
 
+class MalformedDeclarationError(ReportableRuntimeError, ValueError):
+    """A declaration in the shapes graph that cannot be used.
+
+    pySHACL raises a ReportableRuntimeError for it. Earlier versions of this
+    package raised a ValueError, so code that catches either one keeps working.
+    """
+
+
+class MalformedShapeError(ShapeLoadError, ValueError):
+    """A shape, a target or a list of shapes that cannot be used."""
+
+    def __init__(self, message):
+        super().__init__(message, "https://www.w3.org/TR/shacl/#shapes")
+
+
+class MalformedConstraintError(ConstraintLoadError, ValueError):
+    """A constraint or a constraint component that cannot be used."""
+
+    def __init__(self, message):
+        super().__init__(message, "https://www.w3.org/TR/shacl/#constraints")
+
+
+class MalformedRuleError(RuleLoadError, ValueError):
+    """A SHACL rule that cannot be used."""
+
+    def __init__(self, message):
+        super().__init__(message, "https://www.w3.org/TR/shacl-af/#rules")
+
+
+class UnknownRuleTypeError(RuleLoadError, NotImplementedError):
+    """A value of sh:rule that is not of a known type of rule."""
+
+    def __init__(self, message):
+        super().__init__(message, "https://www.w3.org/TR/shacl-af/#rules")
+
+
 class ConstraintLoadWarning(RuntimeWarning):
     def __init__(self, message, link):
         super().__init__()

@@ -212,7 +212,8 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   cached target sets. Prepare a new snapshot when source mutations should be
   visible. Ordinary Graph calls continue to read fresh data. Top-level
   `shacl_rules()` results expose RDFLib objects rather than the reference's DataGraph wrapper, with observable
-  interface differences. Typed shape/constraint/rule load errors still differ.
+  interface differences. A shapes graph that cannot be used raises the class that pySHACL raises, such as `ShapeLoadError`,
+  `ConstraintLoadError` or `RuleLoadError`. It is also a `ValueError` (`NotImplementedError` for an unknown type of rule), as in earlier versions.
 - A function in Python can query the data with the functions of the shapes graph
   (`sh:SPARQLFunction`, and `sh:JSFunction` with `js=True`) and with the prefixes of the
   data, as in pySHACL

@@ -13,6 +13,7 @@ from rdflib.namespace import SH
 from . import shacl_rules, validate, validate_each
 from ._profiles import select
 from ._writing import write_graph
+from .errors import ReportableRuntimeError
 
 
 def table(headers, rows, *, center=False):
@@ -264,6 +265,10 @@ def _run(args, inputs, options):
         else:
             sys.stdout.write(text)
         return 0 if conforms else 1
+    except ReportableRuntimeError as error:
+        # Also a rule of an unknown type, which is a NotImplementedError as well.
+        print(error, file=sys.stderr)
+        return 2
     except NotImplementedError as error:
         print(error, file=sys.stderr)
         return 3
