@@ -7,9 +7,14 @@ graphs need none of this.
 
 import copy
 
-import rdflib_turbo
 from rdflib.graph import Graph
-from rdflib_turbo._serialization import permitted_format
+
+
+def permitted_format(graph, destination, rdf_format):
+    # Many uses only read the report, and loading all writers takes a while.
+    from rdflib_turbo._serialization import permitted_format as permitted
+
+    return permitted(graph, destination, rdf_format)
 
 
 def write_graph(graph, rdf_format, **options):
@@ -17,7 +22,7 @@ def write_graph(graph, rdf_format, **options):
     return graph.serialize(format=permitted_format(graph, None, rdf_format), **options)
 
 
-class WrittenGraph(Graph):
+class ReportGraph(Graph):
     """An RDFLib graph in every way, except that its text is always read back as the same graph.
 
     A pickle holds a plain ``rdflib.Graph``, which any process with RDFLib can read.
@@ -33,7 +38,3 @@ class WrittenGraph(Graph):
 
     def __deepcopy__(self, memo):
         return type(self)(copy.deepcopy(self.store, memo), copy.deepcopy(self.identifier, memo))
-
-
-# With its alias on, RDFLib's class is rdflib-turbo's own.
-ReportGraph = Graph if issubclass(Graph, rdflib_turbo.Graph) else WrittenGraph
