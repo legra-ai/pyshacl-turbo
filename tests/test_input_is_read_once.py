@@ -13,8 +13,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pyshacl
 import pyshacl_turbo as turbo
 import pytest
+from pyshacl_turbo._sources import reads_once
 from pyshacl_turbo.rdf import load_from_source
-from rdflib import RDF, SH, Graph, URIRef
+from rdflib import RDF, SH, Dataset, Graph, URIRef
 
 TEXT = """@prefix ex: <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
 ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property [ sh:path ex:p ; sh:minCount 1 ] ;
@@ -85,6 +86,16 @@ STREAMS = {
     "temporary file": _spooled,
     "pipe": lambda path: io.BufferedReader(Pipe(path.read_bytes())),
 }
+
+
+def _named_pipe(path):
+    """A pipe with a name, as the shell makes one for <(...). It can be read only once."""
+    pipe = path.with_name(f"pipe-{len(list(path.parent.iterdir()))}.ttl")
+    os.mkfifo(pipe)
+    threading.Thread(target=pipe.write_bytes, args=(path.read_bytes(),), daemon=True).start()
+    return str(pipe)
+
+
 INPUTS = {
     "text": lambda path: path.read_text(),
     "bytes": lambda path: path.read_bytes(),
@@ -92,12 +103,14 @@ INPUTS = {
     "path": lambda path: path,
     "file address": lambda path: path.as_uri(),
     "graph": lambda path: Graph().parse(path),
+    "name of a pipe": _named_pipe,
     **STREAMS,
 }
 # pySHACL doesn't take these, so it gets the same content in another way. It does take a pipe,
 # but never stops when it has to read it twice.
 OURS_ONLY = {
     "path": str,
+    "name of a pipe": STREAMS["BytesIO"],
     **dict.fromkeys(["StringIO", "unbuffered file", "temporary file", "pipe"], STREAMS["BytesIO"]),
 }
 CALLS = {
@@ -254,6 +267,13 @@ OPTIONS = [
 ]
 
 
+def test_the_reference_is_pyshacl_itself():
+    code = "import pyshacl.validator; print(pyshacl.validator.__file__)"
+    run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert "turbo" not in run.stdout.rpartition("site-packages")[2]
+    assert "turbo" not in pyshacl.validate.__module__
+
+
 def _command(package, arguments, **options):
     run = subprocess.run(
         [sys.executable, "-m", package, *arguments], capture_output=True, check=False, **options
@@ -284,6 +304,48 @@ def test_the_command_line_with_other_formats(suffix, inference, tmp_path):
 def test_the_command_line_with_standard_input(inference):
     for package in ("pyshacl", "pyshacl_turbo"):
         assert _command(package, ["-i", inference, "-"], input=TEXT.encode())[0] == 1
+
+
+@pytest.mark.parametrize("piped", [False, True])
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["-df", "turtle", "/dev/stdin"],
+        ["-m", "-df", "turtle", "/dev/stdin"],
+        ["-m", "-s", "/dev/stdin", "-sf", "turtle", "FILE"],
+        ["-s", "/dev/stdin", "-sf", "turtle", "-e", "/dev/stdin", "-ef", "turtle", "FILE"],
+        ["-s", "/dev/stdin", "-sf", "turtle", "-m", "FILE", "FILE", "--validate-each"],
+    ],
+    ids=" ".join,
+)
+def test_the_name_of_standard_input(arguments, piped, path):
+    arguments = [str(path) if argument == "FILE" else argument for argument in arguments]
+    with path.open("rb") as stream:
+        given = {"input": TEXT.encode()} if piped else {"stdin": stream}
+        code, text, error = _command("pyshacl_turbo", arguments, **given)
+    assert (code, "Conforms: False" in text) == (1, True), error
+    assert "Conforms: True" not in text
+
+
+@pytest.mark.parametrize("inference", ["none", "rdfs"])
+def test_the_command_for_rules(inference, path):
+    """The shapes and their rules are in the data file."""
+    found = []
+    for package, arguments in (("pyshacl.cli_rules", []), ("pyshacl_turbo", ["--rules"])):
+        code, text, error = _command(package, [*arguments, "-i", inference, str(path)])
+        assert code == 0, error
+        graph = Dataset(default_union=True).parse(data=text, format="trig")
+        found.append(set(graph.subject_objects(MADE)))
+    assert found[0] == found[1]
+    assert len(found[1]) == 1
+
+
+def test_an_ordinary_file_is_not_kept(path):
+    given = []
+    reads_once(lambda *args, **options: given.extend([*args, *options.values()]))(
+        str(path), str(path), [str(path)], shacl_graph=path, ont_graph="no such file", other=1
+    )
+    assert given == [str(path), str(path), [str(path)], path, "no such file", 1]
 
 
 def test_a_pipe_without_a_name():

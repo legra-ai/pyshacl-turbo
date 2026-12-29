@@ -283,6 +283,7 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   inference. That second validation misses violations that depend on inferred facts.
 - An open file or stream is read once, from its start, however often a call needs it:
   for the shapes, the data, the ontology and the check of the shapes with `meta_shacl`.
+  The same holds for the name of a pipe, such as `/dev/stdin`.
   pySHACL starts at the beginning of a file too. It never returns if it has to read a
   pipe twice, or if the input is empty.
 - The two statements that `ShapesGraph` adds to its graph, `owl:Class rdfs:subClassOf

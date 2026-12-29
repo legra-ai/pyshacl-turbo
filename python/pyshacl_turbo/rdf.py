@@ -323,6 +323,8 @@ def _document(source, rdf_format):
         # A pipe has a number instead of a name.
         if source.name and not isinstance(source.name, int):
             base = Path(source.name).resolve().as_uri()
+        if source.is_named:
+            rdf_format = rdf_format or guess_format(source.name)
     elif isinstance(source, Path):
         source = source.resolve(strict=True)
         base, body = source.as_uri(), source.read_bytes()
