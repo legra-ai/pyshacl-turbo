@@ -74,6 +74,14 @@ reason = "Inferred data omits generalized triples with literal subjects that the
 adr = "docs/adr/0021-standard-rdf-inference-output.md"
 
 [[divergence]]
+suite = "pyshacl-cli"
+case = "validate/javascript-expression"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Bug in pySHACL: SHACL-AF, section 7 (https://www.w3.org/TR/shacl-af/#ExpressionConstraintComponent), says 'For each value node v where Eval(v, $expression) returns a node set that is not equal to { true } there is a validation result'. The JavaScript function of this case returns true, so there is none. pySHACL turns the returned value into \"True\"^^xsd:boolean, which it does not take for true, and always reports a violation. Turbo conforms."
+adr = "docs/adr/0009-native-af-and-compatibility-audit.md"
+
+[[divergence]]
 suite = "w3c-shacl12"
 case = "core/node/datatype-003.ttl::datatype-003"
 kind = "intentional"
