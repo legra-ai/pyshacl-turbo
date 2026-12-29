@@ -2,14 +2,17 @@
 
 import argparse
 import json
+import os
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 from divergence_ledger import Ledger, Origin, Suite
+from upstream_support.fixture_shapes import FILE_VARIABLE, download
 
 
 def expected_origin(row):
@@ -105,12 +108,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as folder:
+        # One download for both runs and the audit.
+        shapes = Path(folder) / "shapes.ttl"
+        shapes.write_bytes(download())
+        os.environ[FILE_VARIABLE] = str(shapes)
+        check(args.output)
+
+
+def check(output):
     baseline = json.loads((ROOT / "docs/upstream-coverage.json").read_text())
     reference = json.loads((ROOT / "docs/upstream-reference.json").read_text())
     # Turbo must pass with RDFLib graphs and with native graphs (every alias on).
     runs = {
-        "RDFLib graphs": run(args.output),
-        "native graphs": run(native_graphs_output(args.output), "--native-graphs"),
+        "RDFLib graphs": run(output),
+        "native graphs": run(native_graphs_output(output), "--native-graphs"),
     }
     for observed in runs.values():
         check_report(observed, baseline)
@@ -120,7 +132,7 @@ def main():
             sys.executable,
             str(ROOT / "scripts/audit_reference_fixture.py"),
             "--output",
-            str(args.output.with_name("reference-fixture-audit.json")),
+            str(output.with_name("reference-fixture-audit.json")),
         ],
         check=True,
     )

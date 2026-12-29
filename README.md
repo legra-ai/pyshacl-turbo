@@ -248,8 +248,8 @@ W3C SHACL 1.2 by test type (not-run cases are counted, with a typed reason):
 
 SHACL 1.2 relations to pySHACL: 25 beyond-pyshacl, 908 pyshacl-parity. Not-run reasons: 276 NODE_EXPRESSIONS, 11 RDF12_SYNTAX, 41 RULE_INFERENCE, 342 SPARQL_RL.
 Upstream outcomes are split by origin: only vendored cases are upstream
-passes; the issue-70 fixture is locally corrected, eight cases read their
-web files from a local server and two cases run first-party native
+passes; the issue-70 fixture is locally corrected, eight other cases read
+their web files from a local server and two cases run first-party native
 equivalents. Every difference from pySHACL is listed in
 [tests/divergences.toml](https://github.com/legra-ai/pyshacl-turbo/blob/main/tests/divergences.toml) ([ADR 0047](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/adr/0047-conformance-divergence-ledger.md)).
 <!-- conformance:end -->

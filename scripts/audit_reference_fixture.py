@@ -4,10 +4,10 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import sys
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
-from urllib.request import urlopen
 
 import pyshacl
 import pyshacl_turbo as turbo
@@ -16,11 +16,8 @@ from rdflib.namespace import SH
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST = ROOT / "vendor/pyshacl/test/issues/bad_test_070.py"
-SHAPES = (
-    "https://raw.githubusercontent.com/rapw3k/DEMETER/"
-    "94762b9b0645f3b97dee675b15ee6278145a818b/models/SHACL/demeterAgriProfile-SHACL.ttl"
-)
-SHAPES_SHA256 = "ac57e99d7da5c9e87651cd424fd41f9db78659084dc8720d252d7c7f28906610"
+sys.path.insert(0, str(ROOT / "tests"))
+from upstream_support.fixture_shapes import SHAPES, SHAPES_SHA256, load
 
 
 def run_test(module, engine):
@@ -43,12 +40,8 @@ def main():
     spec = importlib.util.spec_from_file_location("upstream_bad_test_070", TEST)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    with urlopen(SHAPES, timeout=30) as response:
-        shapes = response.read()
-    if hashlib.sha256(shapes).hexdigest() != SHAPES_SHA256:
-        raise RuntimeError("Pinned remote shapes checksum changed")
     # Run the actual corrected test against identical, checksum-verified shapes.
-    module.shacl_url = shapes
+    module.shacl_url = load()
     reports, corrected_reports, outputs = [], [], {}
     for name, engine in (("pyshacl", pyshacl), ("turbo", turbo)):
         (conforms, report, _), (corrected_conforms, corrected_report, _) = run_test(module, engine)

@@ -34,7 +34,9 @@ def pytest_collection_modifyitems(items):
         if correction := CORRECTIONS.get(ROWS[item.nodeid]["id"]):
             ROWS[item.nodeid].update(local_correction=correction, origin="locally-corrected")
         if item.nodeid in CASES:
-            ROWS[item.nodeid].update(local_web=CASES[item.nodeid][0], origin="locally-served")
+            ROWS[item.nodeid]["local_web"] = CASES[item.nodeid][0]
+            if correction is None:
+                ROWS[item.nodeid]["origin"] = "locally-served"
         if Engine.requested() is Engine.TURBO and item.nodeid in PORTS:
             port = PORTS[item.nodeid]
             module = item.module
