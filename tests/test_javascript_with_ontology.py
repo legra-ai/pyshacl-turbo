@@ -334,7 +334,9 @@ def test_inference_is_refused_instead_of_wrongly_conforming(
     data = read(LITERAL if ontology else LITERAL + RANGE, graph)
     before = set(data.quads()) if graph is NativeDataset else set(data)
     options = {"ont_graph": read(RANGE)} if ontology else {}
-    with pytest.raises(NotImplementedError, match="Leave out inference, or take the JavaScript"):
+    with pytest.raises(
+        NotImplementedError, match="Take the JavaScript and the registered functions"
+    ):
         pyshacl_turbo.validate(
             data,
             shacl_graph=shapes,
@@ -350,7 +352,9 @@ def test_inference_is_refused_instead_of_wrongly_conforming(
 @pytest.mark.parametrize("inference", INFERENCES)
 def test_rules_with_inference_are_refused_too(inference, ontology):
     options = {"ont_graph": read(RANGE)} if ontology else {}
-    with pytest.raises(NotImplementedError, match="Leave out inference, or take the JavaScript"):
+    with pytest.raises(
+        NotImplementedError, match="Take the JavaScript and the registered functions"
+    ):
         pyshacl_turbo.shacl_rules(
             read(LITERAL if ontology else LITERAL + RANGE, NativeGraph),
             shacl_graph=read(MARK + UNUSED["library"]),

@@ -340,8 +340,9 @@ def _prepare_public_shapes(
 # that targets such a literal would wrongly conform.
 _INFERENCE_WITH_CALLBACKS = (
     "Inference is not supported yet when validation may call JavaScript or functions registered "
-    "in Python: the inferred data would be incomplete. Leave out inference, or take the "
-    "JavaScript and the registered functions out of the shapes graph and leave out js=True."
+    "in Python: the inferred data would be incomplete. Take the JavaScript and the registered "
+    "functions out of the shapes graph and leave out js=True; shapes that need them must be "
+    "validated separately. Without inference, violations that depend on inferred facts are missed."
 )
 
 
