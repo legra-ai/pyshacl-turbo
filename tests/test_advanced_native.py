@@ -91,11 +91,16 @@ def test_custom_sparql_target_type_binds_parameters():
 
 def test_triple_rule_failure_does_not_commit_prior_additions():
     data = graph("ex:s ex:p 1.")
-    shapes = graph("""ex:S sh:targetNode ex:s;
+    # The second rule fails while it runs: its function needs two arguments.
+    shapes = graph(
+        FUNCTION
+        + """ex:S sh:targetNode ex:s;
       sh:rule [a sh:TripleRule; sh:subject sh:this; sh:predicate ex:q; sh:object 2; sh:order 0],
-      [a sh:TripleRule; sh:subject 1; sh:predicate ex:q; sh:object 3; sh:order 1].""")
+      [a sh:TripleRule; sh:subject sh:this; sh:predicate ex:q;
+        sh:object [ex:join ("only one")]; sh:order 1]."""
+    )
     before = set(data)
-    with pytest.raises((ValueError, RuntimeError)):
+    with pytest.raises((ValueError, RuntimeError), match="argument count"):
         turbo.validate(data, shacl_graph=shapes, advanced=True, inplace=True)
     assert set(data) == before
 
