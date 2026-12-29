@@ -6,6 +6,8 @@ exactly the files listed here, so a missing redirect cannot go unnoticed.
 
 Six tests read pySHACL's own files: the copies in ``vendor/pyshacl``.
 
+``test_070`` reads the real file, which a CI job downloads once: ``fixture_shapes``.
+
 ``test_98`` and ``test_154`` read small files of our own instead of the large real
 ones, with what the two pySHACL issues are about:
 
@@ -28,10 +30,13 @@ from types import FunctionType
 from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, build_opener, install_opener
 
+import fixture_shapes
+
 PYSHACL = "https://raw.githubusercontent.com/RDFLib/pySHACL/master/"
 VENDORED = Path(__file__).resolve().parents[2] / "vendor/pyshacl"
 SHAPES = "/test/resources/cmdline_tests/s1.ttl"
 ONTOLOGY = "/test/resources/cmdline_tests/o1.ttl"
+DEMETER = "/demeter-shapes.ttl"
 SCHEMA = "datashapes.org/schema"
 IMPORTED = "topbraid.org/tosh"
 SCHEMA_ORG = "schema.org/"
@@ -59,6 +64,7 @@ CONTEXT_JSON = b"""\
 
 PYSHACL_FILES = "pySHACL's files"
 OWN_FILES = "files of our own"
+DEMETER_FILE = "DEMETER's file"
 CASES = {
     "test/test_cmdline.py::test_cmdline_web": (PYSHACL_FILES, {SHAPES, ONTOLOGY}),
     "test/test_cmdline.py::test_cmdline_jsonld": (PYSHACL_FILES, {SHAPES, ONTOLOGY}),
@@ -66,6 +72,7 @@ CASES = {
     "test/test_extra.py::test_web_retrieve_fail": (PYSHACL_FILES, {SHAPES, ONTOLOGY}),
     "test/test_extra.py::test_owl_imports": (PYSHACL_FILES, {SHAPES, ONTOLOGY}),
     "test/test_extra.py::test_owl_imports_fail": (PYSHACL_FILES, {SHAPES, ONTOLOGY}),
+    "test/issues/bad_test_070.py::test_070": (DEMETER_FILE, {DEMETER}),
     "test/issues/test_098.py::test_98": (OWN_FILES, {SCHEMA, IMPORTED}),
     "test/issues/test_154.py::test_154": (OWN_FILES, {SCHEMA_ORG, CONTEXT}),
 }
@@ -94,6 +101,8 @@ class _Handler(BaseHTTPRequestHandler):
     def _answer(self, name):
         if name in (SHAPES, ONTOLOGY):
             return "text/plain; charset=utf-8", (VENDORED / name[1:]).read_bytes(), {}
+        if name == DEMETER:
+            return "text/plain; charset=utf-8", self.server.demeter, {}
         if name == SCHEMA:
             if "text/turtle" in self.headers.get("Accept", ""):
                 return "text/turtle", SCHEMA_TURTLE, {}
@@ -130,12 +139,15 @@ class LocalWeb:
         if reference and case == BUILT_IN_REFERENCE:
             expected = set()
         self.server.requested.clear()
-        if files == PYSHACL_FILES:
-            self._replace_address(module)
-            yield
-        else:
+        if files == DEMETER_FILE:
+            # Before the test, so that a failed download is the error that shows.
+            self.server.demeter = fixture_shapes.load()
+        if files == OWN_FILES:
             with _http_proxy(self.address):
                 yield
+        else:
+            self._replace_address(module)
+            yield
         requested = set(self.server.requested)
         if requested != expected:
             raise AssertionError(
@@ -148,7 +160,10 @@ class LocalWeb:
         answer without a certificate."""
 
         def local(value):
-            return value.replace(PYSHACL, self.address) if isinstance(value, str) else value
+            if not isinstance(value, str):
+                return value
+            value = value.replace(fixture_shapes.SHAPES, self.address + DEMETER[1:])
+            return value.replace(PYSHACL, self.address)
 
         for name, value in list(vars(module).items()):
             if isinstance(value, FunctionType) and value.__module__ == module.__name__:

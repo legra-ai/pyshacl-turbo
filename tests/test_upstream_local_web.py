@@ -1,17 +1,19 @@
 """The local web server of the upstream suite answers as the real servers do."""
 
+import hashlib
 import importlib.util
+import sys
+from io import BytesIO
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 import pytest
 
-SPEC = importlib.util.spec_from_file_location(
-    "local_web", Path(__file__).parent / "upstream_support/local_web.py"
-)
-local_web = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(local_web)
+sys.path.insert(0, str(Path(__file__).parent / "upstream_support"))
+import fixture_shapes
+import local_web
+
 WEB_TEST = "test/test_extra.py::test_web_retrieve"
 SCHEMA_TEST = "test/issues/test_098.py::test_98"
 
@@ -80,3 +82,64 @@ def test_the_reference_has_the_schema_built_in(web, module_with):
 def test_other_files_do_not_exist(web):
     with pytest.raises(HTTPError, match="404"):
         urlopen(web.address + "test/resources/cmdline_tests/d1.ttl")
+
+
+@pytest.fixture
+def server(monkeypatch):
+    """The answers of the shapes' server, one for each request, and the pauses."""
+    answers, pauses = [], []
+
+    def answer(url, timeout):
+        assert url == fixture_shapes.SHAPES
+        result = answers.pop(0)
+        if isinstance(result, bytes):
+            return BytesIO(result)
+        raise result if isinstance(result, OSError) else HTTPError(url, result, "no", {}, None)
+
+    monkeypatch.setattr(fixture_shapes, "urlopen", answer)
+    monkeypatch.setattr(fixture_shapes.time, "sleep", pauses.append)
+    monkeypatch.setattr(fixture_shapes, "SHAPES_SHA256", hashlib.sha256(b"shapes").hexdigest())
+    monkeypatch.delenv(fixture_shapes.FILE_VARIABLE, raising=False)
+    return answers, pauses
+
+
+@pytest.mark.parametrize("failure", [503, 429, URLError("no route"), ConnectionResetError()])
+def test_the_shapes_are_downloaded_again_after_an_outage(server, failure):
+    answers, pauses = server
+    answers += [failure, failure, b"shapes"]
+    assert fixture_shapes.load() == b"shapes"
+    assert pauses == [2, 5]
+
+
+def test_other_shapes_fail_at_once(server):
+    answers, pauses = server
+    answers += [b"other", b"shapes"]
+    with pytest.raises(RuntimeError, match="checksum"):
+        fixture_shapes.load()
+    assert (answers, pauses) == ([b"shapes"], [])
+
+
+def test_missing_shapes_fail_at_once(server):
+    answers, pauses = server
+    answers += [404, b"shapes"]
+    with pytest.raises(HTTPError, match="404"):
+        fixture_shapes.load()
+    assert (answers, pauses) == ([b"shapes"], [])
+
+
+def test_a_server_that_stays_down_is_named(server):
+    answers, pauses = server
+    answers += [503] * 6
+    with pytest.raises(RuntimeError, match=r"not available. Tried 6 times: https://raw.*503"):
+        fixture_shapes.load()
+    assert (answers, pauses) == ([], list(fixture_shapes.PAUSES))
+
+
+def test_a_downloaded_file_is_used_and_verified(server, tmp_path, monkeypatch):
+    path = tmp_path / "shapes.ttl"
+    monkeypatch.setenv(fixture_shapes.FILE_VARIABLE, str(path))
+    path.write_bytes(b"shapes")
+    assert fixture_shapes.load() == b"shapes"
+    path.write_bytes(b"other")
+    with pytest.raises(RuntimeError, match="checksum"):
+        fixture_shapes.load()

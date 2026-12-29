@@ -24,7 +24,8 @@
       "id": "test/issues/bad_test_070.py::test_070",
       "status": "passed",
       "origin": "locally-corrected",
-      "local_correction": "vendor/pyshacl-issue-70.patch"
+      "local_correction": "vendor/pyshacl-issue-70.patch",
+      "local_web": "DEMETER's file"
     },
     {
       "id": "test/issues/issue_102.py::test_102",

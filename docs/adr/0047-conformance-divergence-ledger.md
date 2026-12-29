@@ -48,7 +48,7 @@ upstream and direct-contract records.
 
 Every graded case carries a typed origin. W3C cases are vendored and must be in
 the pinned inventory. In the upstream suite, `bad_test_070` is locally corrected,
-eight cases that read from the web are locally served (their files come from
+eight other cases that read from the web are locally served (their files come from
 `tests/upstream_support/local_web.py`, and only their web address changes), and the
 two native equivalents are first-party; only vendored cases count as
 upstream passes. Direct-contract probes are first-party.

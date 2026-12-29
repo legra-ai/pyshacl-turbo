@@ -62,8 +62,10 @@ that sends HTML unless Turtle is asked for, RDF/XML without a usable content
 type, and a JSON-LD context for organizations inside organizations. The faulty
 pySHACL versions 0.17.0.post2 and 0.19.1 fail on them. These two cases no longer
 cover the real, large `http://datashapes.org/schema` and schema.org context. See
-[local_web.py](../tests/upstream_support/local_web.py). `bad_test_070` and its
-audit still download their shapes.
+[local_web.py](../tests/upstream_support/local_web.py). `bad_test_070` also
+reads from the local server, but stays a locally corrected case. Its file has no
+licence, so this repository has no copy: a CI job downloads it once, with retries,
+for the test and its audit.
 
 The reference run passes 409/411 after the same fixture correction: two
 `shapesGraph-001` variants fail after disabling upstream allowances. These
@@ -103,7 +105,7 @@ Every difference from pySHACL in any suite, and the `uniqueLang-002` W3C
 expectation above, is an entry in the one
 [divergence ledger](../tests/divergences.toml). CI fails on an unlisted
 difference and on a stale entry. Only vendored upstream cases count as upstream
-passes; the issue-70 fixture is locally corrected, eight cases are locally
+passes; the issue-70 fixture is locally corrected, eight other cases are locally
 served and the native equivalents are first-party. See [ADR 0047](adr/0047-conformance-divergence-ledger.md).
 
 The complete Python package has **100% line and branch coverage**, enforced by
