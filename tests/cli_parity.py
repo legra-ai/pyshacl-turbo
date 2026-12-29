@@ -20,6 +20,13 @@ from pathlib import Path
 from upstream_support.process_launch import Popen
 
 PREFIXES = "@prefix ex: <urn:cli:> .\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n"
+# "DIRECTORY" becomes the directory of the files.
+JAVASCRIPT = (
+    "ex:yes a sh:JSFunction; sh:jsFunctionName 'yes'; "
+    "sh:parameter [sh:path <http://example.org/x>]; "
+    "sh:returnType <http://www.w3.org/2001/XMLSchema#TYPE>; sh:jsLibrary [sh:jsLibraryURL "
+    "'DIRECTORY/library.js'^^<http://www.w3.org/2001/XMLSchema#anyURI>].\n"
+)
 FILES = {
     "valid.ttl": PREFIXES + 'ex:s ex:p "v" .\n',
     "invalid.ttl": PREFIXES + 'ex:s ex:q "v" .\n',
@@ -30,11 +37,13 @@ FILES = {
     "sh:predicate ex:d; sh:object true].\n",
     "bad.ttl": PREFIXES + "ex:a ex:b",
     "library.js": "function yes($x) { return true; }\n",
-    "javascript.ttl": PREFIXES
-    + "ex:yes a sh:JSFunction; sh:jsFunctionName 'yes'; sh:parameter [sh:path <http://example.org/x>]; "
-    "sh:returnType <http://www.w3.org/2001/XMLSchema#boolean>; sh:jsLibrary [sh:jsLibraryURL "
-    "'DIRECTORY/library.js'^^<http://www.w3.org/2001/XMLSchema#anyURI>].\n"
-    "ex:S a sh:NodeShape; sh:targetNode ex:s; sh:expression [ex:yes (sh:this)].\n",
+    "expression.ttl": PREFIXES
+    + JAVASCRIPT.replace("TYPE", "boolean")
+    + "ex:S a sh:NodeShape; sh:targetNode ex:s; sh:expression [ex:yes (sh:this)].\n",
+    "filter.ttl": PREFIXES
+    + JAVASCRIPT.replace("TYPE", "integer")
+    + "ex:S a sh:NodeShape; sh:targetNode ex:s; sh:sparql [sh:select "
+    "'SELECT $this WHERE { $this ?p ?o FILTER(<urn:cli:yes>(?o)) }'].\n",
 }
 
 
@@ -168,7 +177,13 @@ CASES = (
     CliCase(
         "validate/javascript-expression",
         V,
-        ("valid.ttl", "-s", "javascript.ttl", "--js", "--advanced"),
+        ("valid.ttl", "-s", "expression.ttl", "--js", "--advanced"),
+        needs_javascript=True,
+    ),
+    CliCase(
+        "validate/javascript-boolean-as-integer",
+        V,
+        ("valid.ttl", "-s", "filter.ttl", "--js", "--advanced"),
         needs_javascript=True,
     ),
     CliCase("rules/expand", R, ("valid.ttl", "-s", "rules.ttl")),

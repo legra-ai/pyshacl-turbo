@@ -1,4 +1,4 @@
-"""SHACL-JS functions that return an RDF term.
+"""SHACL-JS functions that return an RDF term or a boolean.
 
 pySHACL 0.40.2 uses the Python object that stands for the term in JavaScript, so its result has
 an IRI such as ``LiteralNativeWrapper(...)``. The function's own term is right.
@@ -38,12 +38,13 @@ def typed(text, datatype):
     return f'TermFactory.literal("{text}", TermFactory.namedNode("{datatype}"))'
 
 
-def returned(script, shape, tmp_path, argument=ONE):
+def returned(script, shape, tmp_path, argument=ONE, datatype=None):
     file = tmp_path / "library.js"
     file.write_text(f"function f($x) {{ return {script}; }}")
+    declared = f"sh:returnType xsd:{datatype} ;" if datatype else ""
     shapes = Graph().parse(
         data=f"""{PREFIXES}
-        ex:f a sh:JSFunction ; sh:parameter [ sh:path ex:x ] ; sh:jsFunctionName "f" ;
+        ex:f a sh:JSFunction ; {declared} sh:parameter [ sh:path ex:x ] ; sh:jsFunctionName "f" ;
             sh:jsLibrary [ sh:jsLibraryURL "{file.as_uri()}"^^xsd:anyURI ] .
         ex:S a sh:NodeShape ; sh:targetNode ex:a ; {shape} .""",
         format="turtle",
@@ -108,3 +109,14 @@ def test_a_blank_node_given_back_is_the_one_of_the_data(tmp_path):
         f'{{ $this ?p ?o FILTER(sameTerm({F}(?o), ?o)) BIND(1 AS ?value) }}" ]'
     )
     assert returned("$x", shape, tmp_path, BNode("b1")) == Literal(1)
+
+
+@pytest.mark.parametrize("shape", [SPARQL, RULE], ids=["sparql", "rule"])
+@pytest.mark.parametrize("datatype", [None, "boolean", "integer", "double", "string"])
+@pytest.mark.parametrize("script", ["true", "false"])
+def test_a_boolean_is_an_xsd_boolean(script, datatype, shape, tmp_path):
+    """SHACL-JS, section 8.2: "If R is a Boolean: return an xsd:boolean literal with the given
+    value as lexical form", whatever sh:returnType says. pySHACL gives "True" with that type.
+    """
+    value = returned(script, shape, tmp_path, datatype=datatype)
+    assert (str(value), value.datatype) == (script, XSD.boolean)

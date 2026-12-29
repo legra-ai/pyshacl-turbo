@@ -51,6 +51,7 @@ def test_representative_exit_codes(outcomes):
     assert observed["rules/expand"].code == 0
     if HAS_JAVASCRIPT:
         assert observed["validate/javascript-expression"] == Outcome(0, True)
+        assert observed["validate/javascript-boolean-as-integer"] == Outcome(1, False)
 
 
 def test_outcome_reads_conformance_from_the_report_text():

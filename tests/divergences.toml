@@ -82,6 +82,14 @@ reason = "Bug in pySHACL: SHACL-AF, section 7 (https://www.w3.org/TR/shacl-af/#E
 adr = "docs/adr/0009-native-af-and-compatibility-audit.md"
 
 [[divergence]]
+suite = "pyshacl-cli"
+case = "validate/javascript-boolean-as-integer"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Bug in pySHACL: SHACL-JS, section 8.2 (https://www.w3.org/TR/shacl-js/#syntax-and-semantics-of-javascript-based-functions), says 'If R is a Boolean: return an xsd:boolean literal with the given value as lexical form'. For a function with sh:returnType xsd:integer that returns true, pySHACL gives \"True\"^^xsd:integer, which is no integer, so a filter that calls the function finds nothing. Turbo gives true."
+adr = "docs/adr/0009-native-af-and-compatibility-audit.md"
+
+[[divergence]]
 suite = "w3c-shacl12"
 case = "core/node/datatype-003.ttl::datatype-003"
 kind = "intentional"
