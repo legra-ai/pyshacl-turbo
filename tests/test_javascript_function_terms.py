@@ -111,6 +111,15 @@ def test_a_blank_node_given_back_is_the_one_of_the_data(tmp_path):
     assert returned("$x", shape, tmp_path, BNode("b1")) == Literal(1)
 
 
+@pytest.mark.parametrize("condition", [f"{F}(?o) = 1", f"{F}(?o) < 2", f"sameTerm({F}(?o), ?o)"])
+def test_a_filter_uses_the_argument_that_the_function_gives_back(condition, tmp_path):
+    shape = f'sh:sparql [ sh:select "SELECT $this WHERE {{ $this ?p ?o FILTER ({condition}) }}" ]'
+    assert returned("$x", shape, tmp_path) == A
+    other = shape.replace("= 1", "= 2").replace("< 2", "< 1").replace("sameTerm", "!sameTerm")
+    with pytest.raises(ValueError, match="not enough values"):
+        returned("$x", other, tmp_path)
+
+
 @pytest.mark.parametrize("shape", [SPARQL, RULE], ids=["sparql", "rule"])
 @pytest.mark.parametrize("datatype", [None, "boolean", "integer", "double", "string"])
 @pytest.mark.parametrize("script", ["true", "false"])
