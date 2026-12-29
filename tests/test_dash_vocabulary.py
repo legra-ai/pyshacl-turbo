@@ -20,7 +20,7 @@ def focus_nodes(module, shapes):
     vocabulary = Graph().parse(data=VOCABULARY, format="turtle")
     shacl = vocabulary.parse(data=PREFIXES + shapes, format="turtle")
     data = Graph().parse(data=DATA, format="turtle")
-    conforms, report, _ = module.validate(data, shacl_graph=shacl, advanced=True)
+    conforms, report, _ = module.validate(data, shacl_graph=shacl)
     nodes = {str(node).rpartition("/")[2] for node in report.objects(None, SH.focusNode)}
     assert conforms is not bool(nodes)
     return nodes
