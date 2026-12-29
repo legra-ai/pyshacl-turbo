@@ -28,6 +28,12 @@ missing valid RDF entailments or change the separate key-matching decision.
 Internal reasoning techniques may differ as long as they preserve the required
 valid RDF consequences and public behavior.
 
+This boundary is about output. Inside one call, validation and rules must use the
+inferred statements about literals: `rdfs:range` makes the value `"x"` an instance
+of a class, and a shape with that class as target applies to it. Text, files,
+RDFLib graphs and pyoxigraph stores are therefore copied into a private graph of
+rdflib-turbo for inference, validation and rules, never through RDF text.
+
 Keep raw reference observations and full-output comparisons intact. Report
 generalized reference statements separately from comparisons of valid RDF.
 A difference caused only by reference generalized output is an intentional

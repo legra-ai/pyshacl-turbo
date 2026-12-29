@@ -175,7 +175,8 @@ The upstream DASH import regression now passes; see
 [ADR 0010](adr/0010-parameter-roles-and-native-inference.md).
 
 Store input uses native N-Quads across the independent Python extensions, without
-an intermediate RDFLib data graph. It is a copy. The direct Rust Store API copies
+an intermediate RDFLib data graph. It is a copy. With inference, the copy is a
+private dataset of rdflib-turbo, filled quad by quad. The direct Rust Store API copies
 quads without RDF text. Store commits add only newly derived quads, atomically,
 after successful execution. They do not replay the original snapshot over
 concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
@@ -257,9 +258,14 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   source is the native report graph, which holds the copied descriptions.
   Without an override the native report is returned directly; it equals the
   default builder's output over the same tuples.
+- Validation and rules use what inference says about literals, for example that
+  the value `"x"` of a property is an instance of the class in its `rdfs:range`.
+  That holds for every kind of data: text, files, graphs of RDFLib or
+  rdflib-turbo and pyoxigraph stores. With SHACL-JS or Python callbacks such
+  facts are still missing.
 - Native inference deliberately emits standard RDF only. Reference-generated
-  triples with literal subjects are excluded; supporting them is not a remaining
-  feature goal. See the [inference contract](adr/0021-standard-rdf-inference-output.md).
+  triples with literal subjects are not written to text, RDFLib graphs or
+  pyoxigraph stores; supporting them there is not a remaining feature goal. See the [inference contract](adr/0021-standard-rdf-inference-output.md).
   Differences involving valid RDF remain compatibility work.
   Native keys require a common value for every key property; the pinned reference
   reasoner omits the last property from its comparison. Turbo does not reproduce

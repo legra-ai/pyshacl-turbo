@@ -23,7 +23,7 @@ def test_store_input_preserves_named_graphs_and_matches_rdflib(monkeypatch):
     original = rdf.decode
 
     def only_report(source, *args, **kwargs):
-        assert str(SH.ValidationReport) in source
+        assert str(SH.ValidationReport) in str(source)
         return original(source, *args, **kwargs)
 
     monkeypatch.setattr(rdf, "decode", only_report)
@@ -79,7 +79,7 @@ def test_store_native_inference_does_not_construct_rdflib_input(monkeypatch):
     original = turbo._graph
 
     def only_report(source, *args, **kwargs):
-        assert str(SH.ValidationReport) in source
+        assert str(SH.ValidationReport) in str(source)
         return original(source, *args, **kwargs)
 
     monkeypatch.setattr(turbo, "_graph", only_report)
@@ -116,6 +116,13 @@ def test_store_commit_does_not_restore_a_concurrently_deleted_input_quad(monkeyp
         return commit(target, *args, **kwargs)
 
     monkeypatch.setattr(turbo, "commit_serialized", concurrent_delete)
+    write_back = turbo.InferredData.write_back
+
+    def concurrent_delete_after_inference(inferred, target):
+        target.remove(original_quad)
+        write_back(inferred, target)
+
+    monkeypatch.setattr(turbo.InferredData, "write_back", concurrent_delete_after_inference)
     turbo.validate(data, shacl_graph=shapes, advanced=True, inference=inference, inplace=True)
     assert original_quad not in data
     assert ox.Quad(ox.NamedNode(str(EX.s)), ox.NamedNode(str(EX.derived)), ox.Literal(True)) in data

@@ -58,6 +58,9 @@ class Runner:
             raise RuntimeError("data_graph must be a DataGraph object")  # noqa: TRY004 - reference API
         self.data_graph = data_graph
         self._target_graph = None
+        # The inference that is left for validation or the rules themselves.
+        self._inference = None
+        self._repeated = False
         self.ont_graph = ont_graph
         self.data_graph_is_multigraph = data_graph.is_multigraph()
         if isinstance(ont_graph, Dataset):
@@ -112,12 +115,12 @@ class Runner:
         return target
 
     def _prepare_target(self, rules=False):
-        from . import _prepare_data, _shared_runtime
-        from .rdf import merge_graph
+        from . import _shared_runtime
 
         if self.options.get("sparql_mode"):
             raise NotImplementedError("Remote SPARQL validation is not implemented")
         if self._target_graph is not None:
+            self._repeated = True
             return self._target_graph
         inference = None if self.pre_inferenced else inference_mode(self.options.get("inference"))
         if (
@@ -127,6 +130,7 @@ class Runner:
         ):
             # Validation owns private inference and acceptance. Keep the caller's
             # native owner rather than cloning and materializing a closure here.
+            self._inference = inference
             self._target_graph = self.data_graph
             return self._target_graph
         modifies = (
@@ -145,11 +149,10 @@ class Runner:
             if inference not in (None, "none"):
                 # pySHACL validates the reference closure, generalized statements included.
                 target.impl.infer(inference=inference, output=InferenceOutput.GENERALIZED)
-            prepared = target.impl
         else:
-            prepared = _prepare_data(target.impl, None, None, None, inference, False)
-        if prepared is not target.impl:
-            merge_graph(target.impl, prepared)
+            # A graph of RDFLib has no place for facts about literals. So inference runs
+            # together with validation or the rules, which then add the other facts to it.
+            self._inference = inference
         if inference not in (None, "none"):
             self.pre_inferenced = True
         self._target_graph = target

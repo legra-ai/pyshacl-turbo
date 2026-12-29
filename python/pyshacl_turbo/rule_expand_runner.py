@@ -41,6 +41,11 @@ class RuleExpandRunner(Runner):
         options["max_validation_depth"] = self.make_executor().max_validation_depth
         options["conformance"] = self.conformance.requested
         shacl_rules(
-            target.impl, shacl_graph=self.shacl_graph, inplace=True, advanced=True, **options
+            target.impl,
+            shacl_graph=self.shacl_graph,
+            inplace=True,
+            advanced=True,
+            inference=None if self._repeated else self._inference,
+            **options,
         )
         return target
