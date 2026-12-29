@@ -5,7 +5,7 @@ import tomllib
 from packaging.requirements import Requirement
 from packaging.version import Version
 
-PROVIDER = Version("0.2.65")
+PROVIDER = Version("0.2.69")
 # Exact original published registry artifacts; candidate overrides are excluded.
 SDIST = "sha256:f343037ba67a8e6c9221eacf2373909e46fc4970f2fecf762d8a0b82cc43ae27"
 WHEELS = {
@@ -33,7 +33,7 @@ def test_runtime_and_test_consumers_admit_the_verified_provider(canonical_releas
         assert PROVIDER in requirement.specifier, (
             f"{role} consumer cannot resolve with verified shared foundation {PROVIDER}: {requirement}"
         )
-        assert str(requirement.specifier) == "<0.3,>=0.2.65", role
+        assert str(requirement.specifier) == "<0.3,>=0.2.69", role
         assert requirement.url is None, "Original release consumers require registry provenance"
 
 
