@@ -81,12 +81,7 @@ def test_each_validation_warns_once(logged):
 
 
 def test_the_other_ways_to_use_shapes_warn_too(logged):
-    compiled = pyshacl_turbo.compile_shapes(read(MISSING), advanced=True)
-    assert logged() == []
     for use in (
-        lambda: compiled.validate(read(DATA)),
-        lambda: compiled.validate(read(DATA)),
-        lambda: compiled.shacl_rules(read(DATA)),
         lambda: pyshacl_turbo.shacl_rules(read(DATA), shacl_graph=read(MISSING)),
         lambda: pyshacl_turbo.validate(read(DATA + MISSING)),
         lambda: pyshacl_turbo.validate_each([read(DATA), read(DATA)], shacl_graph=read(MISSING)),
@@ -98,6 +93,32 @@ def test_the_other_ways_to_use_shapes_warn_too(logged):
     ):
         use()
         assert len(logged()) == 1
+
+
+def test_compiled_shapes_warn_when_they_are_compiled(logged):
+    for compile_shapes in (pyshacl_turbo.compile_shapes, pyshacl_turbo.CompiledShapes):
+        compiled = compile_shapes(read(MISSING), advanced=True)
+        assert len(logged()) == 1
+        compiled.validate(read(DATA))
+        compiled.shacl_rules(read(DATA))
+        assert logged() == []
+
+
+@pytest.mark.parametrize("told", [True, False])
+@pytest.mark.parametrize("part", ["Handler", "Filter"])
+def test_a_log_that_fails_does_not_stop_the_validation(part, told, monkeypatch, capsys):
+    def fail(self, record):
+        raise OSError("the log is full")
+
+    monkeypatch.setattr(logging, "raiseExceptions", told)
+    failing = type("Failing", (getattr(logging, part),), {"emit": fail, "filter": fail})()
+    log = logging.getLogger(LOG)
+    getattr(log, f"add{part}")(failing)
+    try:
+        assert pyshacl_turbo.validate(read(DATA), shacl_graph=read(MISSING))[0]
+    finally:
+        getattr(log, f"remove{part}")(failing)
+    assert ("the log is full" in capsys.readouterr().err) is told
 
 
 def test_shapes_of_rdflib_turbo_warn_on_each_call(logged):
@@ -112,8 +133,9 @@ def test_a_selection_of_compiled_shapes_keeps_the_warnings(logged):
     text = f"""{MISSING} ex:Good a sh:NodeShape ; sh:targetNode ex:a ; sh:nodeKind sh:IRI .
         ex:Js a sh:NodeShape ; sh:targetNode ex:a ; sh:js [ {SCRIPT} ] ."""
     compiled = pyshacl_turbo.compile_shapes(read(text))
+    assert len(logged()) == 1
     for _ in range(2):
-        for name, warnings in (("S", 1), ("Good", 1), ("Js", 2)):
+        for name, warnings in (("S", 0), ("Good", 0), ("Js", 1)):
             compiled.validate(read(DATA), use_shapes=[f"http://example.org/{name}"])
             assert len(found := logged()) == warnings, (name, found)
 

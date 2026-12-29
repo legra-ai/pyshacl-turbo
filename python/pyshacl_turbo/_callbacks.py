@@ -6,7 +6,6 @@ a word. Until rdflib-turbo can call them on its own graphs, such a call stops wi
 if a shape could see the difference; `_literal_facts` decides that.
 """
 
-import logging
 from copy import copy
 from uuid import uuid4
 
@@ -19,10 +18,10 @@ from . import _native
 from ._inferred import _add, _rows
 from ._literal_facts import Readers, Watch, lost_facts
 from ._running import is_idle_rule
+from ._shape_warnings import warn
 from .graph_abstraction import DataGraph
 from .rdf import _decoded_dataset
 
-LOG = logging.getLogger("rdflib_turbo.shacl")
 _VALIDATORS = (SH.validator, SH.nodeValidator, SH.propertyValidator)
 
 
@@ -170,7 +169,7 @@ def for_callbacks(
 
 def warn_about_target_graph(inference):
     """A function in Python has read the graph of its Validator, not the one that it gets."""
-    LOG.warning(
+    warn(
         "Inference (%s): a function in Python read target_graph of the Validator or rule runner "
         "while it ran. The inferred facts are only in the graph that the function gets as its "
         "argument, so its result can be incomplete.",
@@ -179,7 +178,7 @@ def warn_about_target_graph(inference):
 
 
 def _warn_about_kept_data(inference, called):
-    LOG.warning(
+    warn(
         "Inference (%s): %s read the data of an earlier call. What inference says about literals "
         "is missing there, so the answer can be wrong.",
         inference,
@@ -199,7 +198,7 @@ def after_callbacks(inference, program):
             inference, program, literals="it was asked for the classes of literals"
         )
     if program._watch is not None and program._watch.seen:
-        LOG.warning(
+        warn(
             "Inference (%s): %s read the whole data graph. What inference says about literals is "
             "missing there: that each is an instance of rdfs:Resource, rdfs:Literal, owl:Thing or "
             "a datatype, and owl:sameAs itself. If all statements are counted or listed, the "
@@ -208,7 +207,7 @@ def after_callbacks(inference, program):
             _called(program),
         )
     if program._shares_data:
-        LOG.warning(
+        warn(
             "Inference (%s) with inplace=True: the inferred facts are added to your graph after "
             "validation. If a function in Python (%s) reads that graph itself instead of the one "
             "that it gets, it does not see them, and its result can be incomplete.",

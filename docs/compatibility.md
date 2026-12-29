@@ -350,8 +350,10 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
     specification says: "If R is a String: return an xsd:string literal with the
     string as its lexical form".
 - Warnings about a shapes graph, in the log `rdflib_turbo.shacl`, come with each
-  call that uses it, also when its compiled shapes are used again. One call logs
-  each of them once. `compile_shapes()` alone logs nothing.
+  call that is given the graph, once per call. `compile_shapes()` logs them when it
+  compiles, and using the result again doesn't repeat them. Only the warning that
+  JavaScript is ignored comes when compiled shapes are used, because that depends on
+  the call. A log handler that raises an error doesn't stop the validation.
 
 - Report formatting is substantially closer but not byte-for-byte identical.
   The upstream blank-node description case and issue 286 now pass; see

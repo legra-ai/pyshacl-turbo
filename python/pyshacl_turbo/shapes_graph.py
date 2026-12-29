@@ -79,7 +79,10 @@ class ShapesGraph(ShapesGraphRegistries):
 
         if self._compiled is None:
             self._compiled = CompiledShapes(
-                self.graph, advanced=True, conformance=self.conformance.requested
+                self.graph,
+                advanced=True,
+                conformance=self.conformance.requested,
+                _warn_later=True,
             )
         return self._compiled
 

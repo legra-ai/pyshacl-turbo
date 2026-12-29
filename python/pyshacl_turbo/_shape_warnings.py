@@ -6,7 +6,9 @@ the messages are kept with them: otherwise only the first of several equal calls
 
 import logging
 import re
+import sys
 import threading
+import traceback
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -63,7 +65,20 @@ def log(messages):
             if message in logged:
                 continue
             logged.add(message)
-        LOG.warning(*message)
+        warn(*message)
+
+
+def warn(message, *values):
+    """Log a warning. A handler or filter that raises doesn't stop the validation.
+
+    pySHACL logs nothing here, so there such a handler has no effect. As ``logging`` does for its
+    own handlers, the error goes to stderr.
+    """
+    try:
+        LOG.warning(message, *values)
+    except Exception:  # noqa: BLE001 - whatever a handler of the caller raises
+        if logging.raiseExceptions and sys.stderr:
+            traceback.print_exc()
 
 
 def ignored_javascript(graph, advanced):

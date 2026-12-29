@@ -313,6 +313,7 @@ def _compile_for_data(
         "conditional_shapes": conditional_shapes,
         "conformance": conformance,
         "_use_shapes": use_shapes,
+        "_warn_later": True,
     }
     try:
         return CompiledShapes(shacl_graph, shacl_graph_format=shacl_graph_format, **options)
@@ -404,6 +405,7 @@ class CompiledShapes:
         conditional_shapes=False,
         conformance=_UNSET,
         _use_shapes=None,
+        _warn_later=False,
     ):
         source_graph = shacl_graph.graph if isinstance(shacl_graph, ShapesGraph) else shacl_graph
         self._conformance = select(
@@ -452,6 +454,10 @@ class CompiledShapes:
             if self._uses_extensions
             else []
         )
+        if not _warn_later:
+            # Whoever compiles shapes is warned now, not again each time they are used.
+            _shape_warnings.log(self._warnings)
+            self._warnings = ()
 
     @property
     def conformance(self):
@@ -825,6 +831,7 @@ class CompiledShapes:
             conditional_shapes=self._conditional_shapes,
             conformance=self.conformance.requested,
             _use_shapes=self._use_shapes,
+            _warn_later=True,
         )
         # Whatever is suspicious is said about all of the shapes.
         program._warnings = self._warnings
@@ -832,7 +839,7 @@ class CompiledShapes:
         return program
 
     def _warn(self, extensions):
-        """Log what is suspicious about these shapes, for each call that uses them."""
+        """Log what is suspicious about these shapes and was not logged yet."""
         _shape_warnings.log(self._warnings)
         if extensions is None or not extensions.js:
             _shape_warnings.log(self._ignored_javascript)
