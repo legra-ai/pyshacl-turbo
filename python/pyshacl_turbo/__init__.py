@@ -688,14 +688,11 @@ class CompiledShapes:
             raise TypeError("Native ontology inoculation requires a native source")
         extensions = self._extensions(_js)
         staged = None
-        if runtime is not None and extensions is not None:
-            if inference is None:
-                # Extension callbacks expand through the standalone bindings.
-                runtime = None
-                if _ontology is not None:
-                    staged = _staged_input(data_graph, _ontology)
-            elif self._shapes_graph._registered_extensions():
-                raise NotImplementedError(_INFERENCE_WITH_CALLBACKS)
+        if runtime is not None and extensions is not None and inference is None:
+            # Extension callbacks expand through the standalone bindings.
+            runtime = None
+            if _ontology is not None:
+                staged = _staged_input(data_graph, _ontology)
         if runtime is not None:
             # Like pySHACL, a parsed graph ignores data_graph_format.
             shared = runtime._native

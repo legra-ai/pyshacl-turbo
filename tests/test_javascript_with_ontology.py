@@ -310,8 +310,8 @@ MARK = """:S a sh:NodeShape ; sh:targetClass :Value ; sh:rule [ a sh:TripleRule 
     sh:subject :a ; sh:predicate :found ; sh:object sh:this ] ."""
 
 
-def registered():
-    shapes = pyshacl_turbo.shapes_graph.ShapesGraph(read(VALUE))
+def registered(text=VALUE):
+    shapes = pyshacl_turbo.shapes_graph.ShapesGraph(read(text))
     shapes.add_shacl_function(EX.f, lambda *_: 1, ())
     return shapes
 
@@ -348,17 +348,30 @@ def test_inference_is_refused_instead_of_wrongly_conforming(
 
 @pytest.mark.parametrize("ontology", [False, True])
 @pytest.mark.parametrize("inference", INFERENCES)
-@pytest.mark.parametrize("kind", ["library", "registered"])
-def test_rules_with_inference_are_refused_too(kind, inference, ontology):
-    shapes = read(MARK + UNUSED["library"]) if kind == "library" else registered()
+def test_rules_with_inference_are_refused_too(inference, ontology):
     options = {"ont_graph": read(RANGE)} if ontology else {}
     with pytest.raises(NotImplementedError, match="Leave out inference, or take the JavaScript"):
         pyshacl_turbo.shacl_rules(
             read(LITERAL if ontology else LITERAL + RANGE, NativeGraph),
-            shacl_graph=shapes,
+            shacl_graph=read(MARK + UNUSED["library"]),
             inference=inference,
             **options,
         )
+
+
+@pytest.mark.parametrize("inference", INFERENCES)
+def test_rules_with_inference_ignore_an_unused_registered_function(inference):
+    expanded = pyshacl_turbo.shacl_rules(
+        read(LITERAL + RANGE, NativeGraph), shacl_graph=registered(MARK), inference=inference
+    )
+    assert (EX.a, EX.found, Literal("x")) in expanded
+
+
+def test_rules_with_inference_refuse_a_registered_function_that_they_use():
+    rule = MARK.replace("sh:object sh:this", "sh:object [ :f ( sh:this ) ]")
+    data = read(LITERAL + RANGE, NativeGraph)
+    with pytest.raises(Exception, match="SHACLFunction .* was not defined"):
+        pyshacl_turbo.shacl_rules(data, shacl_graph=registered(rule), inference="rdfs")
 
 
 @pytest.mark.parametrize("js", [False, True])
