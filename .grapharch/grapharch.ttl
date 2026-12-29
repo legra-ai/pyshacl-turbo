@@ -7,4 +7,15 @@
 
 # grapharch.yml adds the coverage report and the Rust API to the site after the build.
 [] a ga:Project ;
-    ga:publishedSeparately "coverage/", "rustdoc/" .
+    ga:publishedSeparately "coverage/", "rustdoc/" ;
+    ga:theme <urn:pyshacl-turbo:theme> .
+
+# The README shows rdflib-turbo's drawing. The site has its own copy of it.
+<urn:pyshacl-turbo:theme> a ga:Theme ;
+    ga:baseTheme ga:RepositoryTheme ;
+    ga:remoteImageSource <urn:pyshacl-turbo:rdflib-turbo-images> ;
+    ga:remoteImageDelivery "vendor" .
+
+<urn:pyshacl-turbo:rdflib-turbo-images> a ga:RemoteImageSource ;
+    ga:hostPattern "raw.githubusercontent.com" ;
+    ga:pathPrefix "/legra-ai/rdflib-turbo/" .
