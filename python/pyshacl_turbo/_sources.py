@@ -22,6 +22,8 @@ class Source:
     def __init__(self, stream):
         # Like pySHACL, from the start, also if some of it has been read before. It leaves the
         # file there too.
+        if getattr(stream, "closed", False):
+            raise RuntimeError("Error opening graph from source: it is closed.")
         seekable = _seekable(stream)
         if seekable:
             stream.seek(0)

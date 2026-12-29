@@ -1006,7 +1006,12 @@ def validate(
     abort_on_first = kwargs.pop("abort_on_error", abort_on_first)
     if sparql_mode and js:
         raise ReportableRuntimeError("Cannot use SHACL-JS in SPARQL Remote Graph Mode.")
-    js = _options(js, kwargs)
+    js = _options("validate", js, kwargs)
+    # pySHACL accepts None for these.
+    advanced, inplace = bool(advanced), bool(inplace)
+    if max_validation_depth is not None:
+        # The shape itself is always validated.
+        max_validation_depth = max(max_validation_depth, 1)
     if debug:
         logging.getLogger("pyshacl-turbo").debug("Validating with the native Rust engine")
     if sparql_mode:
@@ -1017,6 +1022,8 @@ def validate(
         if isinstance(data_graph, str) and data_graph.startswith(("http:", "https:")):
             raise NotImplementedError("Remote SPARQL endpoint input")
     at_hand = _at_hand(data_graph)
+    # Text has no graph of the caller that could change.
+    inplace = inplace and (at_hand or _is_multi_data_graph_input(data_graph))
     if _is_multi_data_graph_input(data_graph):
         if not data_graph:
             raise RuntimeError("No data graphs were provided for validation.")
@@ -1230,7 +1237,7 @@ def shacl_rules(
     inplace=False,
     iterate_rules=False,
     max_rule_iterations=100,
-    max_validation_depth=15,
+    max_validation_depth=None,
     inference=None,
     ont_graph=None,
     js=False,
@@ -1245,7 +1252,12 @@ def shacl_rules(
     **kwargs,
 ):
     info = select(conformance, data_graph, shacl_graph, ont_graph)
-    js = _options(js, kwargs)
+    js = _options("shacl_rules", js, kwargs)
+    # pySHACL accepts None for `inplace`, and runs rules whatever `advanced` says.
+    advanced, inplace = True, bool(inplace)
+    if max_validation_depth is None:
+        # The limit of pySHACL for the conditions of rules.
+        max_validation_depth = 999
     caller_shapes = shacl_graph is not None
     if shacl_graph is None:
         shacl_graph, shacl_graph_format = data_graph, data_graph_format
@@ -1423,13 +1435,16 @@ def _emit_recursion_warnings(messages):
         warnings.warn(ShapeRecursionWarning.reported(message), stacklevel=3)
 
 
-def _options(js, kwargs):
-    """Check the options; return whether SHACL-JS runs, as pySHACL decides it."""
-    for option in ("meta_shacl", "check_dash_result", "metashacl"):
-        if kwargs.pop(option, False):
-            raise NotImplementedError(f"Unsupported option: {option}")
-    if kwargs:
-        raise TypeError(f"Unsupported options: {', '.join(sorted(kwargs))}")
+def _options(function, js, kwargs):
+    """Warn about options without effect; return whether SHACL-JS runs, as pySHACL decides it.
+
+    pySHACL ignores what it doesn't know, which hides a misspelled name.
+    """
+    _shape_warnings.log(
+        ("%s() has no option %s, so it has no effect.", function, name)
+        for name, value in sorted(kwargs.items())
+        if value not in (None, False)
+    )
     return bool(js) and javascript_available()
 
 
