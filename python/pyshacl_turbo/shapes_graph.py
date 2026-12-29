@@ -23,6 +23,8 @@ class ShapesGraph(ShapesGraphRegistries):
         (OWL.DatatypeProperty, RDFS.subClassOf, RDF.Property),
     ]
 
+    _shares_graph = False
+
     def __init__(self, graph, debug=False, logger=None, *, conformance=_UNSET):
         self._conformance = select(conformance, graph)
         if not isinstance(graph, Graph):
@@ -36,7 +38,20 @@ class ShapesGraph(ShapesGraphRegistries):
         self._node_shape_cache = {}
         self._numeric_booleans = True
         self._init_registries()
-        self._add_system_triples()
+        if not self._shares_graph:
+            self._add_system_triples()
+
+    @classmethod
+    def _of(cls, graph, **options):
+        """The shapes in a graph that also holds data, or that is the caller's.
+
+        It adds no statement to that graph: inference would take it as data. The compiler
+        doesn't need the system triples.
+        """
+        shapes = cls.__new__(cls)
+        shapes._shares_graph = True
+        shapes.__init__(graph, **options)
+        return shapes
 
     @property
     def conformance(self):

@@ -36,6 +36,7 @@ from ._profiles import (
     result_policy,
     select,
 )
+from ._sources import reads_once
 from ._writing import write_graph
 from .errors import (
     ConstraintLoadError,
@@ -507,6 +508,7 @@ class CompiledShapes:
             self, node, skip
         )
 
+    @reads_once
     @_validate_compiled_facts
     @_on_selected_shapes
     def validate(
@@ -721,7 +723,7 @@ class CompiledShapes:
         if shapes_graph is None:
             if not (js or self._uses_extensions):
                 return None
-            shapes_graph = self._shapes_graph = ShapesGraph(self.graph)
+            shapes_graph = self._shapes_graph = ShapesGraph._of(self.graph)
         return ExtensionHost.required(
             shapes_graph, self._uses_extensions, js=js, advanced=self._advanced
         )
@@ -773,7 +775,7 @@ class CompiledShapes:
     def _without_javascript(self):
         """The same shapes compiled without what is written in JavaScript."""
         hidden = HiddenJavaScript(self.graph)
-        shapes = ShapesGraph(hidden.graph, conformance=self.conformance.requested)
+        shapes = ShapesGraph._of(hidden.graph, conformance=self.conformance.requested)
         shapes._numeric_booleans = self._numeric_booleans
         program = CompiledShapes(
             shapes,
@@ -785,6 +787,7 @@ class CompiledShapes:
         program._hidden = hidden
         return program
 
+    @reads_once
     @_on_selected_shapes
     def shacl_rules(
         self,
@@ -906,6 +909,7 @@ class CompiledShapes:
         return result_policy(result, self.conformance)
 
 
+@reads_once
 def compile_shapes(
     shacl_graph,
     *,
@@ -924,6 +928,7 @@ def compile_shapes(
     )
 
 
+@reads_once
 def validate(
     data_graph,
     *args,
@@ -1168,6 +1173,7 @@ _validate_direct = _restore_selected_failure(validate)
 validate = _restore_selected_failure(_failure_result(validate))
 
 
+@reads_once
 def shacl_rules(
     data_graph,
     *args,
@@ -1403,7 +1409,7 @@ def _loaded(data, rdf_format, shapes):
     if isinstance(data, (Graph, DataGraph)) or is_oxigraph_store(data):
         return data, shapes
     data = load_from_source(data, rdf_format=rdf_format, multigraph=True)
-    shapes = ShapesGraph(data)
+    shapes = ShapesGraph._of(data)
     shapes._numeric_booleans = False
     return data, shapes
 
@@ -1530,6 +1536,7 @@ def _is_multi_data_graph_input(value):
     )
 
 
+@reads_once
 def validate_each(
     data_graphs,
     *args,
@@ -1571,6 +1578,7 @@ def validate_each(
     return {index: validate(data, *args, **kwargs) for index, data in enumerate(data_graphs)}
 
 
+@reads_once
 def meta_validate(shacl_graph, inference="rdfs", **kwargs):
     info = select(kwargs.get("conformance", _UNSET), shacl_graph)
     kwargs["conformance"] = info.requested
