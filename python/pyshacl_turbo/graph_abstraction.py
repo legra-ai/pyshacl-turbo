@@ -287,8 +287,12 @@ class RdfLibDataGraph(DataGraph):
                 and not self.is_multi_graph
                 and identifier != native.identifier
             ):
-                raise NotImplementedError("Renaming a native cloned graph is not implemented")
-            result = native.copy()
+                result = type(native)(identifier=identifier, bind_namespaces="none")
+                result += native
+                for prefix, namespace in native.namespaces():
+                    result.bind(prefix, namespace)
+            else:
+                result = native.copy()
             return DataGraph.from_rdflib(result)
         if destination is not None:
             result = destination

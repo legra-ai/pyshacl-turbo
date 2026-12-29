@@ -34,14 +34,30 @@ def test_ordinary_datagraph_does_not_advertise_native_borrowing(capability, mess
     assert set(source) == {(S, P, Literal("ordinary"))}
 
 
-def test_native_clone_rename_fails_without_mutating_the_original_owner():
+def test_a_native_clone_can_have_another_name():
     with closing(Graph(identifier=URIRef("urn:original"))) as source:
         source.add((S, P, Literal("original")))
-        wrapped = DataGraph.from_rdflib(source)
-        with pytest.raises(NotImplementedError, match="Renaming a native cloned graph"):
-            wrapped.clone(identifier=URIRef("urn:renamed"))
+        source.bind("view", "urn:native-view:")
+        clone = DataGraph.from_rdflib(source).clone(identifier=URIRef("urn:renamed"))
+        assert isinstance(clone.impl, Graph)
+        assert clone.impl.identifier == URIRef("urn:renamed")
+        assert dict(clone.impl.namespaces())["view"] == URIRef("urn:native-view:")
+        clone.impl.add((S, P, Literal("clone")))
         assert source.identifier == URIRef("urn:original")
         assert set(source) == {(S, P, Literal("original"))}
+
+
+@pytest.mark.parametrize("inference", [None, "rdfs"])
+@pytest.mark.parametrize("kind", [Graph, StoreDataset])
+def test_a_runner_takes_the_shapes_from_native_data(kind, inference):
+    text = """@prefix ex: <urn:> . @prefix sh: <http://www.w3.org/ns/shacl#> . ex:a a ex:C .
+      ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:nodeKind sh:Literal ;
+        sh:rule [ a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:made ; sh:object 1 ] ."""
+    options = {"inference": inference}
+    data = DataGraph.from_rdflib(kind().parse(data=text, format="turtle"))
+    assert Validator(data, options=dict(options)).run()[0] is False
+    made = (URIRef("urn:a"), URIRef("urn:made"), Literal(1))
+    assert made in RuleExpandRunner(data, options=dict(options)).run()
 
 
 @pytest.mark.parametrize("dataset", [False, True])
