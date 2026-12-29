@@ -12,10 +12,14 @@ class Source:
     """The content of an open file or stream. Everyone who reads it gets all of it."""
 
     def __init__(self, stream):
-        # Like pySHACL, from the start, also if some of it has been read before.
-        if _seekable(stream):
+        # Like pySHACL, from the start, also if some of it has been read before. It leaves the
+        # file there too.
+        seekable = _seekable(stream)
+        if seekable:
             stream.seek(0)
         self._content = stream.read()
+        if seekable:
+            stream.seek(0)
         self.name = getattr(stream, "name", None)
 
     def read(self):

@@ -1,9 +1,11 @@
 """Shapes and data in one input: every kind of input and every function gives pySHACL's answer."""
 
+import gzip
 import io
 import os
 import subprocess
 import sys
+import tempfile
 import threading
 from functools import partial
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -11,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pyshacl
 import pyshacl_turbo as turbo
 import pytest
+from pyshacl_turbo.rdf import load_from_source
 from rdflib import RDF, SH, Graph, URIRef
 
 TEXT = """@prefix ex: <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -37,8 +40,8 @@ class Counted(io.BytesIO):
 class Pipe(io.RawIOBase):
     """Something that can't go back to its start."""
 
-    def __init__(self):
-        self._content = io.BytesIO(TEXT.encode())
+    def __init__(self, content):
+        self._content = io.BytesIO(content)
 
     def readable(self):
         return True
@@ -56,6 +59,18 @@ def _opened(path, mode="rb", position=0):
     return stream
 
 
+def _spooled(path):
+    stream = tempfile.SpooledTemporaryFile()  # noqa: SIM115 - the test uses it open
+    stream.write(path.read_bytes())
+    return stream
+
+
+def _compressed(path):
+    packed = path.with_suffix(".ttl.gz")
+    packed.write_bytes(gzip.compress(path.read_bytes()))
+    return gzip.open(packed)
+
+
 STREAMS = {
     "binary file": _opened,
     "text file": partial(_opened, mode="r"),
@@ -63,7 +78,12 @@ STREAMS = {
     "file at its end": partial(_opened, position=None),
     "BytesIO": lambda path: io.BytesIO(path.read_bytes()),
     "StringIO": lambda path: io.StringIO(path.read_text()),
-    "pipe": lambda path: io.BufferedReader(Pipe()),
+    "text wrapper": lambda path: io.TextIOWrapper(io.BytesIO(path.read_bytes())),
+    "buffered reader": lambda path: io.BufferedReader(io.BytesIO(path.read_bytes())),
+    "compressed file": _compressed,
+    "unbuffered file": lambda path: path.open("rb", buffering=0),
+    "temporary file": _spooled,
+    "pipe": lambda path: io.BufferedReader(Pipe(path.read_bytes())),
 }
 INPUTS = {
     "text": lambda path: path.read_text(),
@@ -74,8 +94,12 @@ INPUTS = {
     "graph": lambda path: Graph().parse(path),
     **STREAMS,
 }
-# pySHACL doesn't take the first two. It reads a pipe twice, and never stops the second time.
-OURS_ONLY = {"path": str, "StringIO": STREAMS["BytesIO"], "pipe": STREAMS["BytesIO"]}
+# pySHACL doesn't take these, so it gets the same content in another way. It does take a pipe,
+# but never stops when it has to read it twice.
+OURS_ONLY = {
+    "path": str,
+    **dict.fromkeys(["StringIO", "unbuffered file", "temporary file", "pipe"], STREAMS["BytesIO"]),
+}
 CALLS = {
     "validate": lambda engine, data: engine.validate(data),
     "rdfs": lambda engine, data: engine.validate(data, inference="rdfs"),
@@ -133,6 +157,54 @@ def test_each_of_several_inputs_gets_the_shapes(kind, path):
     assert turbo.validate([STREAMS[kind](path), "@prefix ex: <http://e/> . ex:b a ex:C ."])[0] is (
         False
     )
+
+
+@pytest.mark.parametrize("meta", [False, True])
+@pytest.mark.parametrize("kind", STREAMS)
+def test_each_mode_gives_the_answers_of_pyshacl(kind, meta, path):
+    """The shapes and the ontology are streams, and there are three data graphs."""
+    data = [TEXT, "@prefix ex: <http://e/> .\nex:b a ex:Low .", TEXT]
+    ontology = path.with_name("ontology.ttl")
+    ontology.write_text(
+        "@prefix ex: <http://e/> .\n"
+        "ex:Low <http://www.w3.org/2000/01/rdf-schema#subClassOf> ex:C .\n"
+    )
+    outcomes = []
+    for engine, stream in (
+        (pyshacl, OURS_ONLY.get(kind, STREAMS[kind])),
+        (turbo, STREAMS[kind]),
+    ):
+        results = engine.validate(
+            data,
+            shacl_graph=stream(path),
+            ont_graph=stream(ontology),
+            meta_shacl=meta,
+            multi_data_graphs_mode="validate_each",
+        )
+        outcomes.append({str(index): results[index][0] for index in results})
+    assert list(outcomes[1].values()) == [False, False, False]
+    assert list(outcomes[0].values()) == [False, False, False]
+
+
+@pytest.mark.parametrize("kind", STREAMS)
+def test_shapes_and_ontology_in_one_stream(kind, path):
+    """Only the ontology says that ex:b is an ex:C."""
+    path.write_text(TEXT + "ex:Low <http://www.w3.org/2000/01/rdf-schema#subClassOf> ex:C .\n")
+    data = "@prefix ex: <http://e/> .\nex:b a ex:Low ."
+    for engine, make in ((pyshacl, OURS_ONLY.get(kind, STREAMS[kind])), (turbo, STREAMS[kind])):
+        stream = make(path)
+        assert engine.validate(data, shacl_graph=stream, ont_graph=stream)[0] is False
+
+
+@pytest.mark.parametrize("kind", STREAMS)
+def test_a_stream_can_be_loaded_and_used_again(kind, path):
+    stream = STREAMS[kind](path)
+    size = len(load_from_source(stream))
+    assert size == len(Graph().parse(path))
+    if kind != "pipe":
+        assert stream.tell() == 0
+        assert len(load_from_source(stream)) == size
+        assert [turbo.validate(stream)[0] for _ in range(2)] == [False, False]
 
 
 @pytest.mark.parametrize("kind", STREAMS)
