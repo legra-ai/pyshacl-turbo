@@ -66,10 +66,16 @@ of another compatible provider cannot change the measured pair. The separate
 floating published-stack monitor remains unconstrained (ADR 0038).
 
 The direct-contract report names the measured pySHACL, facade and provider
-versions. A test fails when the reference or provider version differs from the
-pins, when the facade version is more than one release behind the project
-version, or when its counts drift from its case rows. One release behind is
-allowed so the version-only release preparation commit stays green.
+versions and has a fingerprint of the facade's installed code. A test fails when
+the reference or provider version differs from the pins, when the fingerprint
+differs from the code in `python/`, or when its counts drift from its case rows.
+A change to that code therefore needs a new measurement in the same pull request.
+The version of the facade does not count: releases that change only tests, scripts
+or documents, and the release preparation commit, leave the measured code as it
+was. The fingerprint does not depend on the platform, the line endings of the
+checkout, or generated files. An earlier rule allowed one release of difference;
+it refused current numbers after two quick releases, and let changed code pass
+unmeasured for one release.
 `scripts/conformance_report.py` writes `docs/conformance.json` and the README's
 per-suite counts from the harness and the ledger; tests fail when either drifts.
 

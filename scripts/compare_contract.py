@@ -32,6 +32,14 @@ sys.path.insert(0, str(ROOT / "tests"))
 from divergence_ledger import Ledger, Origin, Suite
 from upstream_support.process_launch import Popen
 
+# What the wheel installs from python/.
+FACADE_MEMBERS = (
+    "pyshacl_turbo",
+    "pyshacl_turbo_alias.pth",
+    "pyshacl_turbo_alias.py",
+    "pyshacl_turbo_ported",
+)
+GENERATED_SUFFIXES = {".pyc", ".pyo", ".pyd", ".so", ".dylib"}
 PREFIXES = """@prefix ex: <urn:example:> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -487,6 +495,33 @@ def source_fingerprint():
     return digest.hexdigest()
 
 
+def facade_fingerprint(root):
+    """Digest the package's own files, in the checkout or where they are installed.
+
+    It is the same on every platform and Python version, and does not depend on the
+    version, the tests or the line endings of the checkout.
+    """
+    digest = hashlib.sha256()
+    names = []
+    for member in FACADE_MEMBERS:
+        path = root / member
+        files = path.rglob("*") if path.is_dir() else [path]
+        names += [
+            file.relative_to(root).as_posix()
+            for file in files
+            if not file.is_dir()
+            and "__pycache__" not in file.parts
+            and not file.name.startswith(".")
+            and file.suffix not in GENERATED_SUFFIXES
+        ]
+    for name in sorted(names):
+        content = (root / name).read_bytes()
+        if b"\0" not in content:  # Text, by the rule that Git uses.
+            content = content.replace(b"\r\n", b"\n")
+        digest.update(f"{name}\0{hashlib.sha256(content).hexdigest()}\n".encode())
+    return digest.hexdigest()
+
+
 def file_digest(path):
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").hexdigest()
@@ -553,6 +588,7 @@ def markdown(report, ledger):
         f"Measured: {report['measured_at']}; {report['build_kind']}.",
         f"Platform: {report['platform']}. Python: {report['python']}.",
         f"Source fingerprint: `{report['source_sha256']}`.",
+        f"Package code fingerprint: `{report['facade_sha256']}`.",
         "",
         "Each row calls the actual public package without the upstream test bridge.",
         "RDF comparison preserves literal terms, graph scope and blank-node sharing;",
@@ -643,6 +679,10 @@ def main():
         "python": platform.python_version(),
         "source_sha256": source_fingerprint(),
         "source_scope": "pure Python, tests, scripts, vendor fixtures, pyproject.toml and uv.lock",
+        # Of the installed package, so that an old installation cannot pass as new code.
+        "facade_sha256": facade_fingerprint(
+            Path(importlib.import_module("pyshacl_turbo").__file__).parents[1]
+        ),
         "native_binary_sha256": runtime["native_binary_sha256"],
         "runtime_authority": runtime,
         "repeats": args.repeats,
