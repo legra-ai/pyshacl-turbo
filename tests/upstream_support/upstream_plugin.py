@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from case_ids import portable_id
+from local_web import CASES, LocalWeb
 from redirect import Engine, configure_item, require_engine, require_graphs
 
 ROWS = {}
@@ -32,6 +33,8 @@ def pytest_collection_modifyitems(items):
         }
         if correction := CORRECTIONS.get(ROWS[item.nodeid]["id"]):
             ROWS[item.nodeid].update(local_correction=correction, origin="locally-corrected")
+        if item.nodeid in CASES:
+            ROWS[item.nodeid].update(local_web=CASES[item.nodeid][0], origin="locally-served")
         if Engine.requested() is Engine.TURBO and item.nodeid in PORTS:
             port = PORTS[item.nodeid]
             module = item.module
@@ -41,6 +44,25 @@ def pytest_collection_modifyitems(items):
 
 def pytest_runtest_setup(item):
     configure_item(item, Engine.requested())
+
+
+@pytest.fixture(scope="session")
+def local_web():
+    web = LocalWeb()
+    yield web
+    web.close()
+
+
+@pytest.fixture(autouse=True)
+def read_from_local_web(request):
+    """Give the tests in CASES their files from this machine."""
+    case = request.node.nodeid
+    if case not in CASES:
+        yield
+        return
+    web = request.getfixturevalue("local_web")
+    reference = Engine.requested() is Engine.REFERENCE
+    yield from web.run(case, request.module, reference=reference)
 
 
 @pytest.hookimpl(hookwrapper=True)

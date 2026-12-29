@@ -13,9 +13,11 @@ from divergence_ledger import Ledger, Origin, Suite
 
 
 def expected_origin(row):
-    """Corrected fixtures and native substitutes are never upstream passes."""
+    """Changed tests, changed input and native substitutes are never upstream passes."""
     if "local_correction" in row:
         return Origin.LOCALLY_CORRECTED
+    if "local_web" in row:
+        return Origin.LOCALLY_SERVED
     if "native_equivalent" in row:
         return Origin.FIRST_PARTY
     return Origin.VENDORED
@@ -72,7 +74,7 @@ def check_report(observed, baseline):
         raise RuntimeError("The upstream case inventory changed or contains duplicates")
     expected = {row["id"]: row for row in baseline["cases"]}
     for row in rows:
-        for key in ("native_equivalent", "local_correction"):
+        for key in ("native_equivalent", "local_correction", "local_web"):
             if row.get(key) != expected[row["id"]].get(key):
                 raise RuntimeError(f"Changed upstream case provenance: {row['id']} ({key})")
         if row.get("origin") != expected_origin(row):
@@ -126,7 +128,8 @@ def main():
         origins = observed["origin_summary"]
         print(
             f"CI gate passed with {graphs}: {origins['vendored']['passed']} vendored upstream "
-            f"passes, {origins['locally-corrected']['passed']} locally corrected and "
+            f"passes, {origins['locally-corrected']['passed']} locally corrected, "
+            f"{origins['locally-served']['passed']} served by the local web server and "
             f"{origins['first-party']['passed']} first-party native equivalents "
             f"({observed['summary']['passed']}/{len(observed['cases'])} corrected-suite passes)."
         )
