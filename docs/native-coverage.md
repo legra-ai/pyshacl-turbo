@@ -6,10 +6,19 @@ and sole native coverage collector. The façade workflows delegate to that owner
 they do not maintain a second source denominator or copy of the collector.
 
 Python lines, Python branches, Rust lines, Rust regions and Rust functions remain
-separate badges. Successful main-branch CI publishes reports and badges to
-[GitHub Pages](https://legra-ai.github.io/pyshacl-turbo/). Failed CI preserves the
-last successful snapshot, including its tested revision and measurement date.
-PRs upload measurements and provenance without publishing Pages.
+separate badges. Successful main-branch CI supplies the measured
+[coverage report](https://legra-ai.github.io/pyshacl-turbo/coverage/) and the
+badges. The report identifies its tested revision and measurement date.
+
+`grapharch.yml` is the only workflow that publishes to GitHub Pages, because each
+publication replaces the whole site. It runs after a change on main, daily, and
+after each successful package CI run on main. It puts the documentation at the
+root, the report at `coverage/` and `reports/`, the Rust API at `rustdoc/`, and
+the badge files at the root. `scripts/coverage_snapshot.py` selects the
+measurements of the latest successful package CI run on main, so failed CI
+preserves the last successful snapshot. If the documentation or the snapshot is
+missing, the published site stays as it is. Pull requests assemble the same site
+as an artifact and never publish it.
 
 To reproduce the owner measurement, install its pinned compiler and LLVM tools
 and cargo-llvm-cov 0.9.1. Build the original façade archive and universal wheel

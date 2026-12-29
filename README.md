@@ -9,11 +9,11 @@
 [![Tests and wheels](https://img.shields.io/github/actions/workflow/status/legra-ai/pyshacl-turbo/ci.yml?branch=main&label=Tests%20and%20wheels&logo=github&style=flat)](https://github.com/legra-ai/pyshacl-turbo/actions/workflows/ci.yml)
 [![Compatibility](https://img.shields.io/github/actions/workflow/status/legra-ai/pyshacl-turbo/compatibility.yml?branch=main&label=Compatibility&logo=github&style=flat)](https://github.com/legra-ai/pyshacl-turbo/actions/workflows/compatibility.yml)
 [![Regex](https://img.shields.io/github/actions/workflow/status/legra-ai/pyshacl-turbo/regex.yml?branch=main&label=Regex&logo=github&style=flat)](https://github.com/legra-ai/pyshacl-turbo/actions/workflows/regex.yml)
-[![Python line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Flegra-ai.github.io%2Fpyshacl-turbo%2Fpython-lines.json&style=flat)](https://legra-ai.github.io/pyshacl-turbo/)
-[![Python branch coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Flegra-ai.github.io%2Fpyshacl-turbo%2Fpython-branches.json&style=flat)](https://legra-ai.github.io/pyshacl-turbo/)
-[![Rust line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Flegra-ai.github.io%2Fpyshacl-turbo%2Frust-lines.json&style=flat)](https://legra-ai.github.io/pyshacl-turbo/)
-[![Rust region coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Flegra-ai.github.io%2Fpyshacl-turbo%2Frust-regions.json&style=flat)](https://legra-ai.github.io/pyshacl-turbo/)
-[![Rust function coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Flegra-ai.github.io%2Fpyshacl-turbo%2Frust-functions.json&style=flat)](https://legra-ai.github.io/pyshacl-turbo/)
+[![Python line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Flegra-ai.github.io%2Fpyshacl-turbo%2Fpython-lines.json&style=flat)](https://legra-ai.github.io/pyshacl-turbo/coverage/)
+[![Python branch coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Flegra-ai.github.io%2Fpyshacl-turbo%2Fpython-branches.json&style=flat)](https://legra-ai.github.io/pyshacl-turbo/coverage/)
+[![Rust line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Flegra-ai.github.io%2Fpyshacl-turbo%2Frust-lines.json&style=flat)](https://legra-ai.github.io/pyshacl-turbo/coverage/)
+[![Rust region coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Flegra-ai.github.io%2Fpyshacl-turbo%2Frust-regions.json&style=flat)](https://legra-ai.github.io/pyshacl-turbo/coverage/)
+[![Rust function coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Flegra-ai.github.io%2Fpyshacl-turbo%2Frust-functions.json&style=flat)](https://legra-ai.github.io/pyshacl-turbo/coverage/)
 
 ## Performance
 
@@ -675,7 +675,7 @@ pull requests, daily, and on manual dispatch:
 | Compatibility | Pinned W3C Core/SPARQL cases through document and Graph APIs, the adapted pySHACL suite (SHACL-JS cases where pyduktape2 installs), and direct API/CLI comparisons. Suite adaptations are independently checked against both engines. Detailed reports are uploaded as artifacts. |
 | Regex | The attested native provider runs its patched matcher's upstream suite, default and Unicode profiles, Python-mode VM regressions and pinned formatting. |
 
-The [coverage reports](https://legra-ai.github.io/pyshacl-turbo/) update after
+The [coverage reports](https://legra-ai.github.io/pyshacl-turbo/coverage/) update after
 successful main-branch CI, including the daily scheduled run. Python lines and
 branches are measured separately across the complete `pyshacl_turbo` package;
 the pySHACL code ported for `import pyshacl` lives in `pyshacl_turbo_ported`,
