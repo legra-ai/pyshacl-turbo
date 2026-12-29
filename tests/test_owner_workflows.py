@@ -291,7 +291,7 @@ finally:
 
 
 def test_the_release_writer_creates_and_publishes_the_github_release():
-    """GITHUB_TOKEN cannot release a commit whose workflow files differ from main's."""
+    """GitHub can refuse GITHUB_TOKEN if the workflow files differ from main's."""
     steps = workflow("ci.yml")["jobs"]["publish"]["steps"]
     writer = next(i for i, step in enumerate(steps) if step.get("id") == "writer")
     release = next(
