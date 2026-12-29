@@ -256,11 +256,6 @@ def test_the_command_line(arguments, tmp_path, shapes):
             text=True,
             check=False,
         )
-        if package == "pyshacl_turbo" and "rdfs" in arguments:
-            # The data has literals, so the JavaScript would miss inferred facts.
-            assert "Inference (rdfs) is not supported yet" in run.stderr
-            assert run.returncode not in (0, 1)
-            continue
         json.loads(run.stdout)
         outcome.append(run.returncode)
     assert set(outcome) == {1}
@@ -382,16 +377,30 @@ def test_inference_is_refused_when_javascript_is_called(
     data = read(LITERAL if ontology else LITERAL + RANGE, graph)
     before = set(data.quads()) if graph is NativeDataset else set(data)
     options = {"ont_graph": read(RANGE)} if ontology else {}
+    # For shacl_rules, only a rule runs something.
+    rule = ':S sh:rule [ a sh:JSRule ; sh:jsFunctionName "none" ] .'
+    shapes = VALUE if function == "validate" else MARK + rule
     with pytest.raises(NotImplementedError, match="Take the JavaScript and the registered"):
         getattr(pyshacl_turbo, function)(
             data,
-            shacl_graph=read(VALUE + UNUSED["constraint"]),
+            shacl_graph=read(shapes + UNUSED["constraint"]),
             inference=inference,
             inplace=inplace,
             js=True,
             **options,
         )
     assert before == (set(data.quads()) if graph is NativeDataset else set(data))
+
+
+@needs_javascript
+@pytest.mark.parametrize("graph", [Graph, NativeGraph, NativeDataset])
+def test_shacl_rules_without_a_rule_needs_no_javascript(graph):
+    data = read(LITERAL + RANGE, graph)
+    expanded = pyshacl_turbo.shacl_rules(
+        data, shacl_graph=read(UNUSED["constraint"]), inference="rdfs", js=True
+    )
+    expanded = getattr(expanded, "impl", expanded)
+    assert (EX.a, EX.label, Literal("x")) in {tuple(row)[:3] for row in expanded}
 
 
 @pytest.mark.parametrize("ontology", [False, True])

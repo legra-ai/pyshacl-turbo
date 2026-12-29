@@ -34,6 +34,8 @@ NO_LITERAL = PREFIXES + "ex:a a ex:Low ; ex:p ex:b .\n"
 VALUE = PREFIXES + "ex:V a sh:NodeShape ; sh:targetClass ex:Val ; sh:nodeKind sh:IRI .\n"
 FUNCTION = """ex:S a sh:NodeShape ; sh:targetClass ex:C ;
   sh:expression [ ex:f ( sh:this ) ] .\n"""
+RULE = """ex:R a sh:NodeShape ; sh:targetClass ex:C ; sh:rule [ a sh:TripleRule ;
+  sh:subject sh:this ; sh:predicate ex:made ; sh:object [ ex:f ( sh:this ) ] ] .\n"""
 CONSTRAINT = """sh:js [ a sh:JSConstraint ; sh:jsFunctionName "bad" ;
   sh:jsLibrary [ sh:jsLibraryURL "%s"^^xsd:anyURI ] ]"""
 MESSAGE = r"Inference \(rdfs\) is not supported yet when validation has to call "
@@ -87,7 +89,7 @@ def _reference(text, shapes, *, registered=False, **options):
 def test_a_function_in_python_with_literals_is_an_error(kind, operation):
     calls = []
     options = {"inference": "rdfs", "advanced": True}
-    shapes = _registered(turbo, VALUE + FUNCTION, calls)
+    shapes = _registered(turbo, VALUE + FUNCTION + RULE, calls)
     data = _data(kind, LITERAL + SCHEMA)
     with pytest.raises(NotImplementedError, match=PYTHON):
         getattr(turbo, operation)(data, shacl_graph=shapes, **options)
@@ -127,7 +129,7 @@ def test_rules_run_beside_a_function_in_python_without_literals(kind):
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_literal_of_the_ontology_counts(kind):
-    ontology = SCHEMA + 'ex:p rdfs:label "p" .'
+    ontology = SCHEMA + 'ex:p rdfs:label "p" . rdfs:label rdfs:range ex:Val .'
     options = {"inference": "rdfs", "advanced": True, "ont_graph": ontology}
     shapes = _registered(turbo, FUNCTION.join([PREFIXES, ""]))
     with pytest.raises(NotImplementedError, match=MESSAGE):
@@ -265,7 +267,7 @@ def test_compiled_shapes_need_no_callbacks(kind):
         hidden.validate(data, inference="rdfs"),
         _reference(LITERAL + SCHEMA, _javascript("used")),
     )
-    used = turbo.CompiledShapes(_registered(turbo, VALUE + FUNCTION), advanced=True)
+    used = turbo.CompiledShapes(_registered(turbo, VALUE + FUNCTION + RULE), advanced=True)
     for method in (used.validate, used.shacl_rules):
         with pytest.raises(NotImplementedError, match=MESSAGE):
             method(data, inference="rdfs")
@@ -273,7 +275,7 @@ def test_compiled_shapes_need_no_callbacks(kind):
 
 def test_a_native_store_with_a_function_in_python_is_an_error():
     store = _data("native-dataset", NO_LITERAL + SCHEMA).store.backend
-    shapes = _registered(turbo, VALUE + FUNCTION)
+    shapes = _registered(turbo, VALUE + FUNCTION + RULE)
     with pytest.raises(NotImplementedError, match=MESSAGE):
         turbo.validate(store, shacl_graph=shapes, inference="rdfs", advanced=True)
 
@@ -304,9 +306,9 @@ def test_a_literal_inside_a_triple_term_counts(text):
 def test_a_constraint_component_in_python_is_an_error(kind):
     component = "ex:Comp a sh:ConstraintComponent ; sh:parameter [ sh:path ex:q ] ."
     used = component + "ex:S a sh:NodeShape ; sh:targetClass ex:C ; ex:q 1 ."
-    with pytest.raises(
-        NotImplementedError, match=MESSAGE + "a constraint component or target type in Python"
-    ):
+    with pytest.raises(pyshacl.errors.ConstraintLoadError):
+        _reference(LITERAL + SCHEMA, VALUE + used)
+    with pytest.raises(turbo.errors.ConstraintLoadError):
         turbo.validate(_data(kind, LITERAL + SCHEMA), shacl_graph=VALUE + used, inference="rdfs")
 
 
@@ -317,9 +319,7 @@ def test_the_error_names_what_a_selection_calls():
         turbo.validate(LITERAL + SCHEMA, shacl_graph=shapes, **options)
     component = "ex:Comp a sh:ConstraintComponent ; sh:parameter [ sh:path ex:q ] ."
     used = component + "ex:S a sh:NodeShape ; sh:targetClass ex:C ; ex:q 1 ."
-    with pytest.raises(
-        NotImplementedError, match=MESSAGE + "a constraint component or target type in Python"
-    ):
+    with pytest.raises(turbo.errors.ConstraintLoadError):
         turbo.validate(LITERAL + SCHEMA, shacl_graph=VALUE + used, **options)
 
 
@@ -327,7 +327,7 @@ def test_the_error_names_what_a_selection_calls():
 @pytest.mark.parametrize("kind", GRAPHS)
 def test_a_wrapped_graph_gives_the_same(kind, operation):
     options = {"inference": "rdfs", "advanced": True}
-    shapes = _registered(turbo, VALUE + FUNCTION)
+    shapes = _registered(turbo, VALUE + FUNCTION + RULE)
     data = DataGraph.from_rdflib(_data(kind, LITERAL + SCHEMA))
     with pytest.raises(NotImplementedError, match=PYTHON):
         getattr(turbo, operation)(data, shacl_graph=shapes, **options)
@@ -385,8 +385,114 @@ def test_a_target_type_that_nothing_defines_is_an_error(kind):
     target = """ex:T rdfs:subClassOf sh:Target .
       ex:S a sh:NodeShape ; sh:target [ a ex:T ] ; sh:nodeKind sh:Literal ."""
     options = {"shacl_graph": VALUE + target, "inference": "rdfs", "advanced": True}
-    with pytest.raises(NotImplementedError, match=MESSAGE):
+    with pytest.raises(turbo.errors.ShapeLoadError, match="match a TargetType"):
         turbo.validate(_data(kind, LITERAL + SCHEMA), **options)
+
+
+@pytest.mark.parametrize("text", [LITERAL, NO_LITERAL], ids=["literals", "no-literals"])
+@pytest.mark.parametrize("kind", KINDS)
+def test_rules_run_beside_a_target_type_that_nothing_defines(kind, text):
+    """Only the shapes that have a rule look for their targets."""
+    shapes = """ex:T rdfs:subClassOf sh:Target .
+      ex:S a sh:NodeShape ; sh:target [ a ex:T ] ; sh:nodeKind sh:Literal .
+      ex:R a sh:NodeShape ; sh:targetClass ex:C ; sh:rule [ a sh:TripleRule ;
+        sh:subject sh:this ; sh:predicate ex:made ; sh:object ex:x ] ."""
+    options = {"shacl_graph": PREFIXES + shapes, "inference": "rdfs", "advanced": True}
+    made = URIRef("http://e/made")
+
+    def subjects(result):
+        result = getattr(result, "impl", result)
+        if isinstance(result, str):
+            result = Graph().parse(data=result, format="turtle")
+        rows = result.quads() if result.context_aware else result
+        return [str(row[0]) for row in rows if row[1] == made]
+
+    result = turbo.shacl_rules(_data(kind, text + SCHEMA), **options)
+    assert subjects(result) == ["http://e/a"]
+    assert subjects(pyshacl.shacl_rules(_data("rdflib-graph", text + SCHEMA), **options)) == [
+        "http://e/a"
+    ]
+
+
+IDLE = {
+    "constraint": "ex:J a sh:NodeShape ; sh:targetClass ex:C ; %s .",
+    "rule": """ex:J a sh:NodeShape ; sh:targetClass ex:C ; sh:rule [ a sh:JSRule ;
+      sh:deactivated true ; sh:jsFunctionName "bad" ] .""",
+    "comment": 'ex:V rdfs:comment "Uses ex:j(?value), <http://e/j>." .',
+    "message": 'ex:V sh:message "See http://e/j" .',
+    "link": "ex:V rdfs:seeAlso ex:j .",
+}
+
+
+@pytest.mark.parametrize("use_shapes", [None, ["http://e/V"]])
+@pytest.mark.parametrize("name", IDLE)
+@pytest.mark.parametrize("kind", KINDS)
+def test_javascript_that_nothing_runs_is_no_callback(kind, name, use_shapes):
+    pytest.importorskip("pyduktape2")
+    shapes = IDLE[name]
+    if name == "constraint":
+        constraint = CONSTRAINT % "file:///none.js"
+        shapes %= constraint.replace("sh:JSConstraint ;", "sh:JSConstraint ; sh:deactivated true ;")
+    elif name != "rule":
+        shapes += ' ex:j a sh:JSFunction ; sh:jsFunctionName "bad" .'
+    options = {"inference": "rdfs", "advanced": True, "use_shapes": use_shapes}
+    data = _data(kind, LITERAL + SCHEMA)
+    outcome = turbo.validate(data, shacl_graph=VALUE + shapes, js=True, **options)
+    # pySHACL runs the deactivated constraint, so its result without that shape counts.
+    expected = VALUE if name == "constraint" else VALUE + shapes
+    _same(outcome, _reference(LITERAL + SCHEMA, expected, js=True, **options))
+    assert outcome[0] is False
+
+
+def test_the_report_describes_a_shape_with_deactivated_javascript():
+    pytest.importorskip("pyduktape2")
+    shapes = """ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path ex:p ;
+      sh:maxCount 0 ; sh:js [ a sh:JSConstraint ; sh:deactivated true ; sh:jsFunctionName "bad" ] ;
+      sh:rule [ a sh:JSRule ; sh:deactivated true ; sh:jsFunctionName "bad" ] ] ."""
+    options = {"shacl_graph": PREFIXES + shapes, "inference": "rdfs", "advanced": True}
+    _, report, text = turbo.validate(LITERAL, js=True, **options)
+    assert "sh:js [" in text
+    assert "sh:rule [" in text
+    assert len(list(report.triples((None, SH.js, None)))) == 1
+    assert len(list(report.triples((None, SH.rule, None)))) == 1
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "ex:N sh:deactivated true .",
+        'ex:S sh:sparql [ sh:select "SELECT $this WHERE { FILTER(<http://e/j>($this)) }" ] .',
+    ],
+    ids=["sh:node", "query"],
+)
+def test_javascript_that_runs_elsewhere_stays_an_error(extra):
+    pytest.importorskip("pyduktape2")
+    shapes = f"""ex:j a sh:JSFunction ; sh:jsFunctionName "bad" ; rdfs:comment "ex:j(1)" .
+      ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:node ex:N ; {CONSTRAINT % "file:///n.js"} .
+      ex:N a sh:NodeShape ; sh:js [ a sh:JSConstraint ; sh:deactivated true ] . {extra}"""
+    with pytest.raises(NotImplementedError, match=JS):
+        turbo.validate(
+            LITERAL + SCHEMA, shacl_graph=VALUE + shapes, inference="rdfs", advanced=True, js=True
+        )
+
+
+@pytest.mark.parametrize(
+    ("deactivated", "conforms"), [("true", True), ("false", False)], ids=["true", "false"]
+)
+@pytest.mark.parametrize("inference", ["none", "rdfs"])
+def test_a_deactivated_constraint_in_javascript_has_no_results(
+    deactivated, conforms, inference, tmp_path
+):
+    """ "There are no validation results if the JavaScript-based constraint has true as a value
+    for the property sh:deactivated" (SHACL-JS, 6.2). pySHACL runs it."""
+    pytest.importorskip("pyduktape2")
+    library = tmp_path / "bad.js"
+    library.write_text("function bad(value) { return false; }")
+    constraint = (CONSTRAINT % library.as_uri())[:-1] + f"; sh:deactivated {deactivated} ]"
+    shapes = PREFIXES + f"ex:S a sh:NodeShape ; sh:targetClass ex:C ; {constraint} ."
+    options = {"shacl_graph": shapes, "inference": inference, "js": True}
+    data = NO_LITERAL + SCHEMA + "ex:a a ex:C ."
+    assert turbo.validate(data, **options)[0] is conforms
 
 
 @pytest.mark.parametrize("kind", KINDS)

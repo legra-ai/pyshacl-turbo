@@ -224,8 +224,12 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   and its source distribution does not build, so on CPython 3.14 and later
   `js=True` warns, as pySHACL does, that the `js` extra is not satisfied, and
   runs without JavaScript. The upstream `test/test_js` cases run where
-  pyduktape2 is installed. With inference, JavaScript runs only for data without
-  literals; see below.
+  pyduktape2 is installed. With inference and literals in the data,
+  JavaScript can stop with an error; see below.
+- A constraint in JavaScript that is deactivated itself, such as
+  `sh:js [ sh:deactivated true ; … ]`, has no results. SHACL-JS 6.2: "There are no
+  validation results if the JavaScript-based constraint has true as a value for the
+  property sh:deactivated." pySHACL 0.40.2 runs it.
 
 - Report formatting is substantially closer but not byte-for-byte identical.
   The upstream blank-node description case and issue 286 now pass; see
@@ -266,21 +270,37 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   the value `"x"` of a property is an instance of the class in its `rdfs:range`.
   That holds for every kind of data: text, files, graphs of RDFLib or
   rdflib-turbo and pyoxigraph stores.
-- Inference stops with a `NotImplementedError` when the data or its ontology has
-  literals and a shape calls JavaScript, or a function, target type or constraint
-  component in Python. These get the data as a graph of RDFLib, which has no place
-  for what inference says about literals, so violations could be missed. Which
-  answers would be right can't be told beforehand. The error also comes if such a
-  shape turns out to have no focus nodes, because that is known only after
-  inference. It doesn't come for functions declared in SPARQL, for JavaScript or a
-  function that no shape uses, for deactivated shapes, for JavaScript that isn't
-  run (without `js=True` or without pyduktape2), or for data without literals.
-  `CompiledShapes.validate` and
-  `CompiledShapes.shacl_rules` on a graph of rdflib-turbo, and a store of
-  rdflib-turbo that isn't a graph, get it without literals too. To go on, take the
-  JavaScript and the registered functions out of the shapes graph, leave out
-  `js=True`, and validate the shapes that need them separately and without
-  inference. That second validation misses violations that depend on inferred facts.
+- JavaScript, and functions, target types and constraint components in Python, get the
+  data as a graph of RDFLib. That graph has no place for what inference says about
+  literals. When a shape calls one of these, inference is on, and the data or its
+  ontology has literals, the call can end in three ways. An answer that can be wrong
+  because of this always comes with a warning.
+
+  | Outcome | When |
+  | --- | --- |
+  | An error, `NotImplementedError` | Inference says something about a literal that isn't plain from the literal itself: that `"x"` is an `ex:Val`, or that it is the subject of any property. |
+  | An error, `NotImplementedError` | Inference only gives literals classes that all of them have, their own datatype or a wider one, or `owl:sameAs` themselves, and a shape, target, rule or query could match that. Examples are `sh:targetClass rdfs:Resource`, a path that follows `rdf:type` from a literal, `sh:closed` on a literal, and a query with `?value a ?type` or `?s ?p ?o`. A query that can't be judged beforehand counts too. |
+  | An error, `NotImplementedError` | No shape can match it, but the JavaScript or Python code asked for the types of literals while it ran. There is no report then, and with `inplace=True` the data stays unchanged. |
+  | The answer with a warning | The JavaScript or Python code read the whole data graph, for example with `len(graph)` or a loop over all triples. The answer can be wrong if it counts or lists all statements. |
+  | The answer | In all other cases, for example when a function only uses its arguments. `sh:class` never counts a literal as an instance, so it is no reason for an error. |
+
+  Functions declared in SPARQL, JavaScript or functions that no running shape uses,
+  deactivated shapes, and JavaScript that isn't run (without `js=True` or without
+  pyduktape2) don't count as calls. The error also comes if a shape that calls
+  something turns out to have no focus nodes, because that is known only after
+  inference. `CompiledShapes.validate` and `CompiledShapes.shacl_rules` on a graph of
+  rdflib-turbo, and a store of rdflib-turbo that isn't a graph, give the error whatever
+  the data says. To go on, take the JavaScript and the registered functions out of the
+  shapes graph, leave out `js=True`, and validate the shapes that need them separately
+  and without inference. That second validation misses violations that depend on
+  inferred facts.
+- With `inplace=True` and inference, a call to a function in Python gives a warning.
+  pySHACL adds the inferred facts to the caller's graph before validation, Turbo only
+  afterwards. A function that reads the caller's graph itself, instead of the graph
+  that it gets as an argument, doesn't see them. Without `inplace=True` the caller's
+  graph has no inferred facts in pySHACL either. A function that reads `target_graph`
+  of its `Validator` while it runs doesn't see the inferred facts either; that gives a
+  warning too.
 - An open file or stream is read once, from its start, however often a call needs it:
   for the shapes, the data, the ontology and the check of the shapes with `meta_shacl`.
   The same holds for the name of a pipe, such as `/dev/stdin`.

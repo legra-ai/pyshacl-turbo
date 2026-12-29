@@ -20,6 +20,7 @@ from pyshacl_turbo_ported.consts import SH
 from rdflib import BNode, Literal, URIRef
 from rdflib.namespace import RDF, RDFS
 
+from ._literal_facts import WatchedData
 from .errors import RuleLoadError, ShapeLoadError
 from .graph_abstraction import DataGraph
 from .pytypes import SHACLExecutor
@@ -88,6 +89,8 @@ class ExtensionHost:
         self._functions = {}
         self._custom = None
         self._rules = {}
+        # Notes what is read of the data, if statements about literals are missing there.
+        self.watch = None
 
     @classmethod
     def required(cls, shapes_graph, uses_extensions, *, js=False, advanced=False):
@@ -124,7 +127,10 @@ class ExtensionHost:
     # Data
     def data(self, converted):
         """The data graph a callback receives, as pySHACL passes it."""
-        return DataGraph.from_rdflib(decode(converted, {}, preserve_ids=True))
+        graph = decode(converted, {}, preserve_ids=True)
+        if self.watch is not None:
+            return WatchedData(graph, self.watch)
+        return DataGraph.from_rdflib(graph)
 
     # Functions
     def _function(self, name):

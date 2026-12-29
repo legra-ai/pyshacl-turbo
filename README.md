@@ -500,9 +500,9 @@ differences involving valid RDF remain subject to compatibility testing.
 `owlrl` is never a runtime backend: only the reference-test extra and the `owlrl`
 extra (for the ported `pyshacl.inference` closures) install it.
 
-Inference stops with a `NotImplementedError` when the data has literals and a shape
-calls JavaScript or something registered in Python: these can't see what inference
-says about literals, so violations could be missed. The
+JavaScript and what is registered in Python can't see what inference says about
+literals. When a shape calls them and that could change the answer, inference stops
+with a `NotImplementedError`, or the answer comes with a warning. The
 [compatibility notes](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/compatibility.md)
 say exactly when, and what to do instead.
 
