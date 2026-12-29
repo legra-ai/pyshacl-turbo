@@ -391,6 +391,8 @@ jobs:
       - name: Verify complete PyPI release against original hashes
         run: uv run --no-project python scripts/release_packages.py verify
       - name: Publish the completed GitHub release
+        env:
+          GH_TOKEN: ${{ steps.writer.outputs.token }}
         run: gh release edit "v$RELEASE_VERSION" --draft=false
 
   publish-coverage:
