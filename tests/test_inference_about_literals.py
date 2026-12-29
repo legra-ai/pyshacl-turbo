@@ -466,3 +466,102 @@ def test_the_watch_notes_what_could_show_a_missing_statement():
     data, watch = _watched()
     list(data.subjects(RDF.type, SH.NodeShape))
     assert not watch.asked
+
+
+@pytest.mark.parametrize(
+    ("query", "sees"),
+    [
+        ("SELECT ?x WHERE { ?x <http://e/p> ?v }", False),
+        ("SELECT ?x WHERE { ?x a <http://e/C> }", False),
+        ("SELECT ?x WHERE { ?v a ?type }", True),
+        ("SELECT ?x WHERE { ?v <http://e/p>* ?x }", True),
+        ("SELECT ?x WHERE { ?v <http://e/p>* <http://e/a> }", False),
+        ("SELECT ?x WHERE { ?v (<http://e/p>|a) ?x }", True),
+        ("SELECT ?x WHERE { ?v !<http://e/p> ?x }", True),
+        ("SELECT ?x WHERE { ?x ^a ?v }", True),
+        ("SELECT ?x WHERE { ?v (!<http://e/p>)/<http://e/q> ?x }", True),
+        ("SELECT ?x WHERE { ?v a/rdfs:subClassOf* <http://e/C> }", False),
+        ("SELECT ?x WHERE { ?v a/rdfs:subClassOf* rdfs:Resource }", True),
+        ("SELECT ?x WHERE { ?v a/rdfs:label ?x }", True),
+        ("SELECT ?x WHERE { ?v a/a <http://e/C> }", True),
+        ("SELECT ?x WHERE { VALUES ?v { 1 2 } ?x <http://e/p> ?v }", False),
+        ("SELECT ?x WHERE { VALUES ?v { 1 2 } ?v a ?x }", True),
+        ("DESCRIBE <http://e/a>", True),
+        ("SELECT ?x WHERE { SERVICE <http://e/s> { ?x <http://e/p> ?v } }", True),
+        ("SELECT nonsense", True),
+    ],
+)
+def test_a_query_that_can_see_the_class_of_a_literal(query, sees):
+    prefixes = Graph()
+    prefixes.bind("rdfs", RDFS)
+    assert Readers(prefixes, {RDFS.Resource}).matches(query) is sees
+
+
+@pytest.mark.parametrize(
+    ("shapes", "reason"),
+    [
+        ("ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:nodeKind sh:IRI .", None),
+        ("ex:S a sh:NodeShape ; sh:targetWhere [ sh:nodeKind sh:IRI ] .", "sh:targetWhere"),
+        (ON_C + 'sh:expression [ sh:sparqlExpr "1 < 2" ] .', "sh:sparqlExpr"),
+        # A shape without a name counts with the shape that refers to it.
+        (ON_C + "sh:node [ a sh:NodeShape ; sh:nodeKind sh:IRI ] .", None),
+        (ON_C + "sh:node [ a sh:NodeShape ; sh:hasValue rdfs:Resource ] .", "uses"),
+        # The query of a target type.
+        (
+            """ex:S a sh:NodeShape ; sh:target [ a ex:Type ] .
+            ex:Type a sh:SPARQLTargetType ; sh:select "SELECT ?this WHERE { ?this a ?type }" .""",
+            "a query can match",
+        ),
+        # A function that a function calls.
+        (
+            ON_C
+            + """sh:expression [ ex:outer ( sh:this ) ] .
+            ex:outer a sh:SPARQLFunction ; sh:select "SELECT (<http://e/inner>(1) AS ?x) {}" .
+            ex:inner a sh:SPARQLFunction ; sh:ask "ASK { ?v a ?type }" .""",
+            "a query can match",
+        ),
+        # $PATH can be rdf:type here, but not in the next one.
+        (
+            """ex:K a sh:ConstraintComponent ; sh:parameter [ sh:path ex:k ] ;
+              sh:propertyValidator [ a sh:SPARQLSelectValidator ;
+                sh:select "SELECT $this ?value WHERE { $this $PATH ?value }" ] .
+            ex:S a sh:NodeShape ; sh:targetObjectsOf ex:p ;
+              sh:property [ sh:path rdf:type ; ex:k 1 ] .""",
+            "",
+        ),
+        (
+            """ex:K a sh:ConstraintComponent ; sh:parameter [ sh:path ex:k ] ;
+              sh:propertyValidator [ a sh:SPARQLSelectValidator ;
+                sh:select "SELECT $this ?value WHERE { $this $PATH ?value }" ] .
+            ex:S a sh:NodeShape ; sh:targetObjectsOf ex:p ;
+              sh:property [ sh:path ex:q ; ex:k 1 ] .""",
+            None,
+        ),
+    ],
+)
+def test_what_in_a_shape_can_see_the_class_of_a_literal(shapes, reason):
+    found = Readers(
+        Graph().parse(data=PREFIXES + shapes, format="turtle"), {RDFS.Resource}
+    ).reason()
+    assert found is None if reason is None else reason in found
+
+
+def test_what_nothing_can_run_is_no_silent_answer():
+    """The component has no validator, and that only shows when a shape has focus nodes."""
+    shapes = """ex:K a sh:ConstraintComponent ; sh:parameter [ sh:path ex:k ] .
+      ex:S a sh:NodeShape ; sh:targetClass %s ; ex:k 1 .
+      ex:R a sh:NodeShape ; sh:targetClass rdfs:Resource ; sh:nodeKind sh:IRI ."""
+    for target in ("ex:C", "ex:Nobody"):
+        with pytest.raises((turbo.ReportableRuntimeError, NotImplementedError)):
+            turbo.validate(
+                DATA, shacl_graph=PREFIXES + shapes % target, inference="rdfs", advanced=True
+            )
+
+
+@pytest.mark.parametrize(("path", "sees"), [("rdf:type", True), ("ex:q", False)])
+def test_the_path_of_a_shape_in_a_query(path, sees):
+    shapes = Graph().parse(
+        data=PREFIXES + ON_C + f"sh:property [ sh:path {path} ; sh:minCount 1 ] .", format="turtle"
+    )
+    query = "SELECT $this ?value WHERE { $this $PATH ?value }"
+    assert Readers(shapes, {RDFS.Resource}).matches(query) is sees
