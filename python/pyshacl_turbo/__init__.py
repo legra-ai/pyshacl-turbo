@@ -651,9 +651,13 @@ class CompiledShapes:
         The engine finds nothing to check for such a node, so that the data would
         seem to conform.
         """
-        known = {from_n3(term) for term in self._native.shape_nodes()}
+        terms = self._native.shape_nodes()
         for node in nodes:
-            if node not in known:
+            # Reading every term costs more than finding one: only an unusual
+            # spelling, or a shape that doesn't exist, needs that.
+            text = f"_:{node}" if isinstance(node, BNode) else f"<{node}>"
+            spelled = text in terms and not isinstance(node, Literal)
+            if not spelled and node not in map(from_n3, terms):
                 raise ShapeLoadError(
                     f"Shape {node.n3()} does not exist in the SHACL ShapesGraph.",
                     "https://www.w3.org/TR/shacl/#shapes-graph",
