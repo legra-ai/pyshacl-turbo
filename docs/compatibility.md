@@ -263,6 +263,10 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   That holds for every kind of data: text, files, graphs of RDFLib or
   rdflib-turbo and pyoxigraph stores. With SHACL-JS or Python callbacks such
   facts are still missing.
+- When a call with `inplace=True` stops with an error, for example because a rule
+  can't be loaded, the caller's data stays unchanged. pySHACL has by then already
+  added the ontology or inferred facts to it. Turbo keeps its own behaviour: an
+  error must not leave data half changed.
 - Native inference deliberately emits standard RDF only. Reference-generated
   triples with literal subjects are not written to text, RDFLib graphs or
   pyoxigraph stores; supporting them there is not a remaining feature goal. See the [inference contract](adr/0021-standard-rdf-inference-output.md).
