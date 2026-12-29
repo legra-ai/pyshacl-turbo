@@ -1376,8 +1376,8 @@ requires-dist = [
     { name = "pytest-cov", marker = "extra == 'test'", specifier = ">=7.1,<8" },
     { name = "pyyaml", marker = "extra == 'test'", specifier = ">=6,<7" },
     { name = "rdflib", extras = ["html"], specifier = ">=7.3,<8" },
-    { name = "rdflib-turbo", specifier = ">=0.2.62,<0.3" },
-    { name = "rdflib-turbo", marker = "extra == 'test'", specifier = ">=0.2.62,<0.3" },
+    { name = "rdflib-turbo", specifier = ">=0.2.64,<0.3" },
+    { name = "rdflib-turbo", marker = "extra == 'test'", specifier = ">=0.2.64,<0.3" },
     { name = "ruff", marker = "extra == 'test'", specifier = ">=0.12" },
     { name = "sanic", marker = "extra == 'http'", specifier = ">=22.12,<26" },
     { name = "sanic", marker = "extra == 'test'", specifier = ">=22.12,<26" },
@@ -1526,17 +1526,17 @@ html = [
 
 [[package]]
 name = "rdflib-turbo"
-version = "0.2.62"
+version = "0.2.64"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "rdflib" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a7/c4/77d882d92bf07ffcd0953a0bebed4a295e2089d3a9bc314a115f8927fca2/rdflib_turbo-0.2.62.tar.gz", hash = "sha256:88b2217c50836a3cec48b193b7bf7ee191781cfcf036176eadb9ebf92a16da96", size = 8716883, upload-time = "2026-12-29T07:59:25.972Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/48/10/3e46f17ac7425e1d989f2027cc0c8ff896510957d13e025d020a908cc461/rdflib_turbo-0.2.64.tar.gz", hash = "sha256:2c16db4b5973c721ea4a60ee5a7f7ffed11567983f737998206c9b5e74812646", size = 8723398, upload-time = "2026-12-29T10:35:21.546Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cd/ab/a5077d62836a8a6e358a93123db5254f45a5f1813f564af27ae9ea291db9/rdflib_turbo-0.2.62-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:7dbfb5afdac8622ccebd5e2ce70ee7e13c6cef83e8c28fdbc2d3fcabef7430e0", size = 12680006, upload-time = "2026-12-29T07:59:16.493Z" },
-    { url = "https://files.pythonhosted.org/packages/eb/e5/0a9c7daffb81687a1f75b83bbf18e78db99bfdef0e39befc8dbf88c43a35/rdflib_turbo-0.2.62-cp311-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:f47b42058057b23512d26527ca2a5a22c8fd188e1d2b62294295055db0694c1f", size = 13909021, upload-time = "2026-12-29T07:59:18.915Z" },
-    { url = "https://files.pythonhosted.org/packages/f6/d8/85a7b0c470ae1d7e3ddc970729ec3e0c614cf20493fffc987da61fb69e91/rdflib_turbo-0.2.62-cp311-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:3be6f4c714e5ad275aeb134ee6ec37192243c1dfe0c5bd882c6348b2ef5162a1", size = 15365446, upload-time = "2026-12-29T07:59:21Z" },
-    { url = "https://files.pythonhosted.org/packages/49/2a/2ccbf106cb773dc65289d78cf409ecc5c590796c67b078c0c3d278f0ba30/rdflib_turbo-0.2.62-cp311-abi3-win_amd64.whl", hash = "sha256:6a507e6121142cdc479466bb451a25c2a82e7dd32c0279fa98e46103e7985646", size = 17021689, upload-time = "2026-12-29T07:59:23.694Z" },
+    { url = "https://files.pythonhosted.org/packages/ee/a7/fab5f64f967e3fd4254a10f739d910fa9b505616455da7a31434162ad840/rdflib_turbo-0.2.64-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:88fd22835fb9e9b67da49eed60c2f4391ddfb29f7858e16014467379ad0687a9", size = 12685140, upload-time = "2026-12-29T10:35:12.297Z" },
+    { url = "https://files.pythonhosted.org/packages/18/45/da2a16b2bb1f0e338ea74384970074ad41a08df08b3742aa4315a185e868/rdflib_turbo-0.2.64-cp311-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:f4d8fd43f5055f4cf829dae980f8dc58d94cc15d15fceac23c37f88656737d2b", size = 13899929, upload-time = "2026-12-29T10:35:14.804Z" },
+    { url = "https://files.pythonhosted.org/packages/72/5f/1d1ca0d7c17e47fecb4a3f98cba664e0f57fb6e963c0310d4221ad345c14/rdflib_turbo-0.2.64-cp311-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:0ba5c8e639550ef11e09cc1b40341231b860250776e23a857e27f83076ae46c0", size = 15373923, upload-time = "2026-12-29T10:35:17.139Z" },
+    { url = "https://files.pythonhosted.org/packages/fd/3f/602b53dfb5a5706652aee99af64f84a863590fea2988b621beb4368bb687/rdflib_turbo-0.2.64-cp311-abi3-win_amd64.whl", hash = "sha256:d4572f8940c62e007fd47d69e234433b9d17dd5d4d392be51fcbac3d9e2550f0", size = 17026996, upload-time = "2026-12-29T10:35:19.384Z" },
 ]
 
 [[package]]
