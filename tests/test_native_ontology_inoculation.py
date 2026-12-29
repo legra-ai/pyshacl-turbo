@@ -175,12 +175,10 @@ def test_ontology_document_and_format_inputs_are_accepted(tmp_path):
 
 def test_native_ontology_requires_a_native_source():
     shapes, ontology = graphs()
-    from pyshacl_turbo import _ontology_inoculation
+    from pyshacl_turbo import _Ontology
 
     with pytest.raises(TypeError, match="native source"):
-        CompiledShapes(shapes).validate(
-            Graph(), _ontology=_ontology_inoculation(ontology, None, False)
-        )
+        CompiledShapes(shapes).validate(Graph(), _ontology=_Ontology(ontology, None, False))
 
 
 def test_check_dash_result_with_native_ontology_stays_explicit():

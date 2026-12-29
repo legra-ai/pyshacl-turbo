@@ -336,6 +336,16 @@ def _prepare_public_shapes(
     return data, prepared
 
 
+# The standalone bindings read N-Quads, which cannot hold inferred facts about literals: a shape
+# that targets such a literal would wrongly conform.
+_INFERENCE_WITH_CALLBACKS = (
+    "Inference is not supported yet when validation may call JavaScript or functions registered "
+    "in Python: the inferred data would be incomplete. Take the JavaScript and the registered "
+    "functions out of the shapes graph and leave out js=True; shapes that need them must be "
+    "validated separately. Without inference, violations that depend on inferred facts are missed."
+)
+
+
 class CompiledShapes:
     """Reusable immutable shapes; native Dataset validation borrows its runtime."""
 
@@ -486,10 +496,15 @@ class CompiledShapes:
         if _ontology is not None and runtime is None:
             raise TypeError("Native ontology inoculation requires a native source")
         extensions = self._extensions(_js)
+        staged = None
         if runtime is not None and extensions is not None:
             # Borrowed native validation never leaves Rust; extension callbacks
             # validate through the standalone bindings instead.
             runtime = None
+            if inference_mode(inference) is not None:
+                raise NotImplementedError(_INFERENCE_WITH_CALLBACKS)
+            if _ontology is not None:
+                staged = _staged_input(data_graph, _ontology)
         if runtime is not None:
             # Like pySHACL, a parsed graph ignores data_graph_format.
             from rdflib_turbo import _native as shared
@@ -523,9 +538,9 @@ class CompiledShapes:
             if inference not in (None, "none"):
                 settings["inference"] = inference
             try:
-                staged = () if _ontology is None else (_ontology,)
+                ontology = () if _ontology is None else (_ontology.inoculation(),)
                 with execute(
-                    self._shared_program, json.dumps(settings), inplace, *staged
+                    self._shared_program, json.dumps(settings), inplace, *ontology
                 ) as result:
                     conforms, report, text, recursion_warnings = result
                     if type(conforms) is not bool:
@@ -562,14 +577,17 @@ class CompiledShapes:
                 _dataset_preparation(setattr, data_graph, "default_union", True)
                 if issubclass(type(data_graph.impl), Dataset):
                     dataset_factory = Dataset
-        data = _input(
-            data_graph,
-            data_graph_format,
-            direct=True,
-            observe_booleans=True,
-            _dataset_factory=dataset_factory,
-            _borrow=not self._advanced and self._native.selected_frames_only,
-        )
+        if staged is not None:
+            before, data = staged
+        else:
+            before = data = _input(
+                data_graph,
+                data_graph_format,
+                direct=True,
+                observe_booleans=True,
+                _dataset_factory=dataset_factory,
+                _borrow=not self._advanced and self._native.selected_frames_only,
+            )
         # Core validation cannot execute rules, so its input relation is unchanged.
         write_data = inplace and self._advanced
 
@@ -606,7 +624,11 @@ class CompiledShapes:
         for prefix, namespace in self._shape_namespaces:
             report_graph.bind(prefix, namespace)
         if write_data:
-            commit_serialized(data_graph, expanded, nodes, before=data)
+            commit_serialized(data_graph, expanded, nodes, before=before)
+        elif inplace and staged is not None:
+            commit_serialized(data_graph, data.source, nodes, before=before)
+        if inplace and staged is not None:
+            _bind_missing(data_graph, _ontology)
         return conforms, result_policy(report_graph, self.conformance), text
 
     _validate = validate
@@ -666,9 +688,12 @@ class CompiledShapes:
         if _ontology is not None and runtime is None:
             raise TypeError("Native ontology inoculation requires a native source")
         extensions = self._extensions(_js)
+        staged = None
         if runtime is not None and extensions is not None and inference is None:
             # Extension callbacks expand through the standalone bindings.
             runtime = None
+            if _ontology is not None:
+                staged = _staged_input(data_graph, _ontology)
         if runtime is not None:
             # Like pySHACL, a parsed graph ignores data_graph_format.
             shared = runtime._native
@@ -696,16 +721,21 @@ class CompiledShapes:
             }
             if inference is not None:
                 settings["inference"] = inference
-            staged = () if _ontology is None else (_ontology,)
+            ontology = () if _ontology is None else (_ontology.inoculation(),)
             try:
                 with execute(
-                    self._shared_program, json.dumps(settings), inplace, *staged
+                    self._shared_program, json.dumps(settings), inplace, *ontology
                 ) as result:
                     expanded, recursion_warnings = result
                     _check_rule_output(runtime, data_graph, expanded, inplace)
                     _emit_recursion_warnings(recursion_warnings)
             except shared.SharedValidationFailure as failure:
                 raise ValidationFailure(str(failure)) from failure
+            except NotImplementedError as refused:
+                if inference is None or not self._uses_extensions:
+                    raise
+                # The engine refuses the JavaScript that these rules may need.
+                raise NotImplementedError(_INFERENCE_WITH_CALLBACKS) from refused
             return result_policy(expanded, self.conformance)
         if inference is not None:
             raise NotImplementedError(
@@ -715,7 +745,12 @@ class CompiledShapes:
             isinstance(data_graph, (Graph, Input)) or is_oxigraph_store(data_graph)
         ):
             raise TypeError("inplace=True requires an RDFLib Graph or pyoxigraph Store")
-        data = _input(data_graph, data_graph_format, direct=True)
+        if staged is not None:
+            before, data = staged
+        else:
+            before = data = _input(data_graph, data_graph_format, direct=True)
+        # Staged additions are not the rules' own, so they need the complete expansion.
+        additions_only = inplace and isinstance(data_graph, Graph) and staged is None
         with native_failures():
             expanded, recursion_warnings = self._native.expand(
                 data.source,
@@ -726,13 +761,19 @@ class CompiledShapes:
                 15 if max_validation_depth is None else max_validation_depth,
                 _expand_names(data.namespaces or dict(self._shape_namespaces), focus_nodes),
                 _expand_names(dict(self._shape_namespaces), use_shapes),
-                inplace and isinstance(data_graph, Graph),
+                additions_only,
                 _comparison_policy=_native._VALUE_COMPARISON_POLICY,
                 extensions=extensions,
             )
         _emit_recursion_warnings(recursion_warnings)
         if inplace and isinstance(data_graph, Graph):
-            commit_serialized(data_graph, expanded, data.blank_nodes)
+            commit_serialized(
+                data_graph,
+                expanded,
+                data.blank_nodes,
+                before=None if additions_only else before,
+            )
+            _bind_missing(data_graph, _ontology)
             return result_policy(data_graph, self.conformance)
         result = _graph(
             expanded,
@@ -745,7 +786,7 @@ class CompiledShapes:
         for prefix, namespace in data.namespaces.items():
             result.bind(prefix, namespace)
         if inplace:
-            commit_serialized(data_graph, expanded, data.blank_nodes, before=data)
+            commit_serialized(data_graph, expanded, data.blank_nodes, before=before)
         return result_policy(result, self.conformance)
 
 
@@ -843,6 +884,11 @@ def validate(
                 debug=debug,
                 sparql_mode=sparql_mode,
                 conformance=info.requested,
+                js=js,
+                meta_shacl=meta_shacl,
+                check_dash_result=check_dash,
+                _normalize_report_literals=report_normalize,
+                _all_references=all_references,
             )
         if multi_data_graphs_mode not in (None, "combine"):
             raise ReportableRuntimeError(
@@ -891,7 +937,7 @@ def validate(
     inference = inference_mode(inference)
     ontology = None
     if native_validation and ont_graph is not None:
-        ontology = _ontology_inoculation(ont_graph, ont_graph_format, do_owl_imports)
+        ontology = _Ontology(ont_graph, ont_graph_format, do_owl_imports)
     if not native_validation:
         data_graph = _prepare_data(
             replace(original_snapshot) if original_snapshot is not None else data_graph,
@@ -1024,7 +1070,7 @@ def shacl_rules(
     if native_rules:
         # The native owner stages inoculation and pre-inference privately (ADR 0082).
         if ont_graph is not None:
-            ontology = _ontology_inoculation(ont_graph, ont_graph_format, do_owl_imports)
+            ontology = _Ontology(ont_graph, ont_graph_format, do_owl_imports)
     else:
         data_graph = _prepare_data(
             replace(original_snapshot) if original_snapshot is not None else data_graph,
@@ -1161,10 +1207,10 @@ def _prepare_data(
             ),
             flatten=True,
         )
-        source = _native.inoculate(source, source_format, ont.source)
-        source_format = "nquads"
         for prefix, namespace in ont.namespaces.items():
             namespaces.setdefault(prefix, namespace)
+        source = _inoculated(source, source_format, ont.source, multigraph)
+        source_format = "nquads"
     if inference not in (None, "none"):
         source = _native.infer(
             source, source_format, inference, "urn:pyshacl:inference" if multigraph else None
@@ -1182,19 +1228,72 @@ def _prepare_data(
     return result
 
 
-def _ontology_inoculation(ontology, ontology_format, imports):
-    """Parse ont_graph once for pySHACL inoculation staged on a native owner.
-
-    The ontology is held as one flattened N-Triples document (it is schema, read by
-    random access while copying); the data graph is never copied or serialized.
-    """
-    from rdflib_turbo._inoculation import OntologyInoculation
-
-    ont = _input(
-        load_from_source(ontology, rdf_format=ontology_format, do_owl_imports=imports),
-        flatten=True,
+def _inoculated(source, source_format, ontology, multigraph):
+    """The serialized data with the axioms of an N-Triples ontology added, as N-Quads."""
+    if not multigraph:
+        return _native.inoculate(source, source_format, ontology)
+    # Like pySHACL, a dataset holds the copied axioms in a graph of their own.
+    copied = _native.inoculate("", "nquads", ontology)
+    return _native.inoculate(source, source_format, "") + "".join(
+        f"{line.removesuffix(' .')} <urn:pyshacl:inoculation> .\n"
+        for line in copied.split("\n")
+        if line
     )
-    return OntologyInoculation(ont.source, ont.namespaces.items())
+
+
+def _bind_missing(data_graph, ontology):
+    """Give the caller's graph the ontology's prefixes that it does not bind itself."""
+    if ontology is None:
+        return
+    bound = {prefix for prefix, _ in data_graph.namespaces()}
+    for prefix, namespace in ontology.namespaces:
+        if prefix not in bound:
+            data_graph.bind(prefix, namespace)
+
+
+def _staged_input(data_graph, ontology):
+    """A native source as input for the standalone bindings, before and with the ontology.
+
+    Extensions call back into Python, so they validate a copy of the data. The caller's graph is
+    not changed here: ``inplace`` writes the additions back after validation succeeded.
+    """
+    before = _input(data_graph)
+    multigraph = not isinstance(data_graph, (Graph, DataGraph)) or (
+        data_graph.is_multigraph()
+        if isinstance(data_graph, DataGraph)
+        else data_graph.context_aware
+    )
+    return before, replace(
+        before,
+        source=_inoculated(before.source, before.format, ontology.source, multigraph),
+        format="nquads",
+        base=None,
+        namespaces=before.namespaces | dict(ontology.namespaces) | before.namespaces,
+    )
+
+
+class _Ontology:
+    """An ont_graph, parsed once, as one flattened N-Triples document and its prefixes.
+
+    It is schema, read by random access while copying; the data graph is never copied or
+    serialized for it on a native owner.
+    """
+
+    __slots__ = ("namespaces", "source")
+
+    def __init__(self, ontology, ontology_format, imports):
+        ont = _input(
+            load_from_source(ontology, rdf_format=ontology_format, do_owl_imports=imports),
+            flatten=True,
+        )
+        self.source = ont.source
+        self.namespaces = tuple(ont.namespaces.items())
+
+    def inoculation(self):
+        """The pySHACL inoculation staged on a native owner."""
+        from rdflib_turbo._inoculation import OntologyInoculation
+
+        return OntologyInoculation(self.source, self.namespaces)
 
 
 def _is_multi_data_graph_input(value):

@@ -202,12 +202,10 @@ def test_unsupported_sparql_in_native_shapes_is_a_validation_failure():
 
 
 def test_compiled_rules_keep_native_only_preparation_explicit():
-    from pyshacl_turbo import CompiledShapes, _ontology_inoculation
+    from pyshacl_turbo import CompiledShapes, _Ontology
 
     program = CompiledShapes(graph(Graph, RULES), advanced=True)
     with pytest.raises(NotImplementedError, match="pre-inference requires a native source"):
         program.shacl_rules(graph(Graph), inference="rdfs")
     with pytest.raises(TypeError, match="native source"):
-        program.shacl_rules(
-            graph(Graph), _ontology=_ontology_inoculation(graph(Graph, ONTOLOGY), None, False)
-        )
+        program.shacl_rules(graph(Graph), _ontology=_Ontology(graph(Graph, ONTOLOGY), None, False))
