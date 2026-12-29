@@ -27,9 +27,10 @@ It retains known differences as differences. Timings are diagnostic; they are
 not CI speed thresholds. See the [workload benchmark](../benchmarks/drop-in.md)
 for larger Core, rule, shape-count and SPARQL workloads.
 
-The latest Turbo run passes **403/403 cases (100%)** in the locally corrected
-upstream suite: 400 unchanged behavioral cases, one corrected fixture, and two
-native equivalents. All cases must pass in CI.
+The latest Turbo run passes **411/411 cases (100%)** in the locally corrected
+upstream suite: 400 unchanged behavioral cases, eight cases that read their web
+files from a local server, one corrected fixture, and two native equivalents.
+All cases must pass in CI.
 The Turbo run executes twice: with the rdflib-turbo and owlrl-turbo import
 aliases off, so the suite's `rdflib.Graph()` is an RDFLib graph, and with every
 alias on, so it is a native rdflib-turbo graph. Both runs must pass every case
@@ -52,7 +53,19 @@ the JSON. They verify native SPARQL function invocation and the Store adapter,
 instead of a reference Python callback or wrapper class name. See
 [ADR 0009](adr/0009-native-af-and-compatibility-audit.md).
 
-The reference run passes 401/403 after the same fixture correction: two
+The eight locally served cases do not depend on other web servers. Their tests
+and assertions are unchanged, and the engines still read the files over HTTP;
+only the address leads to a server on the same machine. Six of them read the
+copies of pySHACL's own files in this repository. `test_98` and `test_154` read
+small files of our own, with what the two pySHACL issues are about: a server
+that sends HTML unless Turtle is asked for, RDF/XML without a usable content
+type, and a JSON-LD context for organizations inside organizations. The faulty
+pySHACL versions 0.17.0.post2 and 0.19.1 fail on them. These two cases no longer
+cover the real, large `http://datashapes.org/schema` and schema.org context. See
+[local_web.py](../tests/upstream_support/local_web.py). `bad_test_070` and its
+audit still download their shapes.
+
+The reference run passes 409/411 after the same fixture correction: two
 `shapesGraph-001` variants fail after disabling upstream allowances. These
 reference failures remain in [upstream-reference.json](upstream-reference.json).
 Turbo passes the two shapesGraph cases. Reference failures are not relabeled as
@@ -90,8 +103,8 @@ Every difference from pySHACL in any suite, and the `uniqueLang-002` W3C
 expectation above, is an entry in the one
 [divergence ledger](../tests/divergences.toml). CI fails on an unlisted
 difference and on a stale entry. Only vendored upstream cases count as upstream
-passes; the issue-70 fixture is locally corrected and the native equivalents
-are first-party. See [ADR 0047](adr/0047-conformance-divergence-ledger.md).
+passes; the issue-70 fixture is locally corrected, eight cases are locally
+served and the native equivalents are first-party. See [ADR 0047](adr/0047-conformance-divergence-ledger.md).
 
 The complete Python package has **100% line and branch coverage**, enforced by
 CI with no omitted package files. The pySHACL 0.40.2 code ported for

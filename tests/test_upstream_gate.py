@@ -64,6 +64,7 @@ def test_gate_requires_corrected_case_to_pass_and_retains_its_provenance(gate):
         lambda r: r.update(summary={"passed": 1, "failed": 1}),
         lambda r: r["cases"][1].update(origin="vendored"),
         lambda r: r["cases"][0].update(origin="first-party"),
+        lambda r: r["cases"][0].update(local_web="undocumented files"),
         lambda r: r["cases"][0].pop("origin"),
         lambda r: r.update(origin_summary={"vendored": {"passed": 2}}),
     ],

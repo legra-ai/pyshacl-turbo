@@ -184,7 +184,8 @@
     "origin": {
       "first-party": 2,
       "locally-corrected": 1,
-      "vendored": 408
+      "locally-served": 8,
+      "vendored": 400
     },
     "outcomes": {
       "pyshacl-turbo": {
@@ -194,17 +195,23 @@
         "locally-corrected": {
           "passed": 1
         },
+        "locally-served": {
+          "passed": 8
+        },
         "vendored": {
-          "passed": 408
+          "passed": 400
         }
       },
       "pyshacl": {
         "locally-corrected": {
           "passed": 1
         },
+        "locally-served": {
+          "passed": 8
+        },
         "vendored": {
           "failed": 2,
-          "passed": 408
+          "passed": 400
         }
       }
     }

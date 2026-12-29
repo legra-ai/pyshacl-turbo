@@ -12,8 +12,11 @@
     "locally-corrected": {
       "passed": 1
     },
+    "locally-served": {
+      "passed": 8
+    },
     "vendored": {
-      "passed": 408
+      "passed": 400
     }
   },
   "collection_errors": [],
@@ -127,7 +130,8 @@
     {
       "id": "test/issues/test_098.py::test_98",
       "status": "passed",
-      "origin": "vendored"
+      "origin": "locally-served",
+      "local_web": "files of our own"
     },
     {
       "id": "test/issues/test_108.py::test_108",
@@ -212,7 +216,8 @@
     {
       "id": "test/issues/test_154.py::test_154",
       "status": "passed",
-      "origin": "vendored"
+      "origin": "locally-served",
+      "local_web": "files of our own"
     },
     {
       "id": "test/issues/test_160.py::test_160_1",
@@ -373,12 +378,14 @@
     {
       "id": "test/test_cmdline.py::test_cmdline_web",
       "status": "passed",
-      "origin": "vendored"
+      "origin": "locally-served",
+      "local_web": "pySHACL's files"
     },
     {
       "id": "test/test_cmdline.py::test_cmdline_jsonld",
       "status": "passed",
-      "origin": "vendored"
+      "origin": "locally-served",
+      "local_web": "pySHACL's files"
     },
     {
       "id": "test/test_cmdline_rules.py::test_cmdline_rules",
@@ -683,22 +690,26 @@
     {
       "id": "test/test_extra.py::test_web_retrieve",
       "status": "passed",
-      "origin": "vendored"
+      "origin": "locally-served",
+      "local_web": "pySHACL's files"
     },
     {
       "id": "test/test_extra.py::test_web_retrieve_fail",
       "status": "passed",
-      "origin": "vendored"
+      "origin": "locally-served",
+      "local_web": "pySHACL's files"
     },
     {
       "id": "test/test_extra.py::test_owl_imports",
       "status": "passed",
-      "origin": "vendored"
+      "origin": "locally-served",
+      "local_web": "pySHACL's files"
     },
     {
       "id": "test/test_extra.py::test_owl_imports_fail",
       "status": "passed",
-      "origin": "vendored"
+      "origin": "locally-served",
+      "local_web": "pySHACL's files"
     },
     {
       "id": "test/test_extra.py::test_sparql_message_subst",

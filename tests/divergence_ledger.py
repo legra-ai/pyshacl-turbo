@@ -52,6 +52,7 @@ class Origin(enum.StrEnum):
 
     VENDORED = "vendored"
     LOCALLY_CORRECTED = "locally-corrected"
+    LOCALLY_SERVED = "locally-served"
     FIRST_PARTY = "first-party"
 
 

@@ -167,8 +167,9 @@ def render(summary: dict) -> str:
         "",
         f"SHACL 1.2 relations to pySHACL: {relations}. Not-run reasons: {reasons}.",
         "Upstream outcomes are split by origin: only vendored cases are upstream",
-        "passes; the issue-70 fixture is locally corrected and two cases run",
-        "first-party native equivalents. Every difference from pySHACL is listed in",
+        "passes; the issue-70 fixture is locally corrected, eight cases read their",
+        "web files from a local server and two cases run first-party native",
+        "equivalents. Every difference from pySHACL is listed in",
         f"[tests/divergences.toml]({BLOB}/tests/divergences.toml) ([ADR 0047]({ADR_LINK})).",
     ]
     return "\n".join([BEGIN, *rows, *types, *notes, END])
