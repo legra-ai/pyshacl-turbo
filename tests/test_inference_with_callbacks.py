@@ -368,9 +368,10 @@ def test_a_function_in_sparql_is_no_callback(kind, text, place, use_shapes, extr
     )
 
 
+@pytest.mark.parametrize("target", ["sh:targetClass ex:C", "sh:targetNode ex:a"])
 @pytest.mark.parametrize("kind", KINDS)
-def test_a_function_that_nothing_declares_is_the_error_of_pyshacl(kind):
-    shapes = VALUE + FUNCTION
+def test_a_function_that_nothing_declares_is_the_error_of_pyshacl(kind, target):
+    shapes = VALUE + FUNCTION.replace("sh:targetClass ex:C", target)
     with pytest.raises(pyshacl.errors.ReportableRuntimeError, match="was not defined"):
         _reference(LITERAL + SCHEMA, shapes)
     with pytest.raises(turbo.errors.ReportableRuntimeError, match="was not defined"):
