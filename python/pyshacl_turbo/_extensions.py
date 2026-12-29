@@ -149,7 +149,10 @@ class ExtensionHost:
 
     def call_function(self, data, name, arguments):
         function, _ = self._function(name)
-        return _optional_record(function(data, *(_optional_term(a) for a in arguments)))
+        value = function(data, *(_optional_term(a) for a in arguments))
+        # A SHACL-JS function that returns an RDF term gives the object that stands for the term
+        # in JavaScript. pySHACL uses that object itself, and so an IRI made from its repr().
+        return _optional_record(getattr(value, "inner", value))
 
     # Targets
     def targets(self, data, shape, declaration):
