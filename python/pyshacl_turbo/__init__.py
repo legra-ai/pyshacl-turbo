@@ -13,6 +13,7 @@ from pathlib import Path
 
 from rdflib import BNode, Literal, URIRef
 from rdflib.graph import Dataset, Graph
+from rdflib.util import from_n3
 
 from . import _native
 from ._extensions import ExtensionHost, javascript_available
@@ -151,6 +152,7 @@ def _on_selected_shapes(method):
         if use_shapes and not _all_references:
             program = program._select(use_shapes)
         if _all_references:
+            program._require_shapes(use_shapes)
             kwargs["_exact_terms"] = True
         return method(program, *args, use_shapes=use_shapes, **kwargs)
 
@@ -642,6 +644,20 @@ class CompiledShapes:
 
     _validate = validate
     validate = _restore_selected_failure(validate)
+
+    def _require_shapes(self, nodes):
+        """Raise pySHACL's error for a node that this program has no shape for.
+
+        The engine finds nothing to check for such a node, so that the data would
+        seem to conform.
+        """
+        known = {from_n3(term) for term in self._native.shape_nodes()}
+        for node in nodes:
+            if node not in known:
+                raise ShapeLoadError(
+                    f"Shape {node.n3()} does not exist in the SHACL ShapesGraph.",
+                    "https://www.w3.org/TR/shacl/#shapes-graph",
+                )
 
     def _select(self, use_shapes):
         """This program limited to ``use_shapes``, as pySHACL loads a selection.

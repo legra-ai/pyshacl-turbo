@@ -195,7 +195,10 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   `pyshacl.validator` and `pyshacl.rule_expand_runner`. `Shape` and
   `ShapesGraph` carry pySHACL's members and signatures: `Shape.validate` runs
   natively for IRI and blank-node shapes and for IRI, blank-node and literal
-  focus nodes, and returns pySHACL's `(conforms, results)`;
+  focus nodes, and returns pySHACL's `(conforms, results)`. For a node that the
+  shapes graph has no shape for it raises the `ShapeLoadError` that
+  `use_shapes` raises: pySHACL checks nothing and says that the data conforms,
+  unless the node has constraints without being declared or used as a shape;
   `value_nodes`, `focus_nodes_sparql`, `advanced_target` and
   `find_custom_constraints` are pySHACL's code. The `ShapesGraph` function and
   target-type registries and `enable_js` behave as in pySHACL, and the native
