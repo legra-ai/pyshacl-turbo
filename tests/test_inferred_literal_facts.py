@@ -296,3 +296,53 @@ def test_rdf_1_2_terms_of_a_pyoxigraph_store_are_kept(value):
     assert before <= set(store)
     node, name = pyoxigraph.NamedNode("http://e/a"), pyoxigraph.NamedNode("http://e/q")
     assert term.object in {quad.object for quad in store.quads_for_pattern(node, name, None)}
+
+
+MORE_FACTS = {
+    "subproperty": "ex:p rdfs:subPropertyOf ex:pp . ex:pp rdfs:range ex:Val .",
+    "all-values": """ex:a a ex:R . ex:R a owl:Restriction ; owl:onProperty ex:p ;
+      owl:allValuesFrom ex:Val .""",
+    "inverse": "ex:inverse owl:inverseOf ex:p . ex:inverse rdfs:domain ex:Val .",
+}
+MORE_SHAPES = {
+    "implicit-class": "ex:Val a sh:NodeShape , rdfs:Class ; sh:nodeKind sh:IRI .",
+    "inverse-path": """ex:S a sh:NodeShape ; sh:targetNode ex:Val ;
+      sh:property [ sh:path [ sh:inversePath rdf:type ] ; sh:maxCount 0 ] .""",
+    "sparql-target": """ex:S a sh:NodeShape ; sh:nodeKind sh:IRI ; sh:target [ a sh:SPARQLTarget ;
+      sh:select "SELECT ?this WHERE { ?this a <http://e/Val> }" ] .""",
+    "rule": """ex:S a sh:NodeShape ; sh:targetClass ex:Val ; sh:rule [ a sh:TripleRule ;
+        sh:subject ex:a ; sh:predicate ex:bad ; sh:object ex:o ] .
+      ex:T a sh:NodeShape ; sh:targetNode ex:a ;
+        sh:property [ sh:path ex:bad ; sh:maxCount 0 ] .""",
+}
+
+
+def _own_graph(text):
+    return Graph().parse(data=text, format="turtle")
+
+
+def _named(text):
+    data = Dataset(default_union=True)
+    data.graph(URIRef("http://e/g")).parse(data=text, format="turtle")
+    return data
+
+
+@pytest.mark.parametrize("make", [str, _own_graph, _named])
+@pytest.mark.parametrize("value", ['"x"', '"x"@en', "5", '"x"^^ex:dt'])
+@pytest.mark.parametrize("name", MORE_SHAPES)
+@pytest.mark.parametrize("fact", MORE_FACTS)
+def test_every_kind_of_fact_reaches_every_kind_of_shape(fact, name, value, make):
+    """``conftest.py`` turns the aliases off, so RDFLib's own graphs hold this data."""
+    prefixes = PREFIXES + (
+        "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+        "@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n"
+    )
+    data = prefixes + f"ex:a ex:p {value} .\n" + MORE_FACTS[fact]
+    options = {
+        "shacl_graph": prefixes + MORE_SHAPES[name],
+        "inference": "rdfs" if fact == "subproperty" else "owlrl",
+        "advanced": True,
+    }
+    expected = _results(pyshacl.validate(data, **options))
+    assert expected[0] is False
+    assert _results(turbo.validate(make(data), **options)) == expected
