@@ -229,7 +229,7 @@ harness and the divergence ledger:
 | W3C SHACL 1.2 | 933 | 5 error, 44 fail, 670 not-run, 214 pass | 11 error, 69 fail, 670 not-run, 183 pass | 31 / 2 |
 | pySHACL upstream | 411 | first-party: 2 passed; locally-corrected: 1 passed; locally-served: 8 passed; vendored: 400 passed | locally-corrected: 1 passed; locally-served: 8 passed; vendored: 2 failed, 400 passed | 2 / 0 |
 | Direct API/CLI contract | 66 | 3 different, 61 equal, 1 reference_error, 1 reference_timeout (compared with pySHACL) | — | 5 / 0 |
-| pySHACL commands (exit codes) | 28 | 4 different, 24 same (compared with pySHACL) | — | 4 / 0 |
+| pySHACL commands (exit codes) | 30 | 6 different, 24 same (compared with pySHACL) | — | 6 / 0 |
 
 W3C SHACL 1.2 by test type (not-run cases are counted, with a typed reason):
 
