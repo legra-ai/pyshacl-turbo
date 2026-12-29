@@ -205,11 +205,36 @@ class ExtensionHost:
 
     def _applicable(self, shape):
         found = []
-        for component in self._components():
+        components = self._components()
+        if self.js:
+            # Only their validator in JavaScript suits this shape.
+            others = (c for c in self.sg.custom_constraints if c not in components)
+            components = components + [
+                _in_javascript(c) for c in others if self._needs_javascript(c, shape)
+            ]
+        for component in components:
             mandatory = (p for p in component.parameters if not p.optional)
             if all(_has(self.sg.objects(shape, p.path())) for p in mandatory):
                 found.append(component)
         return found
+
+    def _needs_javascript(self, component, shape):
+        """Whether a component that has SPARQL has only JavaScript for this kind of shape."""
+        graph = self.sg.graph
+        role = (
+            component.property_validators
+            if _has(graph.objects(shape, SH.path))
+            else component.node_validators
+        )
+        suitable = role | component.validators
+        return bool(suitable) and not any(_in_sparql(graph, v) for v in suitable)
+
+    def runs_validator(self, shape, component):
+        """Whether this host evaluates a component that has only JavaScript for `shape`.
+
+        The engine asks this for each such component. Without JavaScript it is ignored.
+        """
+        return self.js
 
     def constrains(self, shape):
         node = term(shape)
@@ -255,12 +280,44 @@ def _optional_term(value):
 
 
 def _python_components(components):
-    """Custom constraint components the native engine does not evaluate itself."""
-    from pyshacl_turbo_ported.constraints.sparql.sparql_based_constraint_components import (
-        SPARQLConstraintComponent,
+    """Custom constraint components the native engine does not evaluate itself.
+
+    The engine evaluates each component that has a validator in SPARQL, in whatever role. The
+    class that pySHACL gives a component cannot tell: it depends on the order of a set when a
+    component, as in DASH, has validators in SPARQL and in JavaScript.
+    """
+    return [c for c in components if not any(_in_sparql(c.sg.graph, v) for v in _validators(c))]
+
+
+def _in_javascript(component):
+    """The same component with its validators in JavaScript only."""
+    from pyshacl_turbo_ported.extras.js.constraint_component import JSConstraintComponent
+
+    graph = component.sg.graph
+    roles = (component.validators, component.node_validators, component.property_validators)
+    return JSConstraintComponent(
+        component.sg,
+        component.node,
+        component.parameters,
+        *({v for v in role if not _in_sparql(graph, v)} for role in roles),
     )
 
-    return [c for c in components if not isinstance(c, SPARQLConstraintComponent)]
+
+def _validators(component):
+    # A component registered in Python may have lists.
+    yield from component.validators
+    yield from component.node_validators
+    yield from component.property_validators
+
+
+def _in_sparql(graph, validator):
+    """Whether a validator is in SPARQL, read as pySHACL's component factory does."""
+    types = set(graph.objects(validator, RDF.type))
+    if types & {SH.SPARQLAskValidator, SH.SPARQLSelectValidator}:
+        return True
+    return SH.JSValidator not in types and (
+        _has(graph.objects(validator, SH.ask)) or _has(graph.objects(validator, SH.select))
+    )
 
 
 def _result(report):
