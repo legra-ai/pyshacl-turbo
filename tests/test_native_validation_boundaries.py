@@ -1,5 +1,9 @@
 """Invalid executable SHACL declarations must fail during compilation."""
 
+import logging
+from functools import partial
+from uuid import uuid4
+
 import pyshacl_turbo as turbo
 import pytest
 from rdflib import Graph
@@ -22,7 +26,6 @@ from rdflib import Graph
         'sh:uniqueLang "invalid"',
         'sh:closed "invalid"',
         "sh:closed true; sh:ignoredProperties (1)",
-        "sh:property ex:MissingPath",
         "sh:sparql [sh:select 1]",
         'sh:sparql [sh:select "ASK {}"]',
         "sh:target [a sh:SPARQLTarget]",
@@ -45,6 +48,33 @@ def test_invalid_executable_declarations_fail_before_use(declaration):
     """
     with pytest.raises((ValueError, NotImplementedError)):
         turbo.compile_shapes(Graph().parse(data=source, format="turtle"), advanced=True)
+
+
+@pytest.mark.parametrize("compiled", [True, False])
+@pytest.mark.parametrize("target", ["sh:targetNode ex:s", "sh:targetClass ex:Unused"])
+def test_a_missing_property_shape_warns_and_fails_only_for_a_node_that_needs_it(
+    target, compiled, caplog
+):
+    # A name of its own: equal shapes are compiled, and warned about, only once.
+    missing = f"MissingPath{uuid4().hex}"
+    source = f"""@prefix sh: <http://www.w3.org/ns/shacl#>.
+    @prefix ex: <https://example.org/>.
+    ex:S a sh:NodeShape; {target}; sh:property ex:{missing}.
+    """
+    shapes = Graph().parse(data=source, format="turtle")
+    validate = partial(turbo.validate, Graph(), shacl_graph=shapes)
+    with caplog.at_level(logging.WARNING, logger="rdflib_turbo.shacl"):
+        if compiled:
+            validate = partial(turbo.compile_shapes(shapes).validate, Graph())
+            assert missing in caplog.text
+        if "targetNode" in target:
+            with pytest.raises(ValueError, match=missing):
+                validate()
+        else:
+            assert validate()[0]
+    [warning] = [record.getMessage() for record in caplog.records]
+    assert "<https://example.org/S>" in warning
+    assert f"<https://example.org/{missing}>" in warning
 
 
 def test_invalid_length_declarations_raise_the_reference_constraint_error():

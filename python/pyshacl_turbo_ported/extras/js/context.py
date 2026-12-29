@@ -567,14 +567,16 @@ class SHACLJSContext(object):
                 return None
         elif isinstance(res, (Literal, URIRef, BNode)):
             pass
+        elif isinstance(res, bool):
+            # Before the numbers, since a bool is an int in Python. pySHACL 0.40.2 gives
+            # "True" with the declared type.
+            res = Literal(res)
         elif return_type is not None and isinstance(res, (int, float)):
             lex = str(res)
             res = Literal(lex, datatype=return_type, normalize=False)
         elif isinstance(res, (float, Decimal)):
             res = Literal(str(res), datatype=XSD["decimal"])
-        elif isinstance(res, bool):
-            res = Literal(res, datatype=XSD["boolean"])
-        elif isinstance(res, (int, float, str, bytes, bool)):
+        elif isinstance(res, (int, float, str, bytes)):
             res = Literal(res, datatype=return_type, normalize=False)
         return res
 

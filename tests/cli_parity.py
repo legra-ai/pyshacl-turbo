@@ -20,6 +20,13 @@ from pathlib import Path
 from upstream_support.process_launch import Popen
 
 PREFIXES = "@prefix ex: <urn:cli:> .\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n"
+# "DIRECTORY" becomes the directory of the files.
+JAVASCRIPT = (
+    "ex:yes a sh:JSFunction; sh:jsFunctionName 'yes'; "
+    "sh:parameter [sh:path <http://example.org/x>]; "
+    "sh:returnType <http://www.w3.org/2001/XMLSchema#TYPE>; sh:jsLibrary [sh:jsLibraryURL "
+    "'DIRECTORY/library.js'^^<http://www.w3.org/2001/XMLSchema#anyURI>].\n"
+)
 FILES = {
     "valid.ttl": PREFIXES + 'ex:s ex:p "v" .\n',
     "invalid.ttl": PREFIXES + 'ex:s ex:q "v" .\n',
@@ -29,6 +36,14 @@ FILES = {
     + "ex:S sh:targetNode ex:s; sh:rule [a sh:TripleRule; sh:subject sh:this; "
     "sh:predicate ex:d; sh:object true].\n",
     "bad.ttl": PREFIXES + "ex:a ex:b",
+    "library.js": "function yes($x) { return true; }\n",
+    "expression.ttl": PREFIXES
+    + JAVASCRIPT.replace("TYPE", "boolean")
+    + "ex:S a sh:NodeShape; sh:targetNode ex:s; sh:expression [ex:yes (sh:this)].\n",
+    "filter.ttl": PREFIXES
+    + JAVASCRIPT.replace("TYPE", "integer")
+    + "ex:S a sh:NodeShape; sh:targetNode ex:s; sh:sparql [sh:select "
+    "'SELECT $this WHERE { $this ?p ?o FILTER(<urn:cli:yes>(?o)) }'].\n",
 }
 
 
@@ -76,6 +91,8 @@ class CliCase:
     environ: tuple[tuple[str, str], ...] = ()
     # Hide Sanic, as in an installation without the http extra; test_http_server starts it.
     without_http: bool = False
+    # pyduktape2 publishes wheels only up to CPython 3.13.
+    needs_javascript: bool = False
 
     def argv(self, directory: Path) -> list[str]:
         return [str(directory / arg) if arg in FILES else arg for arg in self.arguments]
@@ -119,6 +136,7 @@ def run(argv: list[str], env: Mapping[str, str]) -> Outcome:
 
 def write_files(directory: Path) -> None:
     for name, body in FILES.items():
+        body = body.replace("DIRECTORY", directory.as_uri())
         (directory / name).write_text(body, encoding="utf-8")
 
 
@@ -156,6 +174,18 @@ CASES = (
         without_http=True,
     ),
     CliCase("validate/rules-option", V, ("--rules", "valid.ttl", "-s", "rules.ttl")),
+    CliCase(
+        "validate/javascript-expression",
+        V,
+        ("valid.ttl", "-s", "expression.ttl", "--js", "--advanced"),
+        needs_javascript=True,
+    ),
+    CliCase(
+        "validate/javascript-boolean-as-integer",
+        V,
+        ("valid.ttl", "-s", "filter.ttl", "--js", "--advanced"),
+        needs_javascript=True,
+    ),
     CliCase("rules/expand", R, ("valid.ttl", "-s", "rules.ttl")),
     CliCase("rules/expand-nt", R, ("valid.ttl", "-s", "rules.ttl", "-f", "nt")),
     CliCase("rules/no-data", R, ()),

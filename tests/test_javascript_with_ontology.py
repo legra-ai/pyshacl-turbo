@@ -153,6 +153,28 @@ def test_a_dataset_holds_the_ontology_in_a_graph_of_its_own(dataset, shapes):
     assert len(data.graph(EX.g)) == 3
 
 
+@pytest.mark.parametrize("unused", ["", ":library a sh:JSLibrary ."])
+@pytest.mark.parametrize("call", ["validate", "shacl_rules"])
+@pytest.mark.parametrize("dataset", [Dataset, NativeDataset])
+def test_equal_names_of_blank_nodes_in_a_dataset_and_the_ontology(dataset, call, unused):
+    """`_:b0` in the data and `_:b0` in the ontology are two nodes."""
+    shapes = f""":S a sh:NodeShape ; sh:targetClass :Child ;
+        sh:property [ sh:path rdfs:label ; sh:maxCount 0 ] . {unused}"""
+
+    def run(package, graph):
+        data, ontology = graph(), Graph()
+        data.add((BNode("b0"), RDF.type, EX.Child))
+        ontology.add((BNode("b0"), RDFS.label, Literal("another node")))
+        options = {"shacl_graph": read(shapes), "ont_graph": ontology, "inplace": True}
+        if call == "validate":
+            assert package.validate(data, **options)[0] is True
+        else:
+            package.shacl_rules(data, **options)
+        return len({quad[0] for quad in data.quads((None, None, None, None))})
+
+    assert run(pyshacl_turbo, dataset) == run(pyshacl, Dataset) == 2
+
+
 @needs_javascript
 @pytest.mark.parametrize("call", ["validate", "shacl_rules"])
 def test_in_place_the_graph_gets_the_prefixes_of_the_ontology(call, shapes):
@@ -239,7 +261,8 @@ def test_the_command_line(arguments, tmp_path, shapes):
     assert outcome == [1, 1]
 
 
-# None of these runs: pySHACL ignores them with js=False, and here nothing uses them.
+# None of these runs: pySHACL ignores them with js=False. Only the constraint is in use, so
+# only that one needs the route through Python.
 UNUSED = {
     "library": ":library a sh:JSLibrary .",
     "function": """:f a sh:JSFunction ; sh:parameter [ sh:path :x ] ;
@@ -321,13 +344,13 @@ def registered(text=VALUE):
 @pytest.mark.parametrize("inference", INFERENCES)
 @pytest.mark.parametrize("graph", [NativeGraph, NativeDataset])
 @pytest.mark.parametrize(
-    "kind", ["unused", "registered", pytest.param("js=True", marks=needs_javascript)]
+    "kind", ["used", "registered", pytest.param("js=True", marks=needs_javascript)]
 )
 def test_inference_is_refused_instead_of_wrongly_conforming(
     kind, graph, inference, ontology, inplace
 ):
     shapes = {
-        "unused": lambda: read(VALUE + UNUSED["library"]),
+        "used": lambda: read(VALUE + UNUSED["constraint"]),
         "registered": registered,
         "js=True": lambda: read(VALUE),
     }[kind]()
@@ -357,10 +380,26 @@ def test_rules_with_inference_are_refused_too(inference, ontology):
     ):
         pyshacl_turbo.shacl_rules(
             read(LITERAL if ontology else LITERAL + RANGE, NativeGraph),
-            shacl_graph=read(MARK + UNUSED["library"]),
+            shacl_graph=read(MARK + UNUSED["constraint"]),
             inference=inference,
             **options,
         )
+
+
+@pytest.mark.parametrize("ontology", [False, True])
+@pytest.mark.parametrize("inference", INFERENCES)
+@pytest.mark.parametrize("graph", [NativeGraph, NativeDataset])
+@pytest.mark.parametrize("unused", sorted(set(UNUSED) - {"constraint"}))
+def test_inference_works_with_javascript_that_no_shape_uses(unused, graph, inference, ontology):
+    options = {"inference": inference, **({"ont_graph": read(RANGE)} if ontology else {})}
+    text = LITERAL if ontology else LITERAL + RANGE
+    shapes = read(VALUE + UNUSED[unused])
+    assert pyshacl_turbo.validate(read(text, graph), shacl_graph=shapes, **options)[0] is False
+    expanded = pyshacl_turbo.shacl_rules(
+        read(text, graph), shacl_graph=read(MARK + UNUSED[unused]), **options
+    )
+    found = (EX.a, EX.found, Literal("x"))
+    assert any(quad[:3] == found for quad in expanded.quads((*found, None)))
 
 
 @pytest.mark.parametrize("inference", INFERENCES)
