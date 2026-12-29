@@ -105,7 +105,9 @@ def test_each_component_gives_one_result_in_every_process(tmp_path):
     """The order of a set of RDFLib terms differs between processes."""
     library = tmp_path / "library.js"
     library.write_text(LIBRARY)
-    wrong = {}
+    # Here too, not only in the other processes, whose coverage is not measured.
+    here = all_results(library.as_uri())
+    wrong = {name: result for name, result in here.items() if result != expected(name)}
     for seed in range(20):
         run = subprocess.run(
             [sys.executable, __file__, library.as_uri()],
