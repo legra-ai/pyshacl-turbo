@@ -180,14 +180,13 @@ def test_a_dash_test_case(kind, value, tmp_path):
 
 @pytest.mark.parametrize("operation", ["validate", "shacl_rules"])
 @pytest.mark.parametrize("kind", ["rdflib-graph", "rdflib-dataset"])
-def test_functions_in_python_still_run(kind, operation, tmp_path):
+def test_a_function_in_python_that_no_shape_calls(kind, operation, tmp_path):
     shapes = turbo.ShapesGraph(Graph().parse(data=PREFIXES + RULES, format="turtle"))
     shapes.add_shacl_function("http://e/f", print, ())
     options = {"shacl_graph": shapes, "inference": "rdfs", "advanced": True, "inplace": True}
     data = _data(kind, tmp_path)
     getattr(turbo, operation)(data, **options)
-    # Python functions need a graph of RDFLib, which has no facts about literals.
-    assert _found(data) == ["blank node"]
+    assert _found(data) == ["blank node", "x"]
 
 
 @pytest.mark.parametrize("kind", ["text", "file", "rdflib-graph", "native-graph"])

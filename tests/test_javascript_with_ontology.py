@@ -256,9 +256,14 @@ def test_the_command_line(arguments, tmp_path, shapes):
             text=True,
             check=False,
         )
+        if package == "pyshacl_turbo" and "rdfs" in arguments:
+            # The data has literals, so the JavaScript would miss inferred facts.
+            assert "Inference (rdfs) is not supported yet" in run.stderr
+            assert run.returncode not in (0, 1)
+            continue
         json.loads(run.stdout)
         outcome.append(run.returncode)
-    assert outcome == [1, 1]
+    assert set(outcome) == {1}
 
 
 # None of these runs: pySHACL ignores them with js=False. Only the constraint is in use, so
@@ -344,28 +349,46 @@ def registered(text=VALUE):
 @pytest.mark.parametrize("inference", INFERENCES)
 @pytest.mark.parametrize("graph", [NativeGraph, NativeDataset])
 @pytest.mark.parametrize(
-    "kind", ["used", "registered", pytest.param("js=True", marks=needs_javascript)]
+    "kind", ["ignored", "registered", pytest.param("js=True", marks=needs_javascript)]
 )
-def test_inference_is_refused_instead_of_wrongly_conforming(
-    kind, graph, inference, ontology, inplace
-):
+def test_inference_works_when_nothing_is_called(kind, graph, inference, ontology, inplace):
     shapes = {
-        "used": lambda: read(VALUE + UNUSED["constraint"]),
+        "ignored": lambda: read(VALUE + UNUSED["constraint"]),
         "registered": registered,
         "js=True": lambda: read(VALUE),
     }[kind]()
     data = read(LITERAL if ontology else LITERAL + RANGE, graph)
+    options = {"ont_graph": read(RANGE)} if ontology else {}
+    outcome = pyshacl_turbo.validate(
+        data,
+        shacl_graph=shapes,
+        inference=inference,
+        inplace=inplace,
+        js=kind == "js=True",
+        **options,
+    )
+    assert outcome[0] is False
+
+
+@needs_javascript
+@pytest.mark.parametrize("inplace", [False, True])
+@pytest.mark.parametrize("ontology", [False, True])
+@pytest.mark.parametrize("inference", INFERENCES)
+@pytest.mark.parametrize("graph", [Graph, NativeGraph, NativeDataset])
+@pytest.mark.parametrize("function", ["validate", "shacl_rules"])
+def test_inference_is_refused_when_javascript_is_called(
+    function, graph, inference, ontology, inplace
+):
+    data = read(LITERAL if ontology else LITERAL + RANGE, graph)
     before = set(data.quads()) if graph is NativeDataset else set(data)
     options = {"ont_graph": read(RANGE)} if ontology else {}
-    with pytest.raises(
-        NotImplementedError, match="Take the JavaScript and the registered functions"
-    ):
-        pyshacl_turbo.validate(
+    with pytest.raises(NotImplementedError, match="Take the JavaScript and the registered"):
+        getattr(pyshacl_turbo, function)(
             data,
-            shacl_graph=shapes,
+            shacl_graph=read(VALUE + UNUSED["constraint"]),
             inference=inference,
             inplace=inplace,
-            js=kind == "js=True",
+            js=True,
             **options,
         )
     assert before == (set(data.quads()) if graph is NativeDataset else set(data))
@@ -373,17 +396,15 @@ def test_inference_is_refused_instead_of_wrongly_conforming(
 
 @pytest.mark.parametrize("ontology", [False, True])
 @pytest.mark.parametrize("inference", INFERENCES)
-def test_rules_with_inference_are_refused_too(inference, ontology):
+def test_rules_with_inference_ignore_javascript_that_is_not_run(inference, ontology):
     options = {"ont_graph": read(RANGE)} if ontology else {}
-    with pytest.raises(
-        NotImplementedError, match="Take the JavaScript and the registered functions"
-    ):
-        pyshacl_turbo.shacl_rules(
-            read(LITERAL if ontology else LITERAL + RANGE, NativeGraph),
-            shacl_graph=read(MARK + UNUSED["constraint"]),
-            inference=inference,
-            **options,
-        )
+    expanded = pyshacl_turbo.shacl_rules(
+        read(LITERAL if ontology else LITERAL + RANGE, NativeGraph),
+        shacl_graph=read(MARK + UNUSED["constraint"]),
+        inference=inference,
+        **options,
+    )
+    assert (EX.a, EX.found, Literal("x")) in expanded
 
 
 @pytest.mark.parametrize("ontology", [False, True])
@@ -413,7 +434,7 @@ def test_rules_with_inference_ignore_an_unused_registered_function(inference):
 def test_rules_with_inference_refuse_a_registered_function_that_they_use():
     rule = MARK.replace("sh:object sh:this", "sh:object [ :f ( sh:this ) ]")
     data = read(LITERAL + RANGE, NativeGraph)
-    with pytest.raises(Exception, match="SHACLFunction .* was not defined"):
+    with pytest.raises(NotImplementedError, match="registered in Python as http://example.org/f"):
         pyshacl_turbo.shacl_rules(data, shacl_graph=registered(rule), inference="rdfs")
 
 

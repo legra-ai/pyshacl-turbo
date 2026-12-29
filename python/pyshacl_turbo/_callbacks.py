@@ -1,0 +1,117 @@
+"""Inference together with JavaScript or Python functions that a shape calls.
+
+Inference says something about literals, such as that ``"x"`` is an ``ex:Val``. The data that
+JavaScript and Python get has no place for that, so validation would miss violations without
+a word. Until rdflib-turbo can call them on its own graphs, such a call stops with an error.
+It goes on if the data has no literals: then inference has nothing to say about them.
+"""
+
+from uuid import uuid4
+
+from rdflib import Literal, URIRef
+from rdflib.graph import Dataset, Graph
+from rdflib.namespace import RDF, SH
+from rdflib_turbo import DirectionalLiteral, TripleTerm
+
+from ._inferred import _add, _rows
+from .graph_abstraction import DataGraph
+from .rdf import _decoded_dataset
+
+_VALIDATORS = (SH.validator, SH.nodeValidator, SH.propertyValidator)
+
+
+def mentions_javascript(graph):
+    """Whether a shapes graph has a constraint in JavaScript or names such a function."""
+    return (None, SH.js, None) in graph or (None, SH.jsFunctionName, None) in graph
+
+
+def inference_refused(inference, program, *, literals=False):
+    """The error for inference with a program whose shapes call JavaScript or Python."""
+    called = []
+    if program._uses_extensions and mentions_javascript(program.graph):
+        called.append("JavaScript")
+    shapes_graph = program._shapes_graph
+    names = shapes_graph._registered_in_use() if shapes_graph is not None else []
+    if names:
+        called.append(f"what is registered in Python as {', '.join(names)}")
+    called = " and ".join(called) or "a constraint component in Python"
+    return NotImplementedError(
+        f"Inference ({inference}) is not supported yet when validation has to call "
+        f"{called}{' and the data has literals' if literals else ''}: the inferred "
+        "data would be incomplete. Take the JavaScript and the registered functions out of the "
+        "shapes graph and leave out js=True; shapes that need them must be validated separately. "
+        "Without inference, violations that depend on inferred facts are missed."
+    )
+
+
+class HiddenJavaScript:
+    """A shapes graph whose JavaScript the engine doesn't notice.
+
+    ``sh:js`` gets a name that the engine doesn't know, because a report describes a blank
+    node with all its properties: `restore` puts ``sh:js`` back there. Validators and
+    functions in JavaScript are left out, as no report describes them.
+    """
+
+    def __init__(self, graph):
+        self._name = URIRef(f"{SH.js}{uuid4().hex}")
+        self.graph = Graph(bind_namespaces="none")
+        for prefix, namespace in graph.namespaces():
+            self.graph.bind(prefix, namespace)
+        in_javascript = set(graph.subjects(RDF.type, SH.JSValidator))
+        for s, p, o in graph.triples((None, None, None)):
+            if (p in _VALIDATORS and o in in_javascript) or (p, o) == (RDF.type, SH.JSFunction):
+                continue
+            self.graph.add((s, self._name if p == SH.js else p, o))
+
+    def restore(self, conforms, report, text):
+        for s, p, o in list(report.triples((None, self._name, None))):
+            report.remove((s, p, o))
+            report.add((s, SH.js, o))
+        name = str(self._name).removeprefix(str(SH))
+        return conforms, report, text.replace(name, "js")
+
+
+def _is_literal(term):
+    if isinstance(term, TripleTerm):
+        return any(map(_is_literal, (term.subject, term.predicate, term.object)))
+    return isinstance(term, (Literal, DirectionalLiteral))
+
+
+def has_literals(data, ontology=None):
+    """Whether the data or its ontology has a literal; reading stops at the first one."""
+    # Only a literal has a quotation mark in N-Triples.
+    if ontology is not None and '"' in ontology.source:
+        return True
+    return any(any(map(_is_literal, row[:3])) for row in _rows(data))
+
+
+def as_rdflib(data):
+    """A graph of rdflib-turbo as one of RDFLib, which JavaScript and Python functions get."""
+    if isinstance(data, Dataset):
+        result = _decoded_dataset("none")
+    else:
+        result = Graph(identifier=data.identifier, bind_namespaces="none")
+    _add(result, _rows(data))
+    for prefix, namespace in data.namespaces():
+        result.bind(prefix, namespace)
+    return result
+
+
+def for_callbacks(data, ontology, native, refused):
+    """The data and ontology for shapes that call JavaScript or Python, or an error.
+
+    `refused` makes that error; it is told whether literals are the reason.
+    """
+    if isinstance(data, DataGraph):
+        data = data.impl
+    # A store of rdflib-turbo that is no graph has no form that they can get.
+    if native and not isinstance(data, Graph):
+        raise refused()
+    if has_literals(data, ontology):
+        raise refused(literals=True)
+    if ontology is not None:
+        graph = Graph(bind_namespaces="none").parse(data=ontology.source, format="nt")
+        for prefix, namespace in ontology.namespaces:
+            graph.bind(prefix, namespace)
+        ontology = graph
+    return (as_rdflib(data) if native else data), ontology

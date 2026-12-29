@@ -224,7 +224,8 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   and its source distribution does not build, so on CPython 3.14 and later
   `js=True` warns, as pySHACL does, that the `js` extra is not satisfied, and
   runs without JavaScript. The upstream `test/test_js` cases run where
-  pyduktape2 is installed.
+  pyduktape2 is installed. With inference, JavaScript runs only for data without
+  literals; see below.
 
 - Report formatting is substantially closer but not byte-for-byte identical.
   The upstream blank-node description case and issue 286 now pass; see
@@ -264,8 +265,21 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 - Validation and rules use what inference says about literals, for example that
   the value `"x"` of a property is an instance of the class in its `rdfs:range`.
   That holds for every kind of data: text, files, graphs of RDFLib or
-  rdflib-turbo and pyoxigraph stores. With SHACL-JS or Python callbacks such
-  facts are still missing.
+  rdflib-turbo and pyoxigraph stores.
+- Inference stops with a `NotImplementedError` when the data or its ontology has
+  literals and a shape calls JavaScript, or a function, target type or constraint
+  component in Python. These get the data as a graph of RDFLib, which has no place
+  for what inference says about literals, so violations could be missed. Which
+  answers would be right can't be told beforehand. The error also comes if such a
+  shape turns out to have no focus nodes, because that is known only after
+  inference. It doesn't come for JavaScript or a function that no shape uses, for
+  deactivated shapes, for JavaScript that isn't run (without `js=True` or without
+  pyduktape2), or for data without literals. `CompiledShapes.validate` and
+  `CompiledShapes.shacl_rules` on a graph of rdflib-turbo, and a store of
+  rdflib-turbo that isn't a graph, get it without literals too. To go on, take the
+  JavaScript and the registered functions out of the shapes graph, leave out
+  `js=True`, and validate the shapes that need them separately and without
+  inference. That second validation misses violations that depend on inferred facts.
 - When a call with `inplace=True` stops with an error, for example because a rule
   can't be loaded, the caller's data stays unchanged. pySHACL has by then already
   added the ontology or inferred facts to it. Turbo keeps its own behaviour: an
