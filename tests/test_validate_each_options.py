@@ -83,13 +83,8 @@ def test_no_option_is_dropped(monkeypatch):
         for name in inspect.signature(pyshacl_turbo.validate).parameters
         if name not in skipped | {"conformance", "js", "debug", "shacl_graph", "ont_graph"}
     }
-    given |= {
-        "max_validation_depth": 7,
-        "js": True,
-        "debug": True,
-        "meta_shacl": True,
-        "check_dash_result": True,
-    }
+    given |= {"advanced": True, "inplace": True, "max_validation_depth": 7}
+    given |= {"js": True, "debug": True, "meta_shacl": True, "check_dash_result": True}
     given |= {"shacl_graph": graphs()[0], "ont_graph": graphs()[1]}
     pyshacl_turbo.validate(graphs(), multi_data_graphs_mode="validate_each", **given)
     assert {name: received.get(name) for name in given} == given

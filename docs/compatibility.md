@@ -310,6 +310,13 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   | `ex:S sh:or [ rdf:first ex:A ]`, a list without an end; also `sh:and` and `sh:xone` | the rules run | `ShapeLoadError` |
   | `ex:S sh:deactivated "x"`, or another value that is no boolean, such as `1` | the rules run | `ShapeLoadError` |
 
+- `validate` also accepts an empty list for `sh:and`, `sh:or` and `sh:xone`, which is a
+  [well-formed SHACL list](https://www.w3.org/TR/shacl/#dfn-shacl-list), and
+  `sh:qualifiedValueShape` without a count, which sets no limit. pySHACL raises a
+  `ShapeLoadError` and a `ConstraintLoadError`.
+- For a query of `sh:sparql` that can't be parsed, `validate` returns a
+  `ValidationFailure`, as it does for every other query that SHACL forbids. pySHACL
+  raises the `ParseException` of pyparsing.
 - `sh:lessThan` and `sh:lessThanOrEquals` compare values with `<` and `<=` of SPARQL.
   [SHACL section 4.5.3](https://www.w3.org/TR/shacl/#LessThanConstraintComponent) asks
   for a result for each pair where that isn't true or that can't be compared, and SPARQL
