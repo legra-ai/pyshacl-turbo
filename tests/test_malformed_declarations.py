@@ -2,6 +2,7 @@
 
 import pickle
 
+import pyshacl
 import pyshacl_turbo
 import pytest
 from pyshacl_turbo import errors
@@ -51,6 +52,27 @@ def test_both_kinds_of_except_catch_it(shapes, expected, native):
         assert raised.value.message in str(raised.value)
     if expected is errors.ReportableRuntimeError:
         assert not isinstance(raised.value, (errors.ShapeLoadError, errors.ConstraintLoadError))
+
+
+RULE = "[ a sh:TripleRule ; sh:subject sh:this ; sh:predicate :q ; sh:object %s ; sh:condition %s ]"
+
+
+@pytest.mark.parametrize("function", ["validate", "shacl_rules"])
+@pytest.mark.parametrize(
+    ("rule", "expected"),
+    [
+        (RULE % (":v", ":misspelled"), "RuleLoadError"),
+        # A list where an expression belongs calls a function that nobody declares.
+        (RULE.partition(" ; sh:condition")[0] % '( "a" 1 )' + " ]", "ReportableRuntimeError"),
+    ],
+)
+def test_a_rule_raises_the_class_of_pyshacl(function, rule, expected):
+    options = {"data_graph_format": "turtle", "shacl_graph_format": "turtle", "advanced": True}
+    shapes = PREFIXES + SHAPE + f"sh:rule {rule} ."
+    for package, module in ((pyshacl, pyshacl.errors), (pyshacl_turbo, errors)):
+        with pytest.raises(getattr(module, expected)) as raised:
+            getattr(package, function)(DATA, shacl_graph=shapes, **options)
+        assert type(raised.value).__name__ == expected
 
 
 def test_the_command_reports_it_with_the_status_of_pyshacl(tmp_path, capsys):

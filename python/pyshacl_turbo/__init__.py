@@ -214,8 +214,6 @@ def _failure_result(function):
             return function(*args, **kwargs)
         except ValidationFailure as failure:
             return False, failure, f"Validation Failure - {failure}"
-        except _native.ReportableRuntimeFailure as failure:
-            raise ReportableRuntimeError(str(failure)) from failure
 
     return wrapped
 
