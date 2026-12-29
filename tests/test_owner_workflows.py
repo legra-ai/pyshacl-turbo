@@ -290,6 +290,23 @@ finally:
     print("Consumer pytest API authority:", output.strip())
 
 
+def test_the_release_writer_creates_and_publishes_the_github_release():
+    """GitHub can refuse GITHUB_TOKEN if the workflow files differ from main's."""
+    steps = workflow("ci.yml")["jobs"]["publish"]["steps"]
+    writer = next(i for i, step in enumerate(steps) if step.get("id") == "writer")
+    release = next(
+        i
+        for i, step in enumerate(steps)
+        if step.get("uses", "").startswith("softprops/action-gh-release@")
+    )
+    assert writer < release
+    assert steps[writer]["with"]["permission-contents"] == "write"
+    assert steps[writer]["with"]["permission-workflows"] == "write"
+    assert steps[release]["with"]["token"] == "${{ steps.writer.outputs.token }}"
+    publication = next(step for step in steps if "--draft=false" in step.get("run", ""))
+    assert publication["env"]["GH_TOKEN"] == "${{ steps.writer.outputs.token }}"
+
+
 def test_release_metadata_check_uses_project_locked_twine():
     commands = [
         step.get("run", "")
