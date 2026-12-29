@@ -1,5 +1,33 @@
 [
   {
+    "run_id": "52487928307-1",
+    "platform": "macos-latest",
+    "date": "2026-12-29T09:39:11.087065+00:00",
+    "revision": "c4f79e085773a1219fae5995245372c1edf6a8d0",
+    "versions": {
+      "rdflib-turbo": "0.2.61",
+      "owlrl-turbo": "0.2.10",
+      "pyshacl-turbo": "0.10.48"
+    },
+    "report": "runs/52487928307-1/macos-latest/releases.md",
+    "raw": "runs/52487928307-1/macos-latest/releases.json.xz",
+    "workflow": "https://github.com/legra-ai/pyshacl-turbo/actions/runs/52487928307"
+  },
+  {
+    "run_id": "52487928307-1",
+    "platform": "ubuntu-latest",
+    "date": "2026-12-29T09:29:48.071952+00:00",
+    "revision": "c4f79e085773a1219fae5995245372c1edf6a8d0",
+    "versions": {
+      "owlrl-turbo": "0.2.10",
+      "pyshacl-turbo": "0.10.48",
+      "rdflib-turbo": "0.2.61"
+    },
+    "report": "runs/52487928307-1/ubuntu-latest/releases.md",
+    "raw": "runs/52487928307-1/ubuntu-latest/releases.json.xz",
+    "workflow": "https://github.com/legra-ai/pyshacl-turbo/actions/runs/52487928307"
+  },
+  {
     "run_id": "52472930623-1",
     "platform": "ubuntu-latest",
     "date": "2026-12-29T07:50:54.636865+00:00",
