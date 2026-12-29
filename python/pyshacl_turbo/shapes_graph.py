@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Iterable
+from copy import copy
 from threading import Lock
 from typing import ClassVar
 
@@ -53,6 +54,12 @@ class ShapesGraph(ShapesGraphRegistries):
         shapes = cls.__new__(cls)
         shapes._shares_graph = True
         shapes.__init__(graph, **options)
+        return shapes
+
+    def _with_graph(self, graph):
+        """These registered functions and target types, with other shapes."""
+        shapes = copy(self)
+        shapes.graph, shapes._compiled, shapes._node_shape_cache = graph, None, {}
         return shapes
 
     @property

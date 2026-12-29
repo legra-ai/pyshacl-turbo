@@ -39,7 +39,7 @@ from ._profiles import (
     result_policy,
     select,
 )
-from ._running import running_part
+from ._running import running_part, without_constraints
 from ._sources import Source, reads_once
 from ._writing import write_graph
 from .errors import ConstraintLoadError as ConstraintLoadError
@@ -308,14 +308,30 @@ def _compile_for_data(
     runtime = _shared_runtime(data_graph)
     if runtime is not None and (not rules or isinstance(data_graph, runtime.Dataset)):
         _check_shared_engine(runtime._native)
-    return CompiledShapes(
-        shacl_graph,
-        shacl_graph_format=shacl_graph_format,
-        advanced=advanced,
-        conditional_shapes=conditional_shapes,
-        conformance=conformance,
-        _use_shapes=use_shapes,
+    options = {
+        "advanced": advanced,
+        "conditional_shapes": conditional_shapes,
+        "conformance": conformance,
+        "_use_shapes": use_shapes,
+    }
+    try:
+        return CompiledShapes(shacl_graph, shacl_graph_format=shacl_graph_format, **options)
+    except (ReportableRuntimeError, ValidationFailure):
+        if not rules:
+            raise
+    # Rules don't look at the constraints of shapes, so one that cannot be used is no error.
+    # What else is wrong gives its error again.
+    given = shacl_graph if isinstance(shacl_graph, ShapesGraph) else None
+    graph = (
+        load_from_source(shacl_graph, rdf_format=shacl_graph_format)
+        if given is None
+        else given.graph
     )
+    selected = _expand_names(graph, use_shapes) if use_shapes else ()
+    part = without_constraints(graph, selected)
+    if given is not None:
+        part = given._with_graph(part)
+    return CompiledShapes(part, **options)
 
 
 def _document_source(data):

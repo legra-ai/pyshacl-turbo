@@ -298,6 +298,17 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   call logs a warning for each of them. A `sh:JSTarget` raises a
   `ReportableRuntimeError` that says what is missing; pySHACL raises
   `KeyError: 'type'`.
+- `shacl_rules` doesn't look at the constraints of shapes, as in pySHACL: a constraint
+  that `validate` can't use is no error there. What the condition of a rule uses is
+  checked.
+- `sh:lessThan` and `sh:lessThanOrEquals` compare values with `<` and `<=` of SPARQL.
+  [SHACL section 4.5.3](https://www.w3.org/TR/shacl/#LessThanConstraintComponent) asks
+  for a result for each pair where that isn't true or that can't be compared, and SPARQL
+  has no order for IRIs and blank nodes. So `sh:lessThan rdf:type` has a violation for
+  each type of a node. pySHACL 0.40.2 compares IRIs as texts, also with a string, and
+  raises a `ReportableRuntimeError` for a blank node.
+- pySHACL ignores options that it doesn't know. Turbo does too, and logs a warning with
+  the name of the option.
 - The condition of a SHACL rule must be a shape that the shapes graph describes;
   otherwise the rule stops with a `RuleLoadError`, as in pySHACL. Two differences
   are on purpose:

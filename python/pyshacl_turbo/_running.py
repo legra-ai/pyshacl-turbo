@@ -25,6 +25,13 @@ _FOR_RULES = _TARGETS | {
     *(RDF.type, RDFS.subClassOf, SH.path, SH.rule, SH.order, SH.deactivated),
 }
 
+# What pySHACL reads of each shape while it loads them, besides its targets.
+_OF_ANY_SHAPE = {
+    *(SH.path, SH["and"], SH["or"], SH.xone, SH.deactivated),
+    *(SH.alternativePath, SH.inversePath),
+    *(SH.oneOrMorePath, SH.zeroOrMorePath, SH.zeroOrOnePath),
+}
+
 
 def is_deactivated(graph, node):
     return any(value.toPython() is True for value in graph.objects(node, SH.deactivated))
@@ -55,6 +62,18 @@ def running_part(graph, selected=(), *, rules=False):
         seen.add(node)
         only = _FOR_RULES if node not in declared and is_deactivated(graph, node) else None
         _copy(graph, node, only, result, whole)
+    return result
+
+
+def without_constraints(graph, selected=()):
+    """These shapes for rules alone, which don't look at the constraints of a shape.
+
+    What makes a node a shape stays everywhere, as pySHACL loads all shapes before the rules run.
+    """
+    result = running_part(graph, selected, rules=True)
+    for subject, predicate, value in graph:
+        if predicate in _OF_ANY_SHAPE or predicate in RDF:
+            result.add((subject, predicate, value))
     return result
 
 
