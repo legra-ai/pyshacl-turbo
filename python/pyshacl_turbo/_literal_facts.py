@@ -17,7 +17,7 @@ import re
 from rdflib import BNode, Literal, URIRef, Variable
 from rdflib.graph import Dataset
 from rdflib.namespace import OWL, RDF, RDFS, SH, XSD
-from rdflib.paths import AlternativePath, InvPath, MulPath, NegatedPath, SequencePath
+from rdflib.paths import AlternativePath, InvPath, MulPath, NegatedPath, Path, SequencePath
 
 from ._inferred import _add, _rows
 from ._running import running_part
@@ -230,10 +230,47 @@ class Readers:
         """Whether a query of a function in Python can match a missing statement."""
         return self._query(text, True, []) is not None
 
+    def follows(self, subject, path, value):
+        """Whether this path of a function in Python can go by a missing statement."""
+        given = (Variable("s") if subject is None else subject, path)
+        return self._matches([(*given, Variable("v") if value is None else value)], True)
+
+    def _simpler(self, subject, path, value):
+        """The same pattern, without steps from or to a class that no literal has."""
+        while isinstance(path, (InvPath, SequencePath)):
+            if isinstance(path, InvPath):
+                subject, path, value = value, path.arg, subject
+                continue
+            steps = list(path.args)
+            if self._is_other_class(value):
+                while len(steps) > 1 and _is_to_superclasses(steps[-1]):
+                    steps.pop()
+                if steps == [RDF.type]:
+                    return subject, RDF.type, value
+                if steps[-1] == RDF.type:
+                    steps.pop()
+                    value = Variable("instance")
+                else:
+                    steps = list(path.args)
+            first = steps[0]
+            if (
+                len(steps) > 1
+                and self._is_other_class(subject)
+                and isinstance(first, InvPath)
+                and first.arg == RDF.type
+            ):
+                # Any name will do for its instances: none is a literal.
+                steps, subject = steps[1:], URIRef("urn:instance")
+            if len(steps) == len(path.args):
+                break
+            path = steps[0] if len(steps) == 1 else SequencePath(*steps)
+        return subject, path, value
+
     def _matches(self, triples, literal):
         """Whether a basic graph pattern can match a statement about a literal."""
         # Inference would have said more about a literal that has another class or property.
         no_literal = set() if literal else {_THIS}
+        triples = [self._simpler(*triple) for triple in triples]
         for subject, predicate, value in triples:
             other = isinstance(predicate, URIRef) and predicate not in _ABOUT_LITERALS
             if other or (predicate == RDF.type and self._is_other_class(value)):
@@ -252,10 +289,7 @@ class Readers:
     def _reaches(self, predicate, value):
         if isinstance(predicate, SequencePath) and predicate.args[0] == RDF.type:
             # rdf:type/rdfs:subClassOf*: a literal has no class that inference left out.
-            supers = all(
-                isinstance(step, MulPath) and step.path == RDFS.subClassOf
-                for step in predicate.args[1:]
-            )
+            supers = all(map(_is_to_superclasses, predicate.args[1:]))
             return not supers or not self._is_other_class(value)
         if predicate == RDF.type:
             return not self._is_other_class(value)
@@ -270,6 +304,10 @@ class Readers:
 
 _TARGET_WHERE = URIRef(f"{SH}targetWhere")
 _SPARQL_EXPRESSION = URIRef(f"{SH}sparqlExpr")
+
+
+def _is_to_superclasses(step):
+    return isinstance(step, MulPath) and step.path == RDFS.subClassOf
 
 
 def _reaches_backwards(predicate):
@@ -325,22 +363,37 @@ class Watch:
         self._classes = classes
         # They asked for what is missing; or they read everything, which may not matter.
         self.asked = self.seen = False
+        # What to do if a function has kept the data and reads it after its call.
+        self.afterwards = None
 
     def pattern(self, subject, predicate, value):
         if subject is predicate is value is None:
-            self.seen = True
+            self.anything()
+        elif isinstance(predicate, Path):
+            if self._readers.follows(subject, predicate, value):
+                self._ask()
         elif (
             (subject is None or isinstance(subject, Literal))
             and (not isinstance(predicate, URIRef) or predicate in _ABOUT_LITERALS)
             and (value is None or value in self._classes or isinstance(value, Literal))
         ):
-            self.asked = True
+            self._ask()
 
     def query(self, text):
-        self.asked = self.asked or not isinstance(text, str) or self._readers.matches(text)
+        if not isinstance(text, str) or self._readers.matches(text):
+            self._ask()
 
     def anything(self):
         self.seen = True
+        self._tell()
+
+    def _ask(self):
+        self.asked = True
+        self._tell()
+
+    def _tell(self):
+        if self.afterwards is not None:
+            self.afterwards()
 
 
 class WatchedData(RdfLibDataGraph):

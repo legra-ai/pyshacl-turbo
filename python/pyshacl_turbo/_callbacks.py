@@ -178,10 +178,22 @@ def warn_about_target_graph(inference):
     )
 
 
+def _warn_about_kept_data(inference, called):
+    LOG.warning(
+        "Inference (%s): %s read the data of an earlier call. What inference says about literals "
+        "is missing there, so the answer can be wrong.",
+        inference,
+        called,
+    )
+
+
 def after_callbacks(inference, program):
     """Give the error or warning that belongs to the answer of such a program."""
     if program._refused is not None:
         raise program._refused
+    if program._watch is not None:
+        called = _called(program)
+        program._watch.afterwards = lambda: _warn_about_kept_data(inference, called)
     if program._watch is not None and program._watch.asked:
         raise inference_refused(
             inference, program, literals="it was asked for the classes of literals"

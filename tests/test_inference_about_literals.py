@@ -3,6 +3,7 @@
 import importlib.util
 import io
 import logging
+from functools import partial
 
 import pyoxigraph
 import pyshacl
@@ -12,7 +13,7 @@ from pyshacl.graph_abstraction import DataGraph as ReferenceDataGraph
 from pyshacl_turbo._literal_facts import Readers, Watch, WatchedData, lost_facts
 from pyshacl_turbo.graph_abstraction import DataGraph
 from pyshacl_turbo.rule_expand_runner import RuleExpandRunner
-from rdflib import OWL, RDF, RDFS, SH, XSD, Dataset, Graph, Literal, URIRef
+from rdflib import OWL, RDF, RDFS, SH, XSD, Dataset, Graph, Literal, Namespace, URIRef
 from rdflib.compare import isomorphic
 from rdflib.plugins.sparql import prepareQuery
 from rdflib.plugins.sparql.operators import _CUSTOM_FUNCTIONS
@@ -138,6 +139,17 @@ UNSEEN = {
     % "$this <http://e/p> ?v . FILTER NOT EXISTS { ?v a <http://e/C> }",
     "query with other subject": SELECT % "?x <http://e/p> ?v ; a ?t . FILTER($this = ?x)",
 }
+EX = Namespace("http://e/")
+
+
+def _read_path(read, data, node):
+    """Whether it finds an odd number, so that one statement less changes the answer."""
+    found = read(data, node)
+    if not isinstance(found, bool):
+        found = len(list(found)) if hasattr(found, "__iter__") else bool(found)
+    return Literal(found % 2 == 1)
+
+
 READS = {
     "arguments": (lambda data, node: Literal(isinstance(node, Literal)), "answer"),
     "properties": (lambda data, node: Literal(bool(data.value(node, RDFS.label))), "answer"),
@@ -165,6 +177,42 @@ READS = {
         lambda data, node: Literal(not list(data.objects(Literal("x"), RDF.type))),
         "error",
     ),
+    **{
+        f"path {name}": (partial(_read_path, read), outcome)
+        for name, read, outcome in [
+            # From a node to the classes of its values, some of which are literals.
+            ("objects", lambda data, node: data.objects(node, EX.p / RDF.type), "error"),
+            ("triples", lambda data, node: data.triples((node, EX.p / RDF.type, None)), "error"),
+            ("slice", lambda data, node: data[node : EX.p / RDF.type], "error"),
+            ("in", lambda data, node: (node, EX.p / RDF.type, RDFS.Resource) in data, "error"),
+            ("value", lambda data, node: data.value(node, EX.p / RDF.type), "error"),
+            ("star", lambda data, node: data.objects(node, (EX.p | RDF.type) * "*"), "error"),
+            ("of a class", lambda data, _: data.objects(RDFS.Resource, ~RDF.type), "error"),
+            ("subjects", lambda data, _: data.subjects(~RDF.type, RDFS.Resource), "answer"),
+            ("to literals", lambda data, node: data.subjects(~EX.p / ~RDF.type, node), "error"),
+            # No literal comes by.
+            ("properties", lambda data, node: data.objects(node, EX.k / EX.p), "answer"),
+            (
+                "superclasses",
+                lambda data, node: data.objects(node, RDF.type / (RDFS.subClassOf * "*")),
+                "answer",
+            ),
+            (
+                "of superclasses",
+                lambda data, _: data.objects(EX.Low, (RDFS.subClassOf * "*")),
+                "answer",
+            ),
+            ("back", lambda data, _: (EX.C, ~RDF.type / RDF.type, EX.C) in data, "answer"),
+            ("instances", lambda data, _: data.objects(EX.C, ~RDF.type), "answer"),
+            ("of instances", lambda data, _: data.objects(EX.C, ~RDF.type / EX.p), "answer"),
+            ("to a class", lambda data, node: (node, EX.k / RDF.type, EX.C) in data, "answer"),
+            (
+                "to a superclass",
+                lambda data, node: (node, EX.k / RDF.type / (RDFS.subClassOf * "*"), EX.C) in data,
+                "answer",
+            ),
+        ]
+    },
     "query for types": (
         lambda data, node: Literal(not data.query("ASK { ?s a ?t }").askAnswer),
         "error",
@@ -565,3 +613,21 @@ def test_the_path_of_a_shape_in_a_query(path, sees):
     )
     query = "SELECT $this ?value WHERE { $this $PATH ?value }"
     assert Readers(shapes, {RDFS.Resource}).matches(query) is sees
+
+
+@pytest.mark.parametrize("keep", [lambda data: data.objects, lambda data: data])
+def test_data_that_a_function_keeps_for_the_next_call(keep, messages):
+    kept = []
+
+    def function(data, _):
+        kept.append(keep(data))
+        return Literal(True)
+
+    assert _ours("graph", DATA, CALL, "rdfs", function)[0]
+    assert not messages
+    read = kept[0] if callable(kept[0]) else kept[0].objects
+    assert not list(read(EX.b, EX.none))
+    assert not messages
+    list(read(EX.a, EX.p / RDF.type))
+    assert len(messages) == 1
+    assert "read the data of an earlier call" in messages[0]
