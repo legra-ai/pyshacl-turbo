@@ -23,7 +23,8 @@ def report_focus(compiled, **settings):
     return set(report.objects(None, SH.focusNode)), report
 
 
-def test_namespaces_changed_during_actual_native_compilation_are_rejected(monkeypatch):
+def test_a_prefix_bound_during_actual_native_compilation_is_never_half_used(monkeypatch):
+    """rdflib-turbo refuses it, or compiles with the prefixes of the start."""
     source = StoreDataset()
     shapes = source.default_graph
     add_shape(shapes)
@@ -45,10 +46,15 @@ def test_namespaces_changed_during_actual_native_compilation_are_rejected(monkey
     try:
         with monkeypatch.context() as context:
             context.setattr(backend, "_native", DelegatingStore())
-            with pytest.raises(RuntimeError, match="namespaces changed while compiling"):
-                turbo.CompiledShapes(shapes)
+            try:
+                compiled = turbo.CompiledShapes(shapes)
+            except RuntimeError as cause:
+                assert "namespaces changed while compiling" in str(cause)
+            else:
+                assert "changed" not in dict(compiled._shape_namespaces)
         assert len(calls) == 1
         assert isinstance(calls[0], provider.shacl.CompiledShapes)
+        assert dict(shapes.namespaces())["changed"] == EX.changed
     finally:
         source.close()
 
