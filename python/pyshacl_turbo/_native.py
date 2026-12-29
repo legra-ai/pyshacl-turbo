@@ -10,6 +10,7 @@ CompiledShapes = _bindings.CompiledShapes
 TargetData = _bindings.TargetData
 ValidationFailure = _bindings.ValidationFailure
 ReportableRuntimeFailure = _bindings.ReportableRuntimeFailure
+RuleLoadFailure = _bindings.RuleLoadFailure
 ShapeLoadFailure = _bindings.ShapeLoadFailure
 ConstraintLoadFailure = _bindings.ConstraintLoadFailure
 MalformedDeclaration = _bindings.MalformedDeclaration

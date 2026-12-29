@@ -1,5 +1,7 @@
 """Shapes that cannot be used raise pySHACL's exception, which is also the one of earlier versions."""
 
+import pickle
+
 import pyshacl_turbo
 import pytest
 from pyshacl_turbo import errors
@@ -75,3 +77,39 @@ def test_a_rule_that_cannot_be_used(rule, also):
             pyshacl_turbo.shacl_rules(
                 Graph().parse(data=DATA, format="turtle"), shacl_graph=shapes, advanced=True
             )
+
+
+@pytest.mark.parametrize("condition", [":Nowhere", "[]", "()"])
+def test_a_rule_with_a_condition_that_is_no_shape(condition):
+    rule = f"""sh:rule [ a sh:TripleRule ; sh:condition {condition} ;
+        sh:subject sh:this ; sh:predicate :q ; sh:object :o ] ."""
+    shapes = Graph().parse(data=PREFIXES + SHAPE + rule, format="turtle")
+    data = Graph().parse(data=DATA, format="turtle")
+    for call in (pyshacl_turbo.validate, pyshacl_turbo.shacl_rules):
+        with pytest.raises(errors.RuleLoadError) as raised:
+            call(data, shacl_graph=shapes, advanced=True)
+        assert raised.value.args == [
+            "A SHACL Rule Condition must be an existing well-formed SHACL Shape.",
+            "https://www.w3.org/TR/shacl-af/#condition",
+        ]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        errors.MalformedDeclarationError("text"),
+        errors.MalformedShapeError("text"),
+        errors.MalformedConstraintError("text"),
+        errors.MalformedRuleError("text"),
+        errors.UnknownRuleTypeError("text"),
+        errors.ShapeLoadError("text", "link"),
+        errors.ConstraintLoadError("text", "link"),
+        errors.RuleLoadError("text", "link"),
+        errors.ValidationFailure("text"),
+    ],
+    ids=lambda error: type(error).__name__,
+)
+def test_an_error_survives_a_worker_process(error):
+    copy = pickle.loads(pickle.dumps(error))
+    assert type(copy) is type(error)
+    assert (str(copy), list(copy.args)) == (str(error), list(error.args))

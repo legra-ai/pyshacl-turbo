@@ -12,7 +12,9 @@ import sys
 
 import pyshacl_turbo
 import pytest
-from rdflib import Graph, Literal
+from pyshacl_turbo import ShapesGraph
+from pyshacl_turbo._extensions import ExtensionHost
+from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import SH
 
 PREFIXES = """@prefix ex: <http://example.org/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -141,3 +143,22 @@ def test_a_component_in_javascript_only_still_runs(tmp_path):
 
 if __name__ == "__main__":
     print(json.dumps(all_results(sys.argv[1])))
+
+
+def test_thousands_of_shapes_do_not_look_at_each_component_again(monkeypatch):
+    """DASH declares many components that have SPARQL, and most shapes need none in JavaScript."""
+    asked = []
+    needs = ExtensionHost._needs_javascript
+    monkeypatch.setattr(
+        ExtensionHost,
+        "_needs_javascript",
+        lambda host, component, kind: asked.append(kind) or needs(host, component, kind),
+    )
+    text = PREFIXES + SHAPES["JS only: node, nodeValidator"].replace("LIBRARY", "file:///no.js")
+    host = ExtensionHost(ShapesGraph(Graph().parse(data=text, format="turtle")))
+    monkeypatch.setattr(host, "js", True)
+    monkeypatch.setattr(host, "_custom", [])
+    for number in range(50):
+        host._applicable(URIRef(f"http://example.org/{number}"))
+        host._applicable(URIRef("http://example.org/S"))
+    assert asked == [False] * len(host.sg.custom_constraints) != []

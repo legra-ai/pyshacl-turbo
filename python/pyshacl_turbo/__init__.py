@@ -16,7 +16,7 @@ from rdflib import BNode, Literal, URIRef
 from rdflib.graph import Dataset, Graph
 from rdflib.util import from_n3
 
-from . import _native
+from . import _native, _shape_warnings
 from ._callbacks import (
     HiddenJavaScript,
     after_callbacks,
@@ -25,11 +25,12 @@ from ._callbacks import (
     inference_refused,
     mentions_javascript,
 )
-from ._extensions import ExtensionHost, javascript_available
+from ._extensions import ExtensionHost
 from ._extensions import record as term_record
 from ._failures import native_failures
 from ._inference import inference_mode
 from ._inferred import InferredData
+from ._javascript import javascript_available
 from ._profiles import (
     _UNSET,
     ConformanceInfo,
@@ -269,7 +270,7 @@ def _compile_native(
     policy_id=None,
     use_shapes=(),
 ):
-    with native_failures():
+    with native_failures(), _shape_warnings.kept_warnings() as kept:
         return (
             _native.CompiledShapes.from_input(
                 source,
@@ -282,6 +283,7 @@ def _compile_native(
                 **({"use_shapes": list(use_shapes)} if use_shapes else {}),
             ),
             source,
+            kept,
         )
 
 
@@ -416,10 +418,12 @@ class CompiledShapes:
         self._watch = self._refused = None
         self._shares_data = False
         self._selection = None
+        self._warnings = ()
+        self._ignored_javascript = None
         self._prepare(shacl_graph, shacl_graph_format, advanced, _use_shapes)
         if self._native is None:
             source, advanced, namespaces, numeric_booleans = self._shared_spec
-            self._native, source = _compile_native(
+            self._native, source, self._warnings = _compile_native(
                 source,
                 advanced,
                 numeric_booleans,
@@ -455,7 +459,7 @@ class CompiledShapes:
         if callable(compile_native):
             self.graph = shacl_graph
             self._blank_nodes = {}
-            with native_failures():
+            with native_failures(), _shape_warnings.kept_warnings() as self._warnings:
                 self._native, self._shape_namespaces = compile_native(
                     advanced,
                     **({"conditional_shapes": True} if self._conditional_shapes else {}),
@@ -535,6 +539,7 @@ class CompiledShapes:
         if _ontology is not None and runtime is None:
             raise TypeError("Native ontology inoculation requires a native source")
         extensions = self._extensions(_js)
+        self._warn(extensions)
         staged = None
         if runtime is not None and extensions is not None:
             # Borrowed native validation never leaves Rust; extension callbacks
@@ -800,13 +805,27 @@ class CompiledShapes:
         """A changed copy of the shapes graph, compiled with the same options."""
         shapes = ShapesGraph._of(graph, conformance=self.conformance.requested)
         shapes._numeric_booleans = self._numeric_booleans
-        return CompiledShapes(
+        program = CompiledShapes(
             shapes,
             advanced=self._advanced,
             conditional_shapes=self._conditional_shapes,
             conformance=self.conformance.requested,
             _use_shapes=self._use_shapes,
         )
+        # Whatever is suspicious is said about all of the shapes.
+        program._warnings = self._warnings
+        program._ignored_javascript = self._ignored_javascript
+        return program
+
+    def _warn(self, extensions):
+        """Log what is suspicious about these shapes, for each call that uses them."""
+        _shape_warnings.log(self._warnings)
+        if extensions is None or not extensions.js:
+            if self._ignored_javascript is None:
+                self._ignored_javascript = _shape_warnings.ignored_javascript(
+                    self.graph, self._advanced
+                )
+            _shape_warnings.log(self._ignored_javascript)
 
     @reads_once
     @_on_selected_shapes
@@ -833,6 +852,7 @@ class CompiledShapes:
         if _ontology is not None and runtime is None:
             raise TypeError("Native ontology inoculation requires a native source")
         extensions = self._extensions(_js)
+        self._warn(extensions)
         staged = None
         if runtime is not None and extensions is not None:
             # Extension callbacks expand through the standalone bindings.
@@ -1628,7 +1648,8 @@ def validate_each(
         focus_nodes=focus_nodes,
         use_shapes=use_shapes,
     )
-    return {index: validate(data, *args, **kwargs) for index, data in enumerate(data_graphs)}
+    with _shape_warnings.one_call():
+        return {index: validate(data, *args, **kwargs) for index, data in enumerate(data_graphs)}
 
 
 @reads_once

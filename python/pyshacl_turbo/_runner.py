@@ -9,8 +9,8 @@ from rdflib.graph import Dataset, Graph
 from rdflib_turbo import InferenceOutput
 
 from ._callbacks import mentions_javascript, warn_about_target_graph
-from ._extensions import javascript_available
 from ._inference import inference_mode
+from ._javascript import javascript_available
 from ._profiles import _UNSET, select
 from .errors import ReportableRuntimeError
 from .graph_abstraction import DataGraph

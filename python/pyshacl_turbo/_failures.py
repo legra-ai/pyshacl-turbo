@@ -11,6 +11,7 @@ from .errors import (
     MalformedDeclarationError,
     MalformedRuleError,
     MalformedShapeError,
+    RuleLoadError,
     ShapeLoadError,
     UnknownRuleTypeError,
     ValidationFailure,
@@ -35,6 +36,10 @@ def native_failures():
         raise ShapeLoadError(*error.args) from error
     except _native.ConstraintLoadFailure as error:
         raise ConstraintLoadError(*error.args) from error
+    except _native.RuleLoadFailure as error:
+        # Its text has the link too.
+        message, _, link = str(error).partition("\nFor reference, see ")
+        raise RuleLoadError(message, link) from error
     except (_native.ValidationFailure, runtime.SharedValidationFailure) as error:
         # pySHACL reports unsupported SPARQL constraints as a ValidationFailure.
         raise ValidationFailure(str(error)) from error

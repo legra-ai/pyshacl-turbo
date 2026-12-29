@@ -245,10 +245,11 @@ def test_js_option_without_pyduktape2_warns_and_ignores_javascript(monkeypatch):
         assert outcome(plain(turbo, JS_SHAPES, js=True)) == (True, [])
 
 
-def test_js_target_without_javascript_fails_like_reference():
-    for engine in (pyshacl, turbo):
-        with pytest.raises(KeyError, match="type"):
-            plain(engine, JS_TARGET)
+def test_js_target_without_javascript_is_an_error():
+    with pytest.raises(KeyError, match="type"):
+        plain(pyshacl, JS_TARGET)
+    with pytest.raises(turbo.ReportableRuntimeError, match="js=True"):
+        plain(turbo, JS_TARGET)
 
 
 def upstream_cases():
