@@ -18,8 +18,10 @@ from rdflib.util import from_n3
 from . import _native
 from ._callbacks import (
     HiddenJavaScript,
+    calls_javascript,
     for_callbacks,
     inference_refused,
+    mentions_javascript,
 )
 from ._extensions import ExtensionHost, javascript_available
 from ._extensions import record as term_record
@@ -404,6 +406,8 @@ class CompiledShapes:
         self._use_shapes = _use_shapes
         # The JavaScript that this program was compiled without, if any.
         self._hidden = None
+        # Whether it is known that no shape calls JavaScript or Python.
+        self._calls_nothing = False
         self._selection = None
         self._prepare(shacl_graph, shacl_graph_format, advanced, _use_shapes)
         if self._native is None:
@@ -711,6 +715,8 @@ class CompiledShapes:
 
     def _extensions(self, js):
         """The extension host of this validation; None keeps it fully native."""
+        if self._calls_nothing:
+            return None
         shapes_graph = self._shapes_graph
         if shapes_graph is None:
             if not (js or self._uses_extensions):
@@ -731,20 +737,38 @@ class CompiledShapes:
         if program._extensions(js) is None:
             return self
         shapes_graph = program._shapes_graph
-        if shapes_graph._registered_in_use():
+        js = js or shapes_graph.js_enabled
+        if shapes_graph._registered_in_use() or (js and calls_javascript(self.graph)):
             return None
-        if not program._uses_extensions:
-            plain = copy(self)
-        elif js or shapes_graph.js_enabled:
-            return None
-        else:
-            plain = self._without_javascript()
-            program = plain._select(use_shapes) if use_shapes else plain
-            if program._uses_extensions:
+        plain = copy(self)
+        if program._uses_extensions:
+            if not js and mentions_javascript(self.graph):
+                plain = self._without_javascript()
+                program = plain._select(use_shapes) if use_shapes else plain
+            if program._needs_callbacks():
                 return None
         plain._shapes_graph = plain._selection = None
-        plain._uses_extensions = plain._native.uses_extensions
+        plain._calls_nothing = True
         return plain
+
+    def _needs_callbacks(self):
+        """Whether the engine refuses to run this program by itself.
+
+        It counts each function that a node expression calls as a possible callback, also one
+        that is declared in SPARQL, which it runs itself. So it is asked with empty data.
+        """
+        try:
+            self._native.validate(
+                *("", "nt", None, False, 1, 15, False, False, False, False, [], [], []),
+                _comparison_policy=_native._VALUE_COMPARISON_POLICY,
+                extensions=None,
+            )
+        except NotImplementedError:
+            return True
+        except (ValueError, RuntimeError):
+            # Validation itself gives this error.
+            return False
+        return False
 
     def _without_javascript(self):
         """The same shapes compiled without what is written in JavaScript."""

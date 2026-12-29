@@ -25,6 +25,11 @@ def mentions_javascript(graph):
     return (None, SH.js, None) in graph or (None, SH.jsFunctionName, None) in graph
 
 
+def calls_javascript(graph):
+    """Whether a node expression calls a function that has JavaScript, by its name."""
+    return any((None, name, None) in graph for name in graph.subjects(RDF.type, SH.JSFunction))
+
+
 def inference_refused(inference, program, *, literals=False):
     """The error for inference with a program whose shapes call JavaScript or Python."""
     called = []
@@ -34,7 +39,7 @@ def inference_refused(inference, program, *, literals=False):
     names = shapes_graph._registered_in_use() if shapes_graph is not None else []
     if names:
         called.append(f"what is registered in Python as {', '.join(names)}")
-    called = " and ".join(called) or "a constraint component in Python"
+    called = " and ".join(called) or "a constraint component or target type in Python"
     return NotImplementedError(
         f"Inference ({inference}) is not supported yet when validation has to call "
         f"{called}{' and the data has literals' if literals else ''}: the inferred "

@@ -304,7 +304,9 @@ def test_a_literal_inside_a_triple_term_counts(text):
 def test_a_constraint_component_in_python_is_an_error(kind):
     component = "ex:Comp a sh:ConstraintComponent ; sh:parameter [ sh:path ex:q ] ."
     used = component + "ex:S a sh:NodeShape ; sh:targetClass ex:C ; ex:q 1 ."
-    with pytest.raises(NotImplementedError, match=MESSAGE + "a constraint component in Python"):
+    with pytest.raises(
+        NotImplementedError, match=MESSAGE + "a constraint component or target type in Python"
+    ):
         turbo.validate(_data(kind, LITERAL + SCHEMA), shacl_graph=VALUE + used, inference="rdfs")
 
 
@@ -315,7 +317,9 @@ def test_the_error_names_what_a_selection_calls():
         turbo.validate(LITERAL + SCHEMA, shacl_graph=shapes, **options)
     component = "ex:Comp a sh:ConstraintComponent ; sh:parameter [ sh:path ex:q ] ."
     used = component + "ex:S a sh:NodeShape ; sh:targetClass ex:C ; ex:q 1 ."
-    with pytest.raises(NotImplementedError, match=MESSAGE + "a constraint component in Python"):
+    with pytest.raises(
+        NotImplementedError, match=MESSAGE + "a constraint component or target type in Python"
+    ):
         turbo.validate(LITERAL + SCHEMA, shacl_graph=VALUE + used, **options)
 
 
@@ -330,3 +334,78 @@ def test_a_wrapped_graph_gives_the_same(kind, operation):
     data = DataGraph.from_rdflib(_data(kind, NO_LITERAL + SCHEMA))
     outcome = getattr(turbo, operation)(data, shacl_graph=shapes, **options)
     assert operation == "shacl_rules" or outcome[0] is False
+
+
+SPARQL_FUNCTION = """ex:f a sh:SPARQLFunction ; sh:parameter [ sh:path ex:value ] ;
+  sh:ask "ASK { FILTER NOT EXISTS { $value a <http://e/Val> } }" .\n"""
+SPARQL_CALLS = {
+    "expression": """ex:S a sh:NodeShape ; sh:targetClass ex:Val ;
+      sh:expression [ ex:f ( sh:this ) ] . ex:G a sh:NodeShape .""",
+    "path": """ex:S a sh:NodeShape ; sh:targetNode ex:a ;
+      sh:expression [ ex:f ( [ sh:path ex:p ] ) ] . ex:G a sh:NodeShape .""",
+    "rule": """ex:S a sh:NodeShape ; sh:targetClass ex:Val ; sh:rule [ a sh:TripleRule ;
+      sh:subject ex:g ; sh:predicate ex:made ; sh:object [ ex:f ( sh:this ) ] ] .
+      ex:G a sh:NodeShape ; sh:targetNode ex:g ; sh:property [ sh:path ex:made ;
+      sh:maxCount 0 ; sh:message "made" ] .""",
+}
+
+
+@pytest.mark.parametrize("extra", ["", JAVASCRIPT["used"] % (CONSTRAINT % "file:///none.js")])
+@pytest.mark.parametrize("use_shapes", [None, ["http://e/S", "http://e/G"]])
+@pytest.mark.parametrize("place", SPARQL_CALLS)
+@pytest.mark.parametrize("text", [LITERAL, NO_LITERAL], ids=["literals", "no-literals"])
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_function_in_sparql_is_no_callback(kind, text, place, use_shapes, extra):
+    shapes = PREFIXES + SPARQL_FUNCTION + SPARQL_CALLS[place] + extra
+    options = {"use_shapes": use_shapes}
+    outcome = turbo.validate(
+        _data(kind, text + SCHEMA), shacl_graph=shapes, inference="rdfs", advanced=True, **options
+    )
+    expected = _reference(text + SCHEMA, shapes, **options)
+    assert outcome[0] is expected[0] is False
+    assert len(set(outcome[1].subjects(RDF.type, SH.ValidationResult))) == len(
+        set(expected[1].subjects(RDF.type, SH.ValidationResult))
+    )
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_function_that_nothing_declares_is_the_error_of_pyshacl(kind):
+    shapes = VALUE + FUNCTION
+    with pytest.raises(pyshacl.errors.ReportableRuntimeError, match="was not defined"):
+        _reference(LITERAL + SCHEMA, shapes)
+    with pytest.raises(turbo.errors.ReportableRuntimeError, match="was not defined"):
+        turbo.validate(
+            _data(kind, LITERAL + SCHEMA), shacl_graph=shapes, inference="rdfs", advanced=True
+        )
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_target_type_that_nothing_defines_is_an_error(kind):
+    target = """ex:T rdfs:subClassOf sh:Target .
+      ex:S a sh:NodeShape ; sh:target [ a ex:T ] ; sh:nodeKind sh:Literal ."""
+    options = {"shacl_graph": VALUE + target, "inference": "rdfs", "advanced": True}
+    with pytest.raises(NotImplementedError, match=MESSAGE):
+        turbo.validate(_data(kind, LITERAL + SCHEMA), **options)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_node_expression_calls_javascript(kind, tmp_path):
+    pytest.importorskip("pyduktape2")
+    library = tmp_path / "f.js"
+    library.write_text("function f(value) { return false; }")
+    function = f"""ex:f a sh:JSFunction ; sh:parameter [ sh:path ex:value ] ;
+      sh:returnType xsd:boolean ; sh:jsFunctionName "f" ;
+      sh:jsLibrary [ sh:jsLibraryURL "{library.as_uri()}"^^xsd:anyURI ] ."""
+    options = {"shacl_graph": VALUE + FUNCTION + function, "inference": "rdfs", "advanced": True}
+    with pytest.raises(NotImplementedError, match=JS):
+        turbo.validate(_data(kind, LITERAL + SCHEMA), js=True, **options)
+    # The function has one parameter, which both languages use.
+    sparql = SPARQL_FUNCTION.replace("sh:parameter [ sh:path ex:value ] ;", "")
+    both = VALUE + FUNCTION + function + sparql
+    options["shacl_graph"] = both
+    with pytest.raises(NotImplementedError, match=JS):
+        turbo.validate(_data(kind, LITERAL + SCHEMA), js=True, **options)
+    _same(
+        turbo.validate(_data(kind, LITERAL + SCHEMA), **options),
+        _reference(LITERAL + SCHEMA, both),
+    )

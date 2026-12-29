@@ -272,9 +272,10 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   for what inference says about literals, so violations could be missed. Which
   answers would be right can't be told beforehand. The error also comes if such a
   shape turns out to have no focus nodes, because that is known only after
-  inference. It doesn't come for JavaScript or a function that no shape uses, for
-  deactivated shapes, for JavaScript that isn't run (without `js=True` or without
-  pyduktape2), or for data without literals. `CompiledShapes.validate` and
+  inference. It doesn't come for functions declared in SPARQL, for JavaScript or a
+  function that no shape uses, for deactivated shapes, for JavaScript that isn't
+  run (without `js=True` or without pyduktape2), or for data without literals.
+  `CompiledShapes.validate` and
   `CompiledShapes.shacl_rules` on a graph of rdflib-turbo, and a store of
   rdflib-turbo that isn't a graph, get it without literals too. To go on, take the
   JavaScript and the registered functions out of the shapes graph, leave out
