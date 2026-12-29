@@ -108,6 +108,26 @@ def test_shapes_of_rdflib_turbo_warn_on_each_call(logged):
         assert len(logged()) == 1
 
 
+def test_a_selection_of_compiled_shapes_keeps_the_warnings(logged):
+    text = f"""{MISSING} ex:Good a sh:NodeShape ; sh:targetNode ex:a ; sh:nodeKind sh:IRI .
+        ex:Js a sh:NodeShape ; sh:targetNode ex:a ; sh:js [ {SCRIPT} ] ."""
+    compiled = pyshacl_turbo.compile_shapes(read(text))
+    for _ in range(2):
+        for name, warnings in (("S", 1), ("Good", 1), ("Js", 2)):
+            compiled.validate(read(DATA), use_shapes=[f"http://example.org/{name}"])
+            assert len(found := logged()) == warnings, (name, found)
+
+
+def test_a_closed_source_does_not_stop_the_warnings(logged):
+    native = pytest.importorskip("rdflib_turbo")
+    source = native.Dataset()
+    source.parse(data=PREFIXES + IN_JAVASCRIPT["constraint"][0], format="turtle")
+    compiled = pyshacl_turbo.compile_shapes(source, advanced=True)
+    source.close()
+    [(_, function, _)] = compiled._ignored_javascript
+    assert function == "<http://example.org/f>"
+
+
 def test_other_messages_of_the_log_are_not_held_back(logged):
     logging.getLogger(LOG).warning("from someone else")
     assert logged() == ["from someone else"]
@@ -115,6 +135,19 @@ def test_other_messages_of_the_log_are_not_held_back(logged):
 
 def test_shapes_without_a_suspicion_log_nothing(logged):
     validate(read(f"{FUNCTION} {NODE} sh:nodeKind sh:IRI ."))
+    assert logged() == []
+
+
+@pytest.mark.parametrize(
+    "shapes",
+    [
+        f"{NODE} sh:deactivated true ; sh:js [ {SCRIPT} ] .",
+        f"{NODE} sh:js [ sh:deactivated true ; {SCRIPT} ] .",
+    ],
+    ids=["shape", "constraint"],
+)
+def test_a_deactivated_constraint_in_javascript_is_not_named(shapes, logged):
+    assert validate(read(shapes))[0]
     assert logged() == []
 
 

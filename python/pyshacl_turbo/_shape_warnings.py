@@ -71,7 +71,13 @@ def ignored_javascript(graph, advanced):
 
     Without it they have no result, so data can conform that was not checked.
     """
-    shapes = sorted({shape.n3() for shape, _, _ in _facts(graph, SH.js)})
+    shapes = sorted(
+        {
+            shape.n3()
+            for shape, _, constraint in _facts(graph, SH.js)
+            if not _deactivated(graph, shape) and not _deactivated(graph, constraint)
+        }
+    )
     messages = [
         ("Shape %s: its constraint in JavaScript (sh:js) is ignored: %s", shape, javascript_needs())
         for shape in shapes
@@ -92,6 +98,10 @@ def ignored_javascript(graph, advanced):
             for function in sorted(_called(graph, functions))
         ]
     return messages
+
+
+def _deactivated(graph, node):
+    return any(value.value is True for _, _, value in _facts(graph, SH.deactivated, subject=node))
 
 
 def _facts(graph, predicate=None, value=None, subject=None):

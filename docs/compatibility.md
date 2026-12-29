@@ -292,6 +292,39 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   property sh:deactivated." pySHACL 0.40.2 runs it, and so did pyshacl-turbo until
   0.10.53. So a node that only such a constraint reports conforms now. To get the
   results, remove `sh:deactivated` from the constraint.
+- What needs JavaScript and does not run is named. Without `js=True` or without
+  pyduktape2, `sh:js` constraints and functions declared only as `sh:JSFunction`
+  have no result, as in pySHACL, so data can conform that was not checked. Each
+  call logs a warning for each of them. A `sh:JSTarget` raises a
+  `ReportableRuntimeError` that says what is missing; pySHACL raises
+  `KeyError: 'type'`.
+- The condition of a SHACL rule must be a shape that the shapes graph describes;
+  otherwise the rule stops with a `RuleLoadError`, as in pySHACL. Two differences
+  are on purpose:
+  - Turbo also accepts shapes that pySHACL 0.40.2 overlooks: a node that has only
+    a constraint or a parameter, such as `[ sh:nodeKind sh:IRI ]`, and what the
+    draft of SHACL 1.2 adds, such as only `a sh:ShapeClass` or only
+    `sh:targetWhere`.
+  - That draft takes each value of `sh:condition` for a shape, so a misspelled name
+    would be an empty shape that every node meets. Turbo reports the error, as
+    pySHACL does. The case `rule-condition-only-named` of shacl-conformance
+    expects the draft's result.
+- Numbers and texts that a SHACL-JS function returns become well-formed literals,
+  as [SHACL-JS section 8.2](https://www.w3.org/TR/shacl-js/#syntax-and-semantics-of-javascript-based-functions) requires.
+  A number that is no value of its `sh:returnType` becomes an `xsd:decimal`; NaN
+  and an infinite number have no result unless the type is `xsd:double` or
+  `xsd:float`. pySHACL 0.40.2 keeps malformed literals such as
+  `"1e-07"^^xsd:decimal`. In two cases Turbo keeps pySHACL's result instead of the
+  specification's:
+  - A whole number without `sh:returnType` is an `xsd:integer`. The specification
+    says: "If R is a Number that can be converted to a well-formed literal with
+    datatype xsd:decimal: return an xsd:decimal literal".
+  - A text that is a value of its `sh:returnType` gets that type. The
+    specification says: "If R is a String: return an xsd:string literal with the
+    string as its lexical form".
+- Warnings about a shapes graph, in the log `rdflib_turbo.shacl`, come with each
+  call that uses it, also when its compiled shapes are used again. One call logs
+  each of them once. `compile_shapes()` alone logs nothing.
 
 - Report formatting is substantially closer but not byte-for-byte identical.
   The upstream blank-node description case and issue 286 now pass; see

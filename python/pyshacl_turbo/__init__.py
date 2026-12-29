@@ -419,7 +419,6 @@ class CompiledShapes:
         self._shares_data = False
         self._selection = None
         self._warnings = ()
-        self._ignored_javascript = None
         self._prepare(shacl_graph, shacl_graph_format, advanced, _use_shapes)
         if self._native is None:
             source, advanced, namespaces, numeric_booleans = self._shared_spec
@@ -440,6 +439,12 @@ class CompiledShapes:
             self._shared_spec = (source, advanced, namespaces, numeric_booleans)
         # Whether validation needs an extension host even with nothing registered.
         self._uses_extensions = self._native.uses_extensions
+        # Now, since the caller can change or close the source afterwards.
+        self._ignored_javascript = (
+            _shape_warnings.ignored_javascript(self.graph, advanced)
+            if self._uses_extensions
+            else []
+        )
 
     @property
     def conformance(self):
@@ -713,6 +718,8 @@ class CompiledShapes:
             program._use_shapes = names
             program._shared_program = None
             program._uses_extensions = program._native.uses_extensions
+            if not program._uses_extensions:
+                program._ignored_javascript = []
             self._selection = (names, program)
         return self._selection[1]
 
@@ -821,10 +828,6 @@ class CompiledShapes:
         """Log what is suspicious about these shapes, for each call that uses them."""
         _shape_warnings.log(self._warnings)
         if extensions is None or not extensions.js:
-            if self._ignored_javascript is None:
-                self._ignored_javascript = _shape_warnings.ignored_javascript(
-                    self.graph, self._advanced
-                )
             _shape_warnings.log(self._ignored_javascript)
 
     @reads_once
