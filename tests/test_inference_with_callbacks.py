@@ -317,3 +317,16 @@ def test_the_error_names_what_a_selection_calls():
     used = component + "ex:S a sh:NodeShape ; sh:targetClass ex:C ; ex:q 1 ."
     with pytest.raises(NotImplementedError, match=MESSAGE + "a constraint component in Python"):
         turbo.validate(LITERAL + SCHEMA, shacl_graph=VALUE + used, **options)
+
+
+@pytest.mark.parametrize("operation", ["validate", "shacl_rules"])
+@pytest.mark.parametrize("kind", GRAPHS)
+def test_a_wrapped_graph_gives_the_same(kind, operation):
+    options = {"inference": "rdfs", "advanced": True}
+    shapes = _registered(turbo, VALUE + FUNCTION)
+    data = DataGraph.from_rdflib(_data(kind, LITERAL + SCHEMA))
+    with pytest.raises(NotImplementedError, match=PYTHON):
+        getattr(turbo, operation)(data, shacl_graph=shapes, **options)
+    data = DataGraph.from_rdflib(_data(kind, NO_LITERAL + SCHEMA))
+    outcome = getattr(turbo, operation)(data, shacl_graph=shapes, **options)
+    assert operation == "shacl_rules" or outcome[0] is False
