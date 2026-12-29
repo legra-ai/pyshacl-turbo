@@ -16,23 +16,31 @@ from .graph_abstraction import DataGraph
 from .rdf import _decoded_dataset, _default_context, is_oxigraph_store, merge_graph
 
 
-def _from_oxigraph(term):
-    import pyoxigraph
+class _OxigraphTerms(dict):
+    """The terms of a pyoxigraph store as RDFLib terms; each IRI is converted once."""
 
-    if isinstance(term, pyoxigraph.NamedNode):
-        return URIRef(term.value)
-    if isinstance(term, pyoxigraph.BlankNode):
-        return BNode(term.value)
-    if isinstance(term, pyoxigraph.DefaultGraph):
-        return None
-    if isinstance(term, pyoxigraph.Triple):
-        return TripleTerm(*map(_from_oxigraph, (term.subject, term.predicate, term.object)))
-    if term.direction is not None:
-        return DirectionalLiteral(term.value, term.language, term.direction.value)
-    datatype = URIRef(term.datatype.value)
-    if term.language or datatype == XSD.string:
-        datatype = None
-    return Literal(term.value, term.language, datatype, normalize=False)
+    def __missing__(self, iri):
+        result = self[iri] = URIRef(iri)
+        return result
+
+    def __call__(self, term):
+        import pyoxigraph
+
+        kind = type(term)
+        if kind is pyoxigraph.NamedNode:
+            return self[term.value]
+        if kind is pyoxigraph.BlankNode:
+            return BNode(term.value)
+        if kind is pyoxigraph.DefaultGraph:
+            return None
+        if kind is pyoxigraph.Triple:
+            return TripleTerm(*map(self, term))
+        if term.direction is not None:
+            return DirectionalLiteral(term.value, term.language, term.direction.value)
+        datatype = self[term.datatype.value]
+        if term.language or datatype == XSD.string:
+            datatype = None
+        return Literal(term.value, term.language, datatype, normalize=False)
 
 
 def _to_oxigraph(term):
@@ -56,7 +64,8 @@ def _to_oxigraph(term):
 def _rows(source):
     """All statements, with None for the default graph."""
     if is_oxigraph_store(source):
-        return (tuple(map(_from_oxigraph, quad)) for quad in source)
+        convert = _OxigraphTerms()
+        return (tuple(map(convert, quad)) for quad in source)
     if not source.context_aware:
         return ((s, p, o, None) for s, p, o in source)
     default = _default_context(source).identifier
@@ -66,17 +75,16 @@ def _rows(source):
 
 def _add(target, rows):
     """Add statements to a graph, or to the graphs of a dataset."""
+    add = target.store.add
     if not isinstance(target, Dataset):
-        target.addN((s, p, o, target) for s, p, o, _ in rows)
+        for s, p, o, _ in rows:
+            add((s, p, o), target)
         return
     graphs = {None: target.default_graph}
-
-    def named(name):
+    for s, p, o, name in rows:
         if name not in graphs:
             graphs[name] = target.graph(name)
-        return graphs[name]
-
-    target.addN((s, p, o, named(g)) for s, p, o, g in rows)
+        add((s, p, o), graphs[name])
 
 
 class InferredData:
