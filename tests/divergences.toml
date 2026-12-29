@@ -312,3 +312,67 @@ kind = "intentional"
 baseline = "pyshacl"
 reason = "Turbo lists sh:in members in the shape's own order; pySHACL prints them in Python set order, so its message and report graph change with PYTHONHASHSEED."
 adr = "docs/adr/0051-deterministic-reports.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "sparql/component/message-001.ttl::message-001"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Bug in pySHACL: it loses sh:message of a constraint component ('TODO: allow messages at this SPARQLConstraintComponent level' in its source), which SHACL 1.0 section 5.3.2 uses when the validator has none, and rdflib drops the filter of 'ASK { FILTER (false) }', so it reports no result at all. Turbo gives both results with their messages."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "sparql/node/sparql-message-001.ttl::sparql-message-001"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Bug in pySHACL: it marks sh:sparql as complete but loses the message that a query binds to ?message, which SHACL 1.0 section 5.3.2 puts before the declared ones. Turbo reports it."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "sparql/scope-interactions/solution-message-priority/manifest.ttl::solution-message-priority"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Bug in pySHACL: it marks sh:sparql as complete but loses the message that a query binds to ?message, which SHACL 1.0 section 5.3.2 puts before the declared ones. Turbo reports it."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "sparql/node/sparql-syntax-error-001.ttl::sparql-syntax-error-001"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Bug in pySHACL: its README promises a ValidationFailure where the specification requires one, and SHACL 1.0 section 5.2.1 requires one for a query that cannot be parsed, but it raises rdflib's ParseException. Turbo reports the failure."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "core/node/minLength-002.ttl::minLength-002"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Bug in pySHACL: its own docstring says that a blank node always gives a result for sh:minLength, as SHACL 1.0 section 4.4.1 does, but it skips the test when the length is 0. Turbo gives the result."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "sparql/component/noValidator-001.ttl::noValidator-001"
+kind = "intentional"
+baseline = "pyshacl"
+reason = "Bug in pySHACL: it refuses a component without a suitable validator 'according to the rules' of SHACL 1.0 section 6.2.3, which say that the constraint is ignored. Turbo ignores it."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "sparql/node/prefixes-002.ttl::prefixes-002"
+kind = "gap"
+baseline = "pyshacl"
+reason = "Neither knows the prefixes that SHACL 1.2 adds, so the query cannot be parsed. SHACL 1.0 section 5.2.1 and pySHACL's README require a ValidationFailure for that, but pySHACL raises rdflib's error. Turbo reports the failure."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
+
+[[divergence]]
+suite = "w3c-shacl12"
+case = "sparql/node/prefixes-003.ttl::prefixes-003"
+kind = "gap"
+baseline = "pyshacl"
+reason = "Neither knows the prefixes that SHACL 1.2 adds, so the query cannot be parsed. SHACL 1.0 section 5.2.1 and pySHACL's README require a ValidationFailure for that, but pySHACL raises rdflib's error. Turbo reports the failure."
+adr = "docs/adr/0047-conformance-divergence-ledger.md"
