@@ -7,6 +7,7 @@ from rdflib import URIRef
 from rdflib.graph import Dataset, Graph
 from rdflib_turbo import InferenceOutput
 
+from ._callbacks import mentions_javascript
 from ._extensions import javascript_available
 from ._inference import inference_mode
 from ._profiles import _UNSET, select
@@ -58,6 +59,9 @@ class Runner:
             raise RuntimeError("data_graph must be a DataGraph object")  # noqa: TRY004 - reference API
         self.data_graph = data_graph
         self._target_graph = None
+        # The inference that is left for validation or the rules themselves.
+        self._inference = None
+        self._repeated = False
         self.ont_graph = ont_graph
         self.data_graph_is_multigraph = data_graph.is_multigraph()
         if isinstance(ont_graph, Dataset):
@@ -111,13 +115,19 @@ class Runner:
         merge_graph(destination, schema)
         return target
 
+    def _may_call_back(self):
+        """Whether the shapes graph has JavaScript or something registered in Python."""
+        return self.shacl_graph._registered_extensions() or mentions_javascript(
+            self.shacl_graph.graph
+        )
+
     def _prepare_target(self, rules=False):
-        from . import _prepare_data, _shared_runtime
-        from .rdf import merge_graph
+        from . import _shared_runtime
 
         if self.options.get("sparql_mode"):
             raise NotImplementedError("Remote SPARQL validation is not implemented")
         if self._target_graph is not None:
+            self._repeated = True
             return self._target_graph
         inference = None if self.pre_inferenced else inference_mode(self.options.get("inference"))
         if (
@@ -127,6 +137,7 @@ class Runner:
         ):
             # Validation owns private inference and acceptance. Keep the caller's
             # native owner rather than cloning and materializing a closure here.
+            self._inference = inference
             self._target_graph = self.data_graph
             return self._target_graph
         modifies = (
@@ -141,15 +152,15 @@ class Runner:
             target = self.data_graph.clone() if modifies and not self.inplace else self.data_graph
         if not modifies and (not self.inplace):
             self.inplace = True
-        if _shared_runtime(target.impl) is not None:
+        if _shared_runtime(target.impl) is not None and not self._may_call_back():
             if inference not in (None, "none"):
                 # pySHACL validates the reference closure, generalized statements included.
                 target.impl.infer(inference=inference, output=InferenceOutput.GENERALIZED)
-            prepared = target.impl
         else:
-            prepared = _prepare_data(target.impl, None, None, None, inference, False)
-        if prepared is not target.impl:
-            merge_graph(target.impl, prepared)
+            # A graph of RDFLib has no place for facts about literals, and JavaScript and
+            # Python functions cannot see them. So inference runs together with validation
+            # or the rules, which then add the other facts to it, or refuse the shapes.
+            self._inference = inference
         if inference not in (None, "none"):
             self.pre_inferenced = True
         self._target_graph = target

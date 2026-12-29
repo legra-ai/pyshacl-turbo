@@ -81,8 +81,9 @@ class Validator(Runner):
         conforms, report, text = _validate_direct(
             target.impl,
             shacl_graph=self.shacl_graph,
-            inplace=self.inplace if native else True,
-            inference=self.options.get("inference") if native and not self.pre_inferenced else None,
+            # Inference on an inferred graph would add more axioms, so a second run adds nothing.
+            inplace=self.inplace if native else not (self._repeated and self._inference),
+            inference=self._inference,
             _normalize_report_literals=None,
             **options,
         )

@@ -500,6 +500,12 @@ differences involving valid RDF remain subject to compatibility testing.
 `owlrl` is never a runtime backend: only the reference-test extra and the `owlrl`
 extra (for the ported `pyshacl.inference` closures) install it.
 
+Inference stops with a `NotImplementedError` when the data has literals and a shape
+calls JavaScript or something registered in Python: these can't see what inference
+says about literals, so violations could be missed. The
+[compatibility notes](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/compatibility.md)
+say exactly when, and what to do instead.
+
 Core and SPARQL patterns support Python-compatible regexes, including
 lookarounds and backreferences. Count and length bounds retain exact
 arbitrary-precision values. See the compatibility details for

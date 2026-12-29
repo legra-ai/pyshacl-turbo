@@ -175,7 +175,8 @@ The upstream DASH import regression now passes; see
 [ADR 0010](adr/0010-parameter-roles-and-native-inference.md).
 
 Store input uses native N-Quads across the independent Python extensions, without
-an intermediate RDFLib data graph. It is a copy. The direct Rust Store API copies
+an intermediate RDFLib data graph. It is a copy. With inference, the copy is a
+private dataset of rdflib-turbo, filled quad by quad. The direct Rust Store API copies
 quads without RDF text. Store commits add only newly derived quads, atomically,
 after successful execution. They do not replay the original snapshot over
 concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
@@ -194,7 +195,10 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   `pyshacl.validator` and `pyshacl.rule_expand_runner`. `Shape` and
   `ShapesGraph` carry pySHACL's members and signatures: `Shape.validate` runs
   natively for IRI and blank-node shapes and for IRI, blank-node and literal
-  focus nodes, and returns pySHACL's `(conforms, results)`;
+  focus nodes, and returns pySHACL's `(conforms, results)`. For a node that the
+  shapes graph has no shape for it raises the `ShapeLoadError` that
+  `use_shapes` raises: pySHACL checks nothing and says that the data conforms,
+  unless the node has constraints without being declared or used as a shape;
   `value_nodes`, `focus_nodes_sparql`, `advanced_target` and
   `find_custom_constraints` are pySHACL's code. The `ShapesGraph` function and
   target-type registries and `enable_js` behave as in pySHACL, and the native
@@ -220,7 +224,8 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   and its source distribution does not build, so on CPython 3.14 and later
   `js=True` warns, as pySHACL does, that the `js` extra is not satisfied, and
   runs without JavaScript. The upstream `test/test_js` cases run where
-  pyduktape2 is installed.
+  pyduktape2 is installed. With inference, JavaScript runs only for data without
+  literals; see below.
 
 - Report formatting is substantially closer but not byte-for-byte identical.
   The upstream blank-node description case and issue 286 now pass; see
@@ -257,9 +262,32 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   source is the native report graph, which holds the copied descriptions.
   Without an override the native report is returned directly; it equals the
   default builder's output over the same tuples.
+- Validation and rules use what inference says about literals, for example that
+  the value `"x"` of a property is an instance of the class in its `rdfs:range`.
+  That holds for every kind of data: text, files, graphs of RDFLib or
+  rdflib-turbo and pyoxigraph stores.
+- Inference stops with a `NotImplementedError` when the data or its ontology has
+  literals and a shape calls JavaScript, or a function, target type or constraint
+  component in Python. These get the data as a graph of RDFLib, which has no place
+  for what inference says about literals, so violations could be missed. Which
+  answers would be right can't be told beforehand. The error also comes if such a
+  shape turns out to have no focus nodes, because that is known only after
+  inference. It doesn't come for functions declared in SPARQL, for JavaScript or a
+  function that no shape uses, for deactivated shapes, for JavaScript that isn't
+  run (without `js=True` or without pyduktape2), or for data without literals.
+  `CompiledShapes.validate` and
+  `CompiledShapes.shacl_rules` on a graph of rdflib-turbo, and a store of
+  rdflib-turbo that isn't a graph, get it without literals too. To go on, take the
+  JavaScript and the registered functions out of the shapes graph, leave out
+  `js=True`, and validate the shapes that need them separately and without
+  inference. That second validation misses violations that depend on inferred facts.
+- When a call with `inplace=True` stops with an error, for example because a rule
+  can't be loaded, the caller's data stays unchanged. pySHACL has by then already
+  added the ontology or inferred facts to it. Turbo keeps its own behaviour: an
+  error must not leave data half changed.
 - Native inference deliberately emits standard RDF only. Reference-generated
-  triples with literal subjects are excluded; supporting them is not a remaining
-  feature goal. See the [inference contract](adr/0021-standard-rdf-inference-output.md).
+  triples with literal subjects are not written to text, RDFLib graphs or
+  pyoxigraph stores; supporting them there is not a remaining feature goal. See the [inference contract](adr/0021-standard-rdf-inference-output.md).
   Differences involving valid RDF remain compatibility work.
   Native keys require a common value for every key property; the pinned reference
   reasoner omits the last property from its comparison. Turbo does not reproduce
