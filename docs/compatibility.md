@@ -301,6 +301,15 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 - `shacl_rules` doesn't look at the constraints of shapes, as in pySHACL: a constraint
   that `validate` can't use is no error there. What the condition of a rule uses is
   checked.
+  What makes a shape is still read, and there the two differ for three kinds of wrong
+  values, also when the rules are in other shapes:
+
+  | Shape | pySHACL 0.40.2 | Turbo |
+  | --- | --- | --- |
+  | `ex:S sh:or ( )`, an empty list; also `sh:and` and `sh:xone` | `ShapeLoadError` | the rules run |
+  | `ex:S sh:or [ rdf:first ex:A ]`, a list without an end; also `sh:and` and `sh:xone` | the rules run | `ShapeLoadError` |
+  | `ex:S sh:deactivated "x"`, or another value that is no boolean, such as `1` | the rules run | `ShapeLoadError` |
+
 - `sh:lessThan` and `sh:lessThanOrEquals` compare values with `<` and `<=` of SPARQL.
   [SHACL section 4.5.3](https://www.w3.org/TR/shacl/#LessThanConstraintComponent) asks
   for a result for each pair where that isn't true or that can't be compared, and SPARQL

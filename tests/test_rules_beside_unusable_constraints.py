@@ -4,7 +4,7 @@ import pyshacl
 import pyshacl_turbo as turbo
 import pytest
 from pyshacl_turbo import errors
-from rdflib import Graph, Literal, URIRef
+from rdflib import Dataset, Graph, Literal, URIRef
 
 PREFIXES = """@prefix ex: <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
@@ -45,6 +45,20 @@ def test_the_rules_run_as_in_pyshacl(constraint, selected):
     made = _made(turbo, shapes, use_shapes=selected)
     assert {triple[:3] for triple in made} == {(URIRef("http://e/a"), MADE, Literal(1))}
     assert {t[:3] for t in _made(pyshacl, shapes, use_shapes=selected)} == {t[:3] for t in made}
+
+
+@pytest.mark.parametrize("inference", [None, "rdfs"])
+@pytest.mark.parametrize("kind", [str, Graph, Dataset])
+def test_the_rules_run_for_each_kind_of_shapes_graph(kind, inference):
+    shapes = PREFIXES + RULE % 1 + SHAPE % "sh:pattern ex:none"
+    if kind is not str:
+        shapes = kind().parse(data=shapes, format="turtle")
+    options = {"shacl_graph": shapes, "shacl_graph_format": "turtle", "inference": inference}
+    results = [
+        engine.shacl_rules(Graph().parse(data=DATA, format="turtle"), **options)
+        for engine in (pyshacl, turbo)
+    ]
+    assert [set(result.subjects(MADE, None)) for result in results] == [{URIRef("http://e/a")}] * 2
 
 
 def test_what_a_condition_uses_must_be_usable():

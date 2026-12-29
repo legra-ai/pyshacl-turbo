@@ -321,17 +321,10 @@ def _compile_for_data(
             raise
     # Rules don't look at the constraints of shapes, so one that cannot be used is no error.
     # What else is wrong gives its error again.
-    given = shacl_graph if isinstance(shacl_graph, ShapesGraph) else None
-    graph = (
-        load_from_source(shacl_graph, rdf_format=shacl_graph_format)
-        if given is None
-        else given.graph
-    )
+    graph = shacl_graph.graph
     selected = _expand_names(graph, use_shapes) if use_shapes else ()
     part = without_constraints(graph, selected)
-    if given is not None:
-        part = given._with_graph(part)
-    return CompiledShapes(part, **options)
+    return CompiledShapes(shacl_graph._with_graph(part), **options)
 
 
 def _document_source(data):

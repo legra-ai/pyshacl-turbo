@@ -71,7 +71,7 @@ def without_constraints(graph, selected=()):
     What makes a node a shape stays everywhere, as pySHACL loads all shapes before the rules run.
     """
     result = running_part(graph, selected, rules=True)
-    for subject, predicate, value in graph:
+    for subject, predicate, value in graph.triples((None, None, None)):
         if predicate in _OF_ANY_SHAPE or predicate in RDF:
             result.add((subject, predicate, value))
     return result

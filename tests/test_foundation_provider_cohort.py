@@ -7,12 +7,12 @@ from packaging.version import Version
 
 PROVIDER = Version("0.2.69")
 # Exact original published registry artifacts; candidate overrides are excluded.
-SDIST = "sha256:f343037ba67a8e6c9221eacf2373909e46fc4970f2fecf762d8a0b82cc43ae27"
+SDIST = "sha256:0c5bde3b3a21f8c64bcd4cc941d26342eed432884ac9d4591bed4ce62b0743c9"
 WHEELS = {
-    "sha256:221c11b4c2f8991e8e7916d20476570c4ef40da85e65616a34f5f20304cca902",
-    "sha256:d5b480c82edd381ad49eb22659a9e35beea28b14869b7d2bb74f76836d34867a",
-    "sha256:bec8ba451b31fea4c56cbb047dbff62cf67bc2f2dca6d131245f5ca41b522991",
-    "sha256:e07faee1b7607ffba24d1f9a8a12278ecde009814cd7341f7fe9c2ed3e753802",
+    "sha256:a0f55b04387143fdff1dd0ff05a23bb22666754ced392dcdb5588d37ebce9855",
+    "sha256:5740505a48b24c57c04cf559972d280f42880d17c1b7607fffaf525d7e70eb97",
+    "sha256:45a67fc160d228d298a44ff9c318c986669822e87c28aea009154a4ae64982bf",
+    "sha256:0c1ae878babe24dfd81a9529a10eb517ba47277201844799834a1ac9db1a4e68",
 }
 
 

@@ -462,6 +462,20 @@ def test_javascript_that_could_see_the_difference_gives_a_warning(body, warned, 
     assert len([m for m in messages if "JavaScript read the whole data graph" in m]) == warned
 
 
+@pytest.mark.skipif(importlib.util.find_spec("pyduktape2") is None, reason="needs pyduktape2")
+def test_javascript_that_asks_for_every_class_gives_an_error(tmp_path):
+    script = tmp_path / "check.js"
+    script.write_text(
+        "function check($this) {\n"
+        f"return !$data.find(null, TermFactory.namedNode('{RDF.type}'), null).next();\n}}\n"
+    )
+    shapes = f"""{PREFIXES}ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:js [
+      a sh:JSConstraint ; sh:jsFunctionName "check" ;
+      sh:jsLibrary [ sh:jsLibraryURL "{script.as_uri()}"^^xsd:anyURI ] ] ."""
+    with pytest.raises(NotImplementedError, match="classes of literals"):
+        turbo.validate(DATA, shacl_graph=shapes, inference="rdfs", js=True)
+
+
 def test_the_facts_that_say_nothing_new():
     data = Graph().parse(data=DATA, format="turtle")
     assert lost_facts(data, "", "rdfs") == ({RDFS.Resource}, None)
