@@ -25,6 +25,7 @@ from rdflib.plugins.parsers.ntriples import (
 from rdflib.util import guess_format
 
 from . import _native
+from ._sources import Source
 from ._writing import ReportGraph
 from .term_input import _TermBatch
 
@@ -317,8 +318,10 @@ def union(source):
 def _document(source, rdf_format):
     base = None
     if hasattr(source, "read"):
+        source = source if isinstance(source, Source) else Source(source)
         body = source.read()
-        if getattr(source, "name", None):
+        # A pipe has a number instead of a name.
+        if source.name and not isinstance(source.name, int):
             base = Path(source.name).resolve().as_uri()
     elif isinstance(source, Path):
         source = source.resolve(strict=True)

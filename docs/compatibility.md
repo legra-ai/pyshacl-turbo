@@ -281,6 +281,13 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   JavaScript and the registered functions out of the shapes graph, leave out
   `js=True`, and validate the shapes that need them separately and without
   inference. That second validation misses violations that depend on inferred facts.
+- An open file or stream is read once, from its start, however often a call needs it:
+  for the shapes, the data, the ontology and the check of the shapes with `meta_shacl`.
+  pySHACL starts at the beginning of a file too. It never returns if it has to read a
+  pipe twice, or if the input is empty.
+- The two statements that `ShapesGraph` adds to its graph, `owl:Class rdfs:subClassOf
+  rdfs:Class` and `owl:DatatypeProperty rdfs:subClassOf rdf:Property`, are never data.
+  When data and shapes are in one input, they are left out.
 - When a call with `inplace=True` stops with an error, for example because a rule
   can't be loaded, the caller's data stays unchanged. pySHACL has by then already
   added the ontology or inferred facts to it. Turbo keeps its own behaviour: an
