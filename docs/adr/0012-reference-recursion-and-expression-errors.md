@@ -4,10 +4,10 @@ Status: Accepted; supersedes the recursive-shape error policy in ADR 0002
 
 ## Context
 
-The user explicitly resolved the conflict between fail-fast execution and exact
-pySHACL compatibility in favor of the reference behavior for recursive shapes
-and undefined SPARQL functions. The policy does not permit hiding errors raised
-by registered SHACL function implementations.
+Fail-fast execution and exact pySHACL compatibility conflict for recursive
+shapes and undefined SPARQL functions. The reference behavior takes precedence
+for both. The policy does not permit hiding errors raised by registered SHACL
+function implementations.
 
 ## Decision
 

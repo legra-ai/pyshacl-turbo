@@ -4,10 +4,11 @@ Status: Accepted; recursion policy superseded by [ADR 0012](0012-reference-recur
 
 ## Context
 
-ADR 0001 established the native execution boundary and a deliberately small first
-milestone. The next authorized work expands Core constraints, property paths,
+ADR 0001 established the native execution boundary and a deliberately small
+first milestone. This record expands Core constraints, property paths,
 SHACL-SPARQL and advanced features. The first milestone's feature limit is no
-longer the implementation target; its test-first and no-fallback requirements remain.
+longer the implementation target; its test-first and no-fallback requirements
+remain.
 
 ## Decision
 
@@ -22,8 +23,8 @@ longer the implementation target; its test-first and no-fallback requirements re
 - Keep Rust responsible for value semantics, evaluation and report generation.
   Do not call Python validators or use Python evaluation as a fallback.
 - Recursive shape conformance is not defined by SHACL 1.0. This ADR originally
-  required an explicit error. ADR 0012 supersedes that policy with the user's
-  authorized pySHACL recursion compatibility behavior.
+  required an explicit error. ADR 0012 supersedes that policy with pySHACL's
+  recursion behavior.
 - Keep unsupported features visible while subsequent work implements them.
 
 ## Consequences

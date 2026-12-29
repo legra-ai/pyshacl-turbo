@@ -4,12 +4,12 @@ Status: Accepted
 
 ## Evidence
 
-The user requested measurements and Oxigraph/PyOxigraph dataset input. The
-expanded benchmark found Core validation slower than pySHACL. For 1,000 nodes,
-profiling measured about 8 ms converting input, 9 ms decoding the report and
-41 ms in native parsing, validation and serialization. Removing the pattern
-constraint reduced that native stage to 8 ms. Compilation created a regex but
-discarded it; each value executed a general SPARQL expression instead.
+This record covers measured Core performance and Oxigraph/PyOxigraph dataset
+input. The expanded benchmark found Core validation slower than pySHACL. For
+1,000 nodes, profiling measured about 8 ms converting input, 9 ms decoding the
+report and 41 ms in native parsing, validation and serialization. Removing the
+pattern constraint reduced that native stage to 8 ms. Compilation created a
+regex but discarded it; each value executed a general SPARQL expression instead.
 
 ## Decision
 

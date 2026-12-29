@@ -1,7 +1,6 @@
 # ADR 0048: Follow the provider's move onto the shared model crates
 
-Status: Accepted; the owner approved this record and rdflib-turbo ADR 0079 on
-2026-11-28
+Status: Accepted
 
 The SHACL engine and its bindings live in rdflib-turbo (`crates/engine`,
 `crates/python`; rdflib-turbo ADR 0068). rdflib-turbo ADR 0079 decides

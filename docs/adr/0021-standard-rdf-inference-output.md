@@ -4,10 +4,10 @@ Status: Accepted
 
 ## Context
 
-The owner explicitly rejected literal subjects in inference output. The pinned
-reference reasoner leaves generalized triples in some expanded RDFLib graphs,
-for example a literal typed as `rdfs:Resource`. Copying those statements would
-make ordinary RDF serialization and Store input fail.
+Inference output must not contain literal subjects. The pinned reference
+reasoner leaves generalized triples in some expanded RDFLib graphs, for example
+a literal typed as `rdfs:Resource`. Copying those statements would make ordinary
+RDF serialization and Store input fail.
 
 [RDF 1.1 triples](https://www.w3.org/TR/rdf11-concepts/#section-triples) have an
 IRI or blank node as subject and an IRI as predicate. The specification describes
