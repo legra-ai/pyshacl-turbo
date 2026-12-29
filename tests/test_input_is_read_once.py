@@ -60,6 +60,9 @@ def _opened(path, mode="rb", position=0):
     return stream
 
 
+ON_WINDOWS = sys.platform == "win32"
+
+
 def _spooled(path):
     stream = tempfile.SpooledTemporaryFile()  # noqa: SIM115 - the test uses it open
     stream.write(path.read_bytes())
@@ -106,6 +109,12 @@ INPUTS = {
     "name of a pipe": _named_pipe,
     **STREAMS,
 }
+KINDS = [
+    pytest.param(kind, marks=pytest.mark.skipif(ON_WINDOWS, reason="Windows has no named pipes"))
+    if kind == "name of a pipe"
+    else kind
+    for kind in INPUTS
+]
 # pySHACL doesn't take these, so it gets the same content in another way. It does take a pipe,
 # but never stops when it has to read it twice.
 OURS_ONLY = {
@@ -146,7 +155,7 @@ def _results(report):
 
 
 @pytest.mark.parametrize("call", CALLS)
-@pytest.mark.parametrize("kind", INPUTS)
+@pytest.mark.parametrize("kind", KINDS)
 def test_validation(kind, call, path):
     expected = CALLS[call](pyshacl, OURS_ONLY.get(kind, INPUTS[kind])(path))
     outcome = CALLS[call](turbo, INPUTS[kind](path))
@@ -155,7 +164,7 @@ def test_validation(kind, call, path):
 
 
 @pytest.mark.parametrize("inference", [None, "rdfs"])
-@pytest.mark.parametrize("kind", INPUTS)
+@pytest.mark.parametrize("kind", KINDS)
 def test_rules(kind, inference, path):
     result = turbo.shacl_rules(INPUTS[kind](path), inference=inference)
     graph = result.impl
@@ -306,6 +315,7 @@ def test_the_command_line_with_standard_input(inference):
         assert _command(package, ["-i", inference, "-"], input=TEXT.encode())[0] == 1
 
 
+@pytest.mark.skipif(ON_WINDOWS, reason="Windows has no /dev/stdin")
 @pytest.mark.parametrize("piped", [False, True])
 @pytest.mark.parametrize(
     "arguments",
