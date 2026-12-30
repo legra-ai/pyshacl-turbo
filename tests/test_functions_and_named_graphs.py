@@ -116,6 +116,12 @@ def test_nothing_changes_without_a_named_graph(kind, asked):
     assert _validate(data, lambda data, node: Literal(bool(ASKED[asked](data)) or True))[0]
 
 
+@pytest.mark.parametrize("asked", ["graph", "a new graph", "get_context"])
+def test_nothing_changes_outside_a_function(asked):
+    data = Graph().parse(data=DEFAULT.replace("{", "").replace("}", "."), format="turtle")
+    assert len(ASKED[asked](DataGraph.from_rdflib(data))) == len(data)
+
+
 @pytest.mark.parametrize("runner", [turbo.Validator, RuleExpandRunner])
 def test_ones_own_dataset_can_be_read(runner):
     own, seen = KINDS["dataset"](NAMED), []

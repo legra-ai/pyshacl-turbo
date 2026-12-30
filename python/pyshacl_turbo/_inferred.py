@@ -99,6 +99,12 @@ _ABOUT_LITERALS = """SELECT ?g ?s ?p ?o {
 }"""
 
 
+def _unwrapped(data):
+    while isinstance(data, DataGraph):
+        data = data.impl
+    return data
+
+
 class LiteralSubjects:
     """Takes what inference said about literals out of a graph or store of rdflib-turbo.
 
@@ -113,8 +119,7 @@ class LiteralSubjects:
     def _graph(data):
         from rdflib_turbo import Dataset as NativeDataset
 
-        while isinstance(data, DataGraph):
-            data = data.impl
+        data = _unwrapped(data)
         return data if isinstance(data, Graph) else NativeDataset(store=data)
 
     @staticmethod
@@ -138,9 +143,7 @@ class OwnDefaultGraph:
     """
 
     def __init__(self, data):
-        graph = data
-        while isinstance(graph, DataGraph):
-            graph = graph.impl
+        graph = _unwrapped(data)
         # A store has no such choice.
         self._name = graph.default_graph.identifier if isinstance(graph, Dataset) else None
         if self._name == DATASET_DEFAULT_GRAPH_ID:

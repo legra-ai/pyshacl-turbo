@@ -67,12 +67,10 @@ def _has_graph(part):
 def has_named_graphs(given, data):
     """Whether the data has statements in named graphs. `data` is what the engine got of it."""
     from .graph_abstraction import DataGraph
-    from .rdf import _default_context, is_oxigraph_store, load_from_source
+    from .rdf import _default_context, load_from_source
 
     if isinstance(given, DataGraph):
         given = given.impl
-    if is_oxigraph_store(given):
-        return any(True for _ in given.named_graphs())
     if not isinstance(given, Graph):
         given = load_from_source(data)
     if not given.context_aware:
