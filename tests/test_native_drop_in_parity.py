@@ -15,7 +15,7 @@ from pyshacl import shacl_rules as reference_rules
 from pyshacl import validate as reference_validate
 from pyshacl.errors import ValidationFailure as ReferenceValidationFailure
 from pyshacl_turbo import ValidationFailure, shacl_rules, validate
-from rdflib import Dataset, Graph, URIRef
+from rdflib import Dataset, Graph, Literal, URIRef
 from rdflib.compare import graph_diff, isomorphic, to_isomorphic
 from rdflib_turbo import Graph as NativeGraph
 from rdflib_turbo import Store, StoreDataset
@@ -67,9 +67,17 @@ def flattened(dataset):
     return graph
 
 
+def standard(graph):
+    """What pySHACL gives, without its statements about literals: they are no RDF (ADR 0021)."""
+    for row in list(graph.quads() if graph.context_aware else graph):
+        if isinstance(row[0], Literal):
+            graph.remove(row)
+    return graph
+
+
 def assert_same_dataset(actual, expected):
     _, only_turbo, only_reference = graph_diff(
-        to_isomorphic(flattened(actual)), to_isomorphic(flattened(expected))
+        to_isomorphic(flattened(actual)), to_isomorphic(flattened(standard(expected)))
     )
     assert (set(only_turbo), set(only_reference)) == (set(), set())
 
@@ -100,10 +108,10 @@ def test_native_graph_rules_match_pyshacl(ontology, inference, inplace):
     source = graph(NativeGraph)
     before, prefixes = set(source), dict(source.namespaces())
     actual = unwrap(shacl_rules(source, shacl_graph=graph(Graph, RULES), **options))
-    assert isomorphic(actual, expected)
+    assert isomorphic(actual, standard(expected))
     assert dict(actual.namespaces()) == dict(expected.namespaces())
     if inplace:
-        assert isomorphic(source, reference)
+        assert isomorphic(source, standard(reference))
         assert dict(source.namespaces()) == dict(reference.namespaces())
     else:
         assert set(source) == before
@@ -162,7 +170,7 @@ def test_pending_transaction_rules_inoculate_before_acceptance():
             inference="rdfs",
             inplace=True,
         )
-    assert isomorphic(source, unwrap(reference))
+    assert isomorphic(source, standard(unwrap(reference)))
 
 
 @pytest.mark.parametrize("inference", ["rdfs", "both"])

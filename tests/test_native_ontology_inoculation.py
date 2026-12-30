@@ -15,7 +15,7 @@ from urllib.parse import quote
 import pytest
 from pyshacl import validate as reference_validate
 from pyshacl_turbo import CompiledShapes, validate
-from rdflib import Dataset, Graph, URIRef
+from rdflib import Dataset, Graph, Literal, URIRef
 from rdflib.compare import graph_diff, isomorphic, to_isomorphic
 from rdflib_turbo import Graph as NativeGraph
 from rdflib_turbo import StoreDataset
@@ -66,6 +66,14 @@ def native_dataset():
     return dataset
 
 
+def standard(graph):
+    """What pySHACL gives, without its statements about literals: they are no RDF (ADR 0021)."""
+    for row in list(graph.quads() if graph.context_aware else graph):
+        if isinstance(row[0], Literal):
+            graph.remove(row)
+    return graph
+
+
 def flattened(dataset):
     """One Graph whose predicates carry each quad's context, so blank nodes
     shared between contexts (inoculated and inferred) are matched together."""
@@ -103,7 +111,7 @@ def test_native_graph_matches_pyshacl(inference, inplace):
     assert isomorphic(actual[1], expected[1])
     assert actual[2] == expected[2]
     if inplace:
-        assert isomorphic(source, reference)
+        assert isomorphic(source, standard(reference))
         assert dict(source.namespaces()) == dict(reference.namespaces())
     else:
         assert set(source) == before
@@ -129,7 +137,7 @@ def test_native_dataset_matches_pyshacl(inference, inplace):
     if inplace:
         assert contexts(source) == contexts(reference) >= {INOCULATION}
         _, only_turbo, only_reference = graph_diff(
-            to_isomorphic(flattened(source)), to_isomorphic(flattened(reference))
+            to_isomorphic(flattened(source)), to_isomorphic(flattened(standard(reference)))
         )
         assert (set(only_turbo), set(only_reference)) == (set(), set())
     else:

@@ -89,6 +89,8 @@ def _add(target, rows):
         add((s, p, o), graphs[name])
 
 
+# What the engine says about a graph of RDFLib that has one.
+NO_LITERAL_SUBJECT = "RDF subjects must be IRIs or blank nodes"
 _ABOUT_LITERALS = """SELECT ?g ?s ?p ?o {
     { ?s ?p ?o } UNION { GRAPH ?g { ?s ?p ?o } } FILTER(isLiteral(?s))
 }"""

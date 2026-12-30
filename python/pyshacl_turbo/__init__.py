@@ -31,6 +31,7 @@ from ._extensions import record as term_record
 from ._failures import native_failures
 from ._inference import inference_mode
 from ._inferred import (
+    NO_LITERAL_SUBJECT,
     InferredData,
     LiteralSubjects,
     first_literal_subject,
@@ -189,7 +190,9 @@ def _on_selected_shapes(method):
             program, _js = plain, False
         rules = method.__name__ == "shacl_rules"
         about_literals = None
-        if inference_mode(inference) is not None and (rules or kwargs.get("inplace")):
+        written = rules or kwargs.get("inplace")
+        native = _shared_runtime(data_graph) is not None
+        if native and written and inference_mode(inference) is not None:
             about_literals = LiteralSubjects(data_graph)
         result = method(
             program,
@@ -224,7 +227,8 @@ def _with_literal_subjects(method):
             statement = None
             # A graph that is read during validation reports its errors in such a carrier.
             failure = error if isinstance(error, ValueError) else error.args[0]
-            if isinstance(failure, ValueError) and _shared_runtime(data_graph) is None:
+            refused = isinstance(failure, ValueError) and str(failure) == NO_LITERAL_SUBJECT
+            if refused and _shared_runtime(data_graph) is None:
                 statement = first_literal_subject(data_graph)
             if statement is None:
                 raise
