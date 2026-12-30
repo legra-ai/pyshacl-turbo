@@ -273,6 +273,8 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   A function with a `sh:returnType` that cannot be used is an error only when a query names
   it. A call with the wrong number of arguments gives no value, as in pySHACL. In a query of the
   shapes, such as `sh:sparql`, it is a `RuntimeError` here, and no value in pySHACL.
+  A query with the same text is translated once in a validation. So call
+  `rdflib.term.bind()` before the first query with a literal of that datatype.
 - `pyshacl_turbo.graph_abstraction` exposes live `DataGraph` and `RdfLibDataGraph`
   adapters for RDFLib Graph and Dataset inputs, preserving caller stores and
   graph scopes. `DataGraph(store)` over a pyoxigraph `Store` returns pySHACL's
