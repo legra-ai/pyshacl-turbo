@@ -156,6 +156,20 @@ def test_a_function_of_the_shapes_that_names_a_graph():
         _validate(KINDS["dataset"](NAMED), function, shapes)
 
 
+def test_an_update_that_names_a_graph_is_an_error():
+    seen = []
+
+    def function(data, node):
+        before = set(data.impl)
+        with pytest.raises(Exception, match="requiring a dataset"):
+            data.impl.update("INSERT DATA { GRAPH <http://e/ng> { <http://e/a> <http://e/q> 1 } }")
+        seen.append(set(data.impl) == before)
+        return Literal(True)
+
+    _validate(KINDS["dataset"](NAMED), function)
+    assert seen == [True]
+
+
 def test_a_wrong_query_gives_the_error_of_rdflib():
     seen = []
 

@@ -405,8 +405,10 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   without their names. Queries and patterns without a graph are as in pySHACL. If the
   dataset has named graphs, asking for one of them is a `ReportableRuntimeError`: `FROM`,
   `FROM NAMED` and `GRAPH` in a query, `graph()`, `get_context()`, `graphs()`,
-  `contexts()`, and `quads()` with a graph. In pySHACL these work. To read one graph, use
-  your own dataset in the function. It does not have what inference and rules added.
+  `contexts()`, and `quads()` with a graph. An update that names a graph, such as
+  `INSERT DATA { GRAPH … }`, `WITH` or `CLEAR GRAPH`, is an error of RDFLib. In pySHACL
+  these work. To read one graph, use your own dataset in the function. It does not have
+  what inference and rules added.
 - A function in Python that counts blank nodes can get another number if the ontology has
   lists, such as in `owl:unionOf ( ex:A ex:B )`, and inference is on. pySHACL adds the
   blank nodes of these lists twice, Turbo once.
