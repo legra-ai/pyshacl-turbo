@@ -224,8 +224,8 @@
     },
     "versions": {
       "pyshacl": "0.40.2",
-      "pyshacl-turbo": "0.10.54",
-      "rdflib-turbo": "0.2.65"
+      "pyshacl-turbo": "0.10.55",
+      "rdflib-turbo": "0.2.79"
     },
     "outcomes": {
       "different": 3,
