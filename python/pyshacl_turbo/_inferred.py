@@ -9,6 +9,8 @@ of rdflib-turbo does keep them. The data therefore goes into a private one, and 
 and rules use it like the caller's own graph. Only facts that RDF allows are written back.
 """
 
+import json
+
 from rdflib import BNode, Literal, URIRef
 from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, Dataset, Graph
 from rdflib.namespace import XSD, NamespaceManager
@@ -94,9 +96,7 @@ _NO_LITERAL_SUBJECT = (
     "RDF subjects must be IRIs or blank nodes",
     "expected an IRI or a blank node as the subject",
 )
-_ABOUT_LITERALS = """SELECT ?g ?s ?p ?o {
-    { ?s ?p ?o } UNION { GRAPH ?g { ?s ?p ?o } } FILTER(isLiteral(?s))
-}"""
+_ABOUT_LITERALS = "{ { ?s ?p ?o } UNION { GRAPH ?g { ?s ?p ?o } } FILTER(isLiteral(?s)) }"
 
 
 def _unwrapped(data):
@@ -113,7 +113,7 @@ class LiteralSubjects:
     """
 
     def __init__(self, data):
-        self._before = self._found(self._graph(data))
+        self._before = set(self._patterns(self._graph(data)))
 
     @staticmethod
     def _graph(data):
@@ -123,17 +123,31 @@ class LiteralSubjects:
         return data if isinstance(data, Graph) else NativeDataset(store=data)
 
     @staticmethod
-    def _found(graph):
-        return {tuple(row) for row in graph.query(_ABOUT_LITERALS)}
+    def _patterns(graph, names="?g ?s ?p ?o"):
+        """The statements about literals, or only their literals, as the engine reads them.
+
+        There can be many, so none of them becomes a term of RDFLib.
+        """
+        engine = graph.store.backend._native
+        query = f"SELECT DISTINCT {names} {_ABOUT_LITERALS}"
+        if isinstance(graph, Dataset):
+            own, (_, found) = "", engine.query(query)
+        else:
+            own = graph.store._graph(graph)
+            _, found = engine.query_graph(query, own)
+        for row in json.loads(found)["rows"]:
+            name = json.dumps(row["g"]) if "g" in row else own
+            yield json.dumps([row["s"], row.get("p"), row.get("o"), name])
 
     def take_out(self, result):
         """Take out what is new in the result, or in the data that was changed itself."""
         graph = self._graph(result)
-        for name, *triple in self._found(graph) - self._before:
-            if isinstance(graph, Dataset):
-                graph.get_context(name or DATASET_DEFAULT_GRAPH_ID).remove(tuple(triple))
-            else:
-                graph.remove(tuple(triple))
+        if self._before:
+            new = set(self._patterns(graph)) - self._before
+        else:
+            new = self._patterns(graph, "?g ?s")
+        for pattern in new:
+            graph.store.backend._native.remove_pattern(pattern)
 
 
 class OwnDefaultGraph:

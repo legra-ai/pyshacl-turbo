@@ -178,6 +178,7 @@ def _on_selected_shapes(method):
         inference=None,
         _js=False,
         _all_references=False,
+        _private=False,
         **kwargs,
     ):
         if use_shapes and not _all_references:
@@ -194,7 +195,8 @@ def _on_selected_shapes(method):
         about_literals = own_default = None
         if (rules or kwargs.get("inplace")) and _shared_runtime(data_graph) is not None:
             own_default = OwnDefaultGraph(data_graph)
-            if inference_mode(inference) is not None:
+            # Nobody reads them in a private copy: InferredData leaves them out itself.
+            if inference_mode(inference) is not None and not _private:
                 about_literals = LiteralSubjects(data_graph)
         result = method(
             program,
@@ -1305,6 +1307,7 @@ def validate(
         _js=js,
         _all_references=all_references,
         _given=given,
+        _private=inferred is not None,
     )
     after_callbacks(inference, program)
     borrowed_original = isinstance(data_graph, DataGraph) and data_graph.impl is original
@@ -1440,6 +1443,7 @@ def shacl_rules(
             focus_nodes = inferred.expand_names(focus_nodes, program._shape_namespaces)
             program.shacl_rules(
                 inferred.graph,
+                _private=True,
                 inplace=True,
                 iterate_rules=iterate_rules,
                 max_rule_iterations=max_rule_iterations,
@@ -1471,6 +1475,7 @@ def shacl_rules(
         inferred = InferredData(data_graph, ontology, inplace=inplace)
         program.shacl_rules(
             inferred.graph,
+            _private=True,
             inplace=True,
             iterate_rules=iterate_rules,
             max_rule_iterations=max_rule_iterations,
