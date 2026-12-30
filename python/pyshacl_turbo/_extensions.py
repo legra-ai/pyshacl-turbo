@@ -13,7 +13,7 @@ language)``; native blank node identifiers are the RDFLib ones.
 """
 
 import importlib
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cache, partial
 

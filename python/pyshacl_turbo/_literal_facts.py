@@ -65,10 +65,11 @@ def _says_nothing_new(literal, predicate, value):
 
 
 def lost_facts(data, axioms, inference):
-    """What JavaScript and Python won't get: classes and predicates, or one telling statement.
+    """What JavaScript and Python won't get, because a literal is no subject in RDF.
 
-    Returns the classes that literals have, and the statement, if there is one, that says
-    something new about a literal.
+    Returns the classes that literals have; a statement with a class that isn't plain from the
+    literal itself, if there is one; and one that says something else about a literal, where
+    looking stops.
     """
     from rdflib_turbo import Graph as NativeGraph
     from rdflib_turbo import InferenceOutput
@@ -78,14 +79,19 @@ def lost_facts(data, axioms, inference):
     if axioms:
         graph.parse(data=axioms, format="nt")
     graph.infer(inference=inference, output=InferenceOutput.GENERALIZED)
-    classes = set()
-    for subject, predicate, value in graph:
+    classes, new = set(), None
+    for statement in graph:
+        subject, predicate, value = statement
         if isinstance(subject, (URIRef, BNode)):
             continue
-        if not isinstance(subject, Literal) or not _says_nothing_new(subject, predicate, value):
-            return classes, (subject, predicate, value)
-        classes.add(value if predicate == RDF.type else OWL.sameAs)
-    return classes, None
+        plain = isinstance(subject, Literal) and _says_nothing_new(*statement)
+        has_class = predicate == RDF.type and isinstance(value, (URIRef, BNode))
+        if not plain and not (has_class and isinstance(subject, Literal)):
+            return classes, new, statement
+        if not plain:
+            new = new or statement
+        classes.add(value if has_class else OWL.sameAs)
+    return classes, new, None
 
 
 # What a query or a shape reads without following it to a literal.
@@ -429,9 +435,11 @@ def _translated(text, prefixes, base):
 class Watch:
     """Whether JavaScript or Python read something that would show a missing statement."""
 
-    def __init__(self, readers, classes):
+    def __init__(self, readers, classes, new=None):
         self._readers = readers
         self._classes = classes
+        # A missing statement that is not plain from the literal itself.
+        self.new = new
         # They asked for what is missing; or they read everything, which may not matter.
         self.asked = self.seen = False
         # What to do if a function has kept the data and reads it after its call.

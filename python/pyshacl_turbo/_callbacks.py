@@ -64,6 +64,10 @@ def inference_refused(inference, program, *, literals=None):
     )
 
 
+def _no_place_for(statement):
+    return f"it has no place for {' '.join(term.n3() for term in statement)}"
+
+
 class HiddenJavaScript:
     """A shapes graph whose JavaScript the engine doesn't notice.
 
@@ -137,7 +141,7 @@ def for_callbacks(
     if has_literals(data, ontology):
         program = copy(program)
         axioms = "" if ontology is None else _native.inoculate("", "nquads", ontology.source)
-        classes, telling = lost_facts(data, axioms, inference)
+        classes, new, telling = lost_facts(data, axioms, inference)
         readers = Readers(
             program.graph,
             classes,
@@ -146,7 +150,7 @@ def for_callbacks(
             literal_focus=literal_focus,
         )
         if telling is not None:
-            reason = f"it has no place for {' '.join(term.n3() for term in telling)}"
+            reason = _no_place_for(telling)
         else:
             reason = readers.reason()
         if reason:
@@ -155,7 +159,7 @@ def for_callbacks(
                 raise refused
             # Nothing can run what these shapes ask for, so validation gives a clearer error.
             program._refused = refused
-        program._watch = Watch(readers, classes)
+        program._watch = Watch(readers, classes, new)
     if shared and _registered(program) and not program._shapes_graph._for_private_data:
         program = copy(program)
         program._shares_data = True
@@ -198,6 +202,9 @@ def after_callbacks(inference, program):
             inference, program, literals="it was asked for the classes of literals"
         )
     if program._watch is not None and program._watch.seen:
+        if program._watch.new is not None:
+            reason = f"it was read as a whole, and {_no_place_for(program._watch.new)}"
+            raise inference_refused(inference, program, literals=reason)
         warn(
             "Inference (%s): %s read the whole data graph. What inference says about literals is "
             "missing there: that each is an instance of rdfs:Resource, rdfs:Literal, owl:Thing or "
