@@ -405,6 +405,9 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   `FROM NAMED` and `GRAPH` in a query, `graph()`, `get_context()`, `graphs()`,
   `contexts()`, and `quads()` with a graph. In pySHACL these work. To read one graph, use
   your own dataset in the function. It does not have what inference and rules added.
+- A function in Python that counts blank nodes can get another number if the ontology has
+  lists, such as in `owl:unionOf ( ex:A ex:B )`, and inference is on. pySHACL adds the
+  blank nodes of these lists twice, Turbo once.
 - JavaScript, and functions, target types and constraint components in Python, get the
   data as a graph of RDFLib. That graph has no place for what inference says about
   literals. When a shape calls one of these, inference is on, and the data or its
