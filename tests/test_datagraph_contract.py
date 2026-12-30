@@ -37,6 +37,7 @@ def test_dataset_clone_preserves_reference_union_policy(default_union):
         assert set(clone.quads()) == set(source.quads())
 
 
+@pytest.mark.needs_original(reason="rdflib-turbo graphs do not support this yet")
 def test_dataset_clone_keeps_nonstandard_default_graph_identifier():
     source = Dataset()
     source.default_graph = source.graph(EX.default)

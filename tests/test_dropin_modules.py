@@ -191,6 +191,7 @@ def test_parameters_read_the_reference_attributes():
         assert getattr(ours, name) == getattr(theirs, name), name
 
 
+@pytest.mark.needs_original(reason="rdflib-turbo graphs do not support this yet")
 def test_data_graph_wraps_an_oxigraph_store_like_the_reference():
     store = ox.Store()
     store.add(
@@ -215,6 +216,7 @@ def test_from_oxigraph_store_requires_pyoxigraph(monkeypatch):
         DataGraph.from_oxigraph_store(object())
 
 
+@pytest.mark.needs_original(reason="rdflib-turbo graphs do not support this yet")
 def test_data_graph_base_members_match_the_reference():
     wrapped = DataGraph.from_rdflib(graph(DATA))
     assert DataGraph.is_multigraph() is False and wrapped.is_multigraph() is False

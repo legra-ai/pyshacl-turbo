@@ -181,6 +181,7 @@ def test_ontology_document_and_format_inputs_are_accepted(tmp_path):
     assert isomorphic(actual[1], expected[1])
 
 
+@pytest.mark.needs_original(reason="this error is for RDFLib graphs only")
 def test_native_ontology_requires_a_native_source():
     shapes, ontology = graphs()
     from pyshacl_turbo import _Ontology

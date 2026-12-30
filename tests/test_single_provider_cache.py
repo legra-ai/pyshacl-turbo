@@ -54,6 +54,7 @@ def compilation(monkeypatch):
     turbo._compile_native.cache_clear()
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 @pytest.mark.parametrize("factory", [Graph, runtime.Graph, runtime.Dataset])
 def test_repeated_top_level_validation_reuses_exact_program(compilation, factory):
     shapes = Graph().parse(data=SHAPES, format="turtle")
@@ -80,6 +81,7 @@ def test_repeated_top_level_validation_reuses_exact_program(compilation, factory
     assert [result[0] for result in actual] == [True, False]
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 @pytest.mark.parametrize("factory", [Graph, runtime.Dataset])
 def test_repeated_rules_reuse_program_without_reusing_data(compilation, factory):
     shapes = Graph().parse(data=RULES, format="turtle")
@@ -106,6 +108,7 @@ def test_repeated_rules_reuse_program_without_reusing_data(compilation, factory)
         assert borrowed == [compiled[0], compiled[0]]
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_cache_hit_reuses_cache_owned_typed_source():
     turbo._compile_native.cache_clear()
     first = turbo.compile_shapes(Graph().parse(data=SHAPES, format="turtle"))
@@ -137,6 +140,7 @@ def test_native_compilation_never_traverses_or_copies_data(factory):
             data.close()
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 @pytest.mark.parametrize("factory", [runtime.Graph, runtime.Dataset])
 def test_native_cache_invalidates_same_size_content_namespaces_and_flags(compilation, factory):
     from rdflib.namespace import SH

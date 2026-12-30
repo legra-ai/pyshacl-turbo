@@ -51,6 +51,7 @@ def logical(pair, left=None, right=None):
     )
 
 
+@pytest.mark.needs_original(reason="the benchmark measures the originals")
 def test_scoped_ratio_is_additive_and_never_full_api_parity(pair):
     suite, left, right = pair
     before = copy.deepcopy((left, right))
@@ -82,6 +83,7 @@ def test_reference_none_and_container_are_validated_not_blindly_deleted(pair):
         logical(pair)
 
 
+@pytest.mark.needs_original(reason="the benchmark measures the originals")
 @pytest.mark.parametrize("where", ["time", "cold"])
 def test_every_raw_warm_and_cold_observation_must_be_stable(pair, where):
     _, _, right = pair
@@ -92,6 +94,7 @@ def test_every_raw_warm_and_cold_observation_must_be_stable(pair, where):
     assert logical(pair)["speedup"] is None
 
 
+@pytest.mark.needs_original(reason="the benchmark measures the originals")
 def test_namespace_order_is_still_required_even_when_binding_maps_match(pair):
     _, _, right = pair
     for obs in [
@@ -135,6 +138,7 @@ def test_missing_complete_observations_fail_not_downgrade(pair, field):
         logical(pair)
 
 
+@pytest.mark.needs_original(reason="the benchmark measures the originals")
 @pytest.mark.parametrize("defect", ["cache", "stdout", "warnings", "flags"])
 def test_cache_effect_and_flag_differences_deny_scoped_ratio(pair, defect):
     _, _, right = pair
@@ -193,12 +197,14 @@ def test_input_inventory_and_complete_measurement_inventory_are_hard_gates(pair,
         logical(pair)
 
 
+@pytest.mark.needs_original(reason="the benchmark measures the originals")
 def test_explicit_unstable_run_never_earns_a_scoped_ratio(pair):
     _, _, right = pair
     right["stable"] = False
     assert logical(pair) == {"status": "logical_inplace_owlrl_unstable", "speedup": None}
 
 
+@pytest.mark.needs_original(reason="the benchmark measures the originals")
 def test_release_consumer_and_markdown_keep_both_named_contracts(pair, tmp_path):
     suite, left, right = pair
     bench = load("releases")

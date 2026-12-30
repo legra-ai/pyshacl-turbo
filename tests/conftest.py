@@ -10,11 +10,27 @@ import pytest
 # Differential tests compare pyshacl-turbo with the pinned reference pySHACL, so
 # `import pyshacl` must load the reference, not the start-up alias (ADR 0049).
 # The alias finder reads the switch on every lookup; subprocesses inherit it.
-os.environ["PYSHACL_TURBO_ALIAS"] = "0"
 # Reference graphs and the reference OWL-RL are ordinary too: rdflib-turbo ADR 0081 and
 # owlrl-turbo ADR 0014 would otherwise serve `rdflib.Graph()` and `import owlrl` from Turbo.
-os.environ["RDFLIB_TURBO_ALIAS"] = "0"
-os.environ["OWLRL_TURBO_ALIAS"] = "0"
+# A new installation has all three aliases on. TEST_WITH_ALIASES=1 runs the tests that way,
+# without those that need an original.
+WITH_ALIASES = os.environ.get("TEST_WITH_ALIASES") == "1"
+for _name in ("PYSHACL_TURBO_ALIAS", "RDFLIB_TURBO_ALIAS", "OWLRL_TURBO_ALIAS"):
+    if WITH_ALIASES:
+        os.environ.pop(_name, None)
+    else:
+        os.environ[_name] = "0"
+
+
+def pytest_collection_modifyitems(items):
+    """Leave out the tests that need an original package if the aliases take its place."""
+    for item in items:
+        for marker in item.iter_markers("needs_original"):
+            reason = marker.kwargs.get("reason")
+            if marker.args or set(marker.kwargs) != {"reason"} or not str(reason).strip():
+                raise pytest.UsageError(f'{item.nodeid}: needs_original needs reason="..."')
+            if WITH_ALIASES:
+                item.add_marker(pytest.mark.skip(reason=f"needs an original: {reason}"))
 
 
 @pytest.fixture

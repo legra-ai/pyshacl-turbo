@@ -150,6 +150,7 @@ def test_requested_callback_error_keeps_exact_exception():
         assert events == [("sp", "urn:s0", "urn:p")]
 
 
+@pytest.mark.needs_original(reason="reads each literal of an RDFLib graph from Python")
 @pytest.mark.parametrize("validator", [pyshacl.validate, turbo.validate])
 @pytest.mark.parametrize("abort_first", [False, True])
 def test_cache_getter_error_is_skipped_by_earlier_aborting_count(abort_first, validator):
@@ -191,6 +192,7 @@ def test_cache_getter_error_is_skipped_by_earlier_aborting_count(abort_first, va
         assert events == ["ill_typed", "value"]
 
 
+@pytest.mark.needs_original(reason="reads each literal of an RDFLib graph from Python")
 @pytest.mark.parametrize(
     "nested",
     [

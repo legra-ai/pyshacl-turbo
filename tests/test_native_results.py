@@ -75,6 +75,7 @@ def test_results_pair_by_focus_and_then_by_value():
     assert paired == dict(zip(nodes, rendered, strict=True))
 
 
+@pytest.mark.needs_original(reason="needs the order of an RDFLib graph")
 def test_an_unrenderable_focus_falls_back_to_the_closest_description():
     graph, nodes = report((URIRef(EX + "a"), "bad", Literal(1)), (URIRef(EX + "b"), "bad", None))
     rendered = [

@@ -100,6 +100,7 @@ def _conforms(engine, query, shapes=SHAPES):
     return run.run()[0]
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("name", SEE_A_LITERAL)
 def test_a_query_that_misses_a_class_of_a_literal_is_an_error(name):
     assert _conforms(pyshacl, SEE_A_LITERAL[name]) is True
@@ -112,6 +113,7 @@ def test_a_query_with_names_of_its_own_that_misses_nothing(name):
     assert _conforms(pyshacl, SEE_NONE[name]) is _conforms(turbo, SEE_NONE[name]) is True
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_a_query_that_calls_a_function_of_the_shapes():
     shapes = SHAPES + (
         " ex:g a sh:SPARQLFunction ; sh:parameter [ sh:path ex:v ] ;"
@@ -257,6 +259,7 @@ def test_a_given_value_that_is_no_literal(value, sees, position):
     assert watch.asked
 
 
+@pytest.mark.needs_original(reason="counts what RDFLib's own query engine reads")
 def test_a_query_is_read_once_and_remembered(monkeypatch):
     read = []
 

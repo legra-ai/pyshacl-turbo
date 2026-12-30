@@ -245,6 +245,7 @@ def test_js_option_without_pyduktape2_warns_and_ignores_javascript(monkeypatch):
         assert outcome(plain(turbo, JS_SHAPES, js=True)) == (True, [])
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_js_target_without_javascript_is_an_error():
     with pytest.raises(KeyError, match="type"):
         plain(pyshacl, JS_TARGET)

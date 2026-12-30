@@ -16,6 +16,7 @@ S = URIRef("urn:native-view:s")
 P = URIRef("urn:native-view:p")
 
 
+@pytest.mark.needs_original(reason="looks at the class of an RDFLib graph")
 @pytest.mark.parametrize(
     "capability,message",
     [

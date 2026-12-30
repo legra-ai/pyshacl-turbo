@@ -20,6 +20,7 @@ def metadata(value):
     return str(value), value.datatype, value.language, type(cache), payload, value.ill_typed
 
 
+@pytest.mark.needs_original(reason="reads each literal of an RDFLib graph from Python")
 @pytest.mark.parametrize("document", [False])
 def test_invalid_boolean_assessment_survives_normalized_public_input(monkeypatch, document):
     monkeypatch.setattr(rdflib, "NORMALIZE_LITERALS", True)
@@ -86,6 +87,7 @@ def test_canonical_boolean_value_metadata_matches_original(assessment, word):
     assert [metadata(item) for item in data.objects()] == before
 
 
+@pytest.mark.needs_original(reason="reads each literal of an RDFLib graph from Python")
 @pytest.mark.parametrize("bad_first", [False, True])
 def test_rdf_equal_boolean_insertion_order_retains_selected_assessment(bad_first):
     from rdflib import Literal, URIRef

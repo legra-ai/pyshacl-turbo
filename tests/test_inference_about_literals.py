@@ -325,6 +325,7 @@ def test_shapes_that_cannot_see_the_difference_get_the_answer(kind, inference, n
     assert not [message for message in messages if "Inference" in message]
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("name", READS)
 @pytest.mark.parametrize("kind", ["text", "graph", "native"])
 def test_what_a_function_reads(kind, name, messages):
@@ -359,6 +360,7 @@ def test_an_error_after_validation_leaves_the_data_unchanged(kind, function):
     assert {str(row) for row in data} == before
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("inplace", [False, True])
 @pytest.mark.parametrize("function", ["validate", "shacl_rules"])
 @pytest.mark.parametrize("text", [False, True])

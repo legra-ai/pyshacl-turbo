@@ -20,6 +20,7 @@ ex:Shape sh:targetSubjectsOf ex:parent;
 """
 
 
+@pytest.mark.needs_original(reason="this error is for RDFLib graphs only")
 def test_compiled_serialized_input_rejects_preinference_before_conversion(monkeypatch):
     import pyshacl_turbo
 

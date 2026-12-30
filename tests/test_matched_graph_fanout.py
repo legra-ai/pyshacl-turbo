@@ -15,6 +15,7 @@ def load():
     return module
 
 
+@pytest.mark.needs_original(reason="the benchmark measures the originals")
 @pytest.mark.parametrize("profile", ["literal-reflexivity", "literal-type"])
 def test_small_public_graph_pipeline_complete_observation(profile):
     suite = load()

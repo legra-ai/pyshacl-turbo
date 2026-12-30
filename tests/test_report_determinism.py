@@ -80,6 +80,7 @@ def test_every_process_gives_the_same_text_and_canonical_graph(reports, kind, na
         assert first == other, first_difference(first, other)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_pyshacl_orders_sh_in_members_differently_in_each_process(reports):
     """The ledger's one report-determinism entry: Turbo prints the shape's own order."""
     with ThreadPoolExecutor(WORKERS) as pool:

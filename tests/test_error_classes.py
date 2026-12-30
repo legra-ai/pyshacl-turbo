@@ -59,6 +59,7 @@ def _outcome(engine, function, shapes):
     return "answers", None
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("function", ["validate", "shacl_rules"])
 @pytest.mark.parametrize("name", WRONG)
 def test_the_error_is_of_the_class_that_pyshacl_uses(name, function):

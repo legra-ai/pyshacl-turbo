@@ -53,6 +53,7 @@ KINDS = (
 )
 
 
+@pytest.mark.needs_original(reason="makes a graph over a store of RDFLib")
 @pytest.mark.parametrize("kind", KINDS)
 def test_validate_bootstrap_preserves_alias_context_order_and_repeat(
     implementation, kind, monkeypatch

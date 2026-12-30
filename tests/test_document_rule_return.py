@@ -133,6 +133,7 @@ def test_public_document_view_borrows_the_final_decoded_dataset(monkeypatch):
     assert result.store is decoded[0].store
 
 
+@pytest.mark.needs_original(reason="looks at the class of an RDFLib graph")
 @pytest.mark.parametrize("empty", (False, True))
 def test_direct_compiled_rules_keep_explicit_graph_result(empty):
     result = turbo.CompiledShapes(Graph()).shacl_rules(

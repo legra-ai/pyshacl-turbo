@@ -209,6 +209,7 @@ def test_unsupported_sparql_in_native_shapes_is_a_validation_failure():
     assert actual[2].startswith("Validation Failure - ")
 
 
+@pytest.mark.needs_original(reason="this error is for RDFLib graphs only")
 def test_compiled_rules_keep_native_only_preparation_explicit():
     from pyshacl_turbo import CompiledShapes, _Ontology
 

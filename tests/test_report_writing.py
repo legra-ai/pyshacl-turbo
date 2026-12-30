@@ -94,6 +94,7 @@ def test_a_report_is_an_rdflib_graph():
     assert isomorphic(graph, rdflib.Graph() + graph)
 
 
+@pytest.mark.needs_original(reason="looks at the class of an RDFLib graph")
 def test_copies_and_pickles_keep_the_statements():
     graph = report()
     shallow, deep = copy.copy(graph), copy.deepcopy(graph)

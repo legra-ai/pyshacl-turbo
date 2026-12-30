@@ -128,6 +128,7 @@ def test_native_list_frames_preserve_generated_boolean_occurrence():
     assert graph.value(BNode("root"), SH.conforms).ill_typed is None
 
 
+@pytest.mark.needs_original(reason="replaces the engine that RDFLib graphs use")
 @pytest.mark.parametrize("status", [None, 0, 1, "false"])
 @pytest.mark.parametrize("shared", [False, True])
 def test_full_validation_boundary_rejects_invalid_status_before_warning_materialization(

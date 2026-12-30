@@ -7,6 +7,7 @@ from xml.dom.minidom import DocumentFragment
 
 import pyshacl
 import pyshacl_turbo
+import pytest
 from packaging.requirements import Requirement
 from rdflib import Graph
 from rdflib.namespace import SH
@@ -27,6 +28,7 @@ def test_runtime_requires_the_reference_rdflib_html_feature():
         assert rdflib[0].extras == {"html"}
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_graph_html_report_value_preserves_reference_lexical_cache_and_assessment():
     source = '<urn:s> <urn:p> "<p>Hello</p>"^^rdf:HTML .'
     prefix = "@prefix rdf:<http://www.w3.org/1999/02/22-rdf-syntax-ns#>."

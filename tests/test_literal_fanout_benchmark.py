@@ -318,6 +318,7 @@ def test_pinned_dataset_quads_exposes_default_identifier_and_named_identifier():
     }
 
 
+@pytest.mark.needs_original(reason="the benchmark measures the originals")
 @pytest.mark.parametrize("named_stage", [None, "before", "after"])
 def test_native_export_uses_real_dataset_quad_contract(monkeypatch, named_stage):
     import sys
@@ -374,6 +375,7 @@ def test_native_export_uses_real_dataset_quad_contract(monkeypatch, named_stage)
         assert observation["public_effects"]["returned_input"]
 
 
+@pytest.mark.needs_original(reason="the benchmark measures the originals")
 def test_native_fanout_observes_named_inference_without_losing_physical_scope(monkeypatch):
     import sys
     from types import SimpleNamespace
@@ -434,6 +436,7 @@ def test_native_fanout_observes_named_inference_without_losing_physical_scope(mo
     assert result["state"]["logical_scope"] == "complete closure"
 
 
+@pytest.mark.needs_original(reason="the benchmark measures the originals")
 def test_initial_native_export_is_released_before_measured_inference(monkeypatch):
     import sys
     import weakref

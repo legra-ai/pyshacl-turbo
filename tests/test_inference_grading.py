@@ -79,6 +79,7 @@ def test_projected_rdf12_inputs_never_reach_the_runner(cases):
         InferenceFixture.read(case)
 
 
+@pytest.mark.needs_original(reason="RDFLib's parser does not read RDF 1.2")
 def test_all_pinned_infer_expectations_are_accounted_for(cases):
     readable = []
     native_parser_required = []

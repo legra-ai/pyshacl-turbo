@@ -248,6 +248,7 @@ def _yes(*_):
     return Literal(True)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("name", ["EXISTS in EXISTS", "NOT EXISTS in NOT EXISTS"])
 def test_the_query_of_a_function(name):
     def function(data, _):
@@ -258,6 +259,7 @@ def test_the_query_of_a_function(name):
         _outcome(turbo, "", function)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_the_query_of_a_function_that_calls_a_function():
     def function(data, _):
         text = f"ASK {{ ?s a <http://e/C> {NESTED['function in EXISTS']} }}"
@@ -268,6 +270,7 @@ def test_the_query_of_a_function_that_calls_a_function():
         _outcome(turbo, "", function)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("name", NESTED)
 @pytest.mark.parametrize("kind", ["constraint", "function"])
 def test_the_query_of_a_shape(kind, name):
@@ -289,6 +292,7 @@ def test_the_query_of_a_shape(kind, name):
         _outcome(turbo, shapes, _yes)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("name", NESTED)
 def test_the_query_of_a_rule(name):
     shapes = f"""ex:R a sh:NodeShape ; sh:targetClass ex:C ; sh:rule [ a sh:SPARQLRule ;

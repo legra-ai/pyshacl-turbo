@@ -11,6 +11,7 @@ SHAPES = """@prefix sh:<http://www.w3.org/ns/shacl#>.
  sh:property [sh:path <urn:inference-boundary:p>;sh:minCount 1]."""
 
 
+@pytest.mark.needs_original(reason="this error is for RDFLib graphs only")
 def test_compiled_reference_graph_inference_rejects_without_mutation():
     data = Graph()
     data.bind("ex", EX)

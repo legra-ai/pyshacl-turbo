@@ -75,6 +75,7 @@ def test_native_registry_exports_and_snapshot_reuse():
         prepare_target_data(snapshot, conformance="rdf=1.1")
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_semantically_equal_compile_requests_share_program_without_losing_diagnostics():
     shapes = Graph().parse(
         data="""
@@ -138,6 +139,7 @@ def test_runner_selection_is_retained_and_checked_before_preparation(runner):
         runner(data, shacl_graph=Graph(), conformance="rdf=1.1")
 
 
+@pytest.mark.needs_original(reason="looks at the class of an RDFLib graph")
 def test_multi_input_and_rule_results_retain_operation_policy():
     reports = validate_each([Graph(), Graph()], shacl_graph=Graph(), conformance=CURRENT)
     assert all(report.conformance.requested == CURRENT for _, report, _ in reports.values())

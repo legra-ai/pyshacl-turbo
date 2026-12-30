@@ -36,6 +36,7 @@ def test_opt_in_conditions_preserve_reports_and_borrowed_graph_execution(
     assert report.value(results[0], SH.sourceConstraintComponent) == SH.MinCountConstraintComponent
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_compilation_cache_keeps_conditional_and_default_programs_distinct():
     data = Graph().add((URIRef("urn:x"), URIRef("urn:kind"), Literal("other")))
     shapes = Graph().parse(data=SHAPES, format="turtle")

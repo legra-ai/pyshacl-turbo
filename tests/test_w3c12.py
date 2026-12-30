@@ -77,6 +77,7 @@ def test_pinned_source_records_url_commit_date_license_and_checksums():
     assert on_disk == set(sums)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_discovered_totals_per_type_include_not_run_cases(results):
     tally = SuiteTally.of(results)
     assert tally.totals() == {kind.name: count for kind, count in TOTALS.items()}
@@ -91,6 +92,7 @@ def test_every_case_is_a_vendored_upstream_file(results):
     assert len({result.case.id for result in results}) == len(results)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_differences_from_pyshacl_match_the_ledger_exactly(results):
     differing = [r.case.id for r in results if r.relation is not Relation.PARITY]
     Ledger.load().reconcile(Suite.W3C_SHACL12, differing)
@@ -102,6 +104,7 @@ def test_differences_from_pyshacl_match_the_ledger_exactly(results):
             assert ledger[result.case.id].kind == "gap", result.case.id
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_committed_counts_match_this_measurement(results):
     committed = json.loads((TESTS.parent / "docs/conformance.json").read_text(encoding="utf-8"))
     assert committed[Suite.W3C_SHACL12.value] == SuiteTally.of(results).to_json()

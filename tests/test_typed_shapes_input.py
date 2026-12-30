@@ -1,6 +1,7 @@
 """Shape preparation uses exact immutable terms without RDF text roundtrips."""
 
 import pyshacl_turbo as turbo
+import pytest
 from rdflib import Dataset, Graph, URIRef
 
 SHAPES = """@prefix sh: <http://www.w3.org/ns/shacl#>.
@@ -9,12 +10,14 @@ SHAPES = """@prefix sh: <http://www.w3.org/ns/shacl#>.
 """
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_preparation_key_contains_exact_terms_not_rdf_text():
     turbo._compile_native.cache_clear()
     program = turbo.compile_shapes(Graph().parse(data=SHAPES, format="turtle"))
     assert not isinstance(program._shared_spec[0], str)
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_cache_miss_and_hit_never_use_text_compiler(monkeypatch):
     turbo._compile_native.cache_clear()
     native = turbo._native.CompiledShapes
@@ -38,6 +41,7 @@ def test_cache_miss_and_hit_never_use_text_compiler(monkeypatch):
     turbo._compile_native.cache_clear()
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_dataset_shape_key_keeps_graph_placement_and_empty_contexts():
     turbo._compile_native.cache_clear()
     left, right = Dataset(), Dataset()
@@ -51,6 +55,7 @@ def test_dataset_shape_key_keeps_graph_placement_and_empty_contexts():
     turbo._compile_native.cache_clear()
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_contextless_shape_graphs_reuse_cache_across_random_identifiers():
     turbo._compile_native.cache_clear()
     first = turbo.compile_shapes(Graph().parse(data=SHAPES, format="turtle"))

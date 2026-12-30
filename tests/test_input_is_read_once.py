@@ -276,6 +276,7 @@ OPTIONS = [
 ]
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_the_reference_is_pyshacl_itself():
     code = "import pyshacl.validator; print(pyshacl.validator.__file__)"
     run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)

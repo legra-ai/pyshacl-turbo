@@ -113,6 +113,7 @@ def test_malformed_integer_lexical_forms_raise(parameter, lexical):
         assert actual.value.link == expected.value.link
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_zero_min_length_rejects_blank_nodes_unlike_reference():
     # pySHACL's docstring and SHACL 1.0, section 4.4.1: "or where v is a blank node".
     data = graph("")
@@ -151,6 +152,7 @@ NEGATIVE_ZERO_MESSAGE = pytest.mark.xfail(
 )
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("parameter", ["minLength", "maxLength"])
 @pytest.mark.parametrize(
     "datatype",
