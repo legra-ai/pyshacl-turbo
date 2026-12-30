@@ -5,14 +5,14 @@ import tomllib
 from packaging.requirements import Requirement
 from packaging.version import Version
 
-PROVIDER = Version("0.2.69")
+PROVIDER = Version("0.2.79")
 # Exact original published registry artifacts; candidate overrides are excluded.
-SDIST = "sha256:0c5bde3b3a21f8c64bcd4cc941d26342eed432884ac9d4591bed4ce62b0743c9"
+SDIST = "sha256:cf5c70f098214f84a09522029039db57e1bb04afe9989a2a3cf8c921e9bdaf35"
 WHEELS = {
-    "sha256:a0f55b04387143fdff1dd0ff05a23bb22666754ced392dcdb5588d37ebce9855",
-    "sha256:5740505a48b24c57c04cf559972d280f42880d17c1b7607fffaf525d7e70eb97",
-    "sha256:45a67fc160d228d298a44ff9c318c986669822e87c28aea009154a4ae64982bf",
-    "sha256:0c1ae878babe24dfd81a9529a10eb517ba47277201844799834a1ac9db1a4e68",
+    "sha256:4179a8a46ba3fa0e67c10ce0729ba119a44a3025f698a0667d57e86fc10b606a",
+    "sha256:88f9914f03f3b7d33852b72f6121286489ce2e3eba96526db5b4aff6a000eeae",
+    "sha256:5fe8c5bdb743c5be701eefee76dba2c8caa978fef7070b5da8c15d1206b4a84e",
+    "sha256:43bcde35679e02d9451007957d93bb02a219a504697b6ab5175d18b14e3d4426",
 }
 
 
