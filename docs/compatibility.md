@@ -240,6 +240,11 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
       return Literal(bool(list(mine.query("SELECT * { ?s a ex:Candidate FILTER(ex:known(?s)) }"))))
   ```
 
+  If the shapes have functions, a `processor=` or `result=` that a function in Python gives
+  to `query()` or `update()` is not used, also when the query calls none of them: RDFLib does
+  not tell the store of the graph about these. With `use_store_provided=False` they are used,
+  but then the functions of the shapes are not found. pySHACL uses them in both cases.
+
   Seven differences from pySHACL 0.40.2 are on purpose:
   - A function gets its parameters only. In pySHACL, a variable of the calling query has
     its value in the function too, so `ASK { $x a ?t }` is false if the caller uses `?t` for
