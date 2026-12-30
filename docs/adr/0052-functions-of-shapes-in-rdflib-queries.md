@@ -25,9 +25,11 @@ Instead, the functions belong to the graph that the callback gets:
    the same translation is evaluated by RDFLib's evaluation, with or without a call. So nothing can
    be a call for RDFLib and none for this package. Looking for names in the text cannot promise that: RDFLib
    knows prefixes that nobody declared, and comments, escapes and `BASE` change what a text means.
-4. A translation is kept for the rest of the validation, by text, prefixes and base, because a
-   function often asks the same for each node. The number of them is limited. Each evaluation gets
-   a copy, because RDFLib keeps the current row in it.
+4. The translation of a query is kept for the rest of the validation, by text, prefixes and base,
+   because a function often asks the same for each node. The number of them is limited. Each
+   evaluation gets a copy, because RDFLib keeps the current row in it. The translation of an update
+   is never kept: RDFLib makes the new blank nodes of `INSERT DATA` while it reads the text, so a
+   kept one would insert the same nodes again.
 5. A function is prepared when a query names it, because shapes can declare many and use few.
 
 If the program has replaced RDFLib's plugin that evaluates SPARQL, that plugin gets every query

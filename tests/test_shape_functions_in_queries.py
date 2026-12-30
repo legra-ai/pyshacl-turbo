@@ -15,6 +15,7 @@ from collections import Counter
 import pyshacl
 import pyshacl_turbo as turbo
 import pytest
+import rdflib
 import rdflib_turbo
 from pyshacl.graph_abstraction import DataGraph as ReferenceDataGraph
 from pyshacl.rule_expand_runner import RuleExpandRunner as ReferenceRunner
@@ -1186,6 +1187,13 @@ def _with_function(graph, name, function):
     return StoreQueries.add(graph, lambda: functions)
 
 
+def _with_function_of(data, graph):
+    """Give another graph the functions that the data of a callback has."""
+    from pyshacl_turbo._store_queries import StoreQueries
+
+    return StoreQueries.pass_on(data.impl, graph)
+
+
 def _data_of(kind):
     """A graph or dataset, of which the functions of the shapes know that nothing calls them."""
     data = Graph() if kind == "graph" else Dataset(default_union=kind == "union")
@@ -1370,6 +1378,82 @@ def test_a_text_is_translated_once(monkeypatch):
         before = len(read)
         data.query(QUERY, initNs={"ex": "urn:other"})
         assert len(read) == before + 1
+        return Literal(True)
+
+    assert _run(function, CALLS["expression"] + ASK)[0]
+
+
+NEW_NODES = {
+    "subject": "INSERT DATA { [] <urn:q> 1 }",
+    "object": "INSERT DATA { <urn:b> <urn:r> [ <urn:v> 1 ] }",
+    "list": "INSERT DATA { <urn:b> <urn:l> (1 2) }",
+    "label": "INSERT DATA { _:x <urn:z> 1 }",
+    "named graph": "INSERT DATA { GRAPH <urn:g> { [] <urn:q> 1 } }",
+}
+WITH_A_CALL = """ ; INSERT { GRAPH <urn:g> { <urn:called> <urn:n> 1 } }
+    WHERE { <http://e/a> a ?t FILTER(<http://e/of>(<http://e/a>)) }"""
+
+
+@pytest.mark.parametrize("call", [False, True])
+@pytest.mark.parametrize("text", NEW_NODES)
+def test_an_update_makes_new_blank_nodes_each_time(text, call):
+    # RDFLib makes them while it reads the text, so an update cannot be translated once.
+    update = NEW_NODES[text] + WITH_A_CALL * call
+    # Without a name, RDFLib inserts only into a graph, not into a dataset with a union.
+    kind = Dataset if call or text == "named graph" else Graph
+    if call and text != "named graph":
+        update = update.replace("DATA {", "DATA { GRAPH <urn:g> {", 1).replace("} ;", "} } ;", 1)
+    expected = kind()
+    for _ in range(3):
+        expected.update(update.removesuffix(WITH_A_CALL))
+
+    def function(data, _):
+        graph = _with_function_of(data, kind())
+        graph.parse(data=DATA, format="turtle")
+        before = len(graph)
+        for _ in range(3):
+            graph.update(update)
+        assert len(graph) - before == len(expected) + call
+        return Literal(True)
+
+    assert _run(function, CALLS["expression"] + ASK)[0]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "CONSTRUCT { [] <urn:c> [ <urn:d> ?o ] ; <urn:l> (1 2) } WHERE { ?s <http://e/p> ?o }",
+        "CONSTRUCT WHERE { [] <http://e/p> ?o }",
+        "SELECT (BNODE() AS ?b) (BNODE('x') AS ?c) {}",
+        "SELECT (UUID() AS ?u) (STRUUID() AS ?v) {}",
+    ],
+)
+def test_a_query_that_is_translated_once_makes_new_terms_each_time(text):
+    def terms(result):
+        return {
+            term for row in result for term in row if isinstance(term, (BNode, URIRef, Literal))
+        }
+
+    def function(data, _):
+        found, expected = (
+            [terms(data.query(text, use_store_provided=own)) for _ in range(3)]
+            for own in (True, False)
+        )
+        assert len(set.union(*found)) == len(set.union(*expected))
+        return Literal(True)
+
+    assert _run(function, CALLS["expression"] + ASK)[0]
+
+
+def test_a_text_is_read_again_with_another_normalization(monkeypatch):
+    text = "SELECT (01 AS ?n) {}"
+
+    def function(data, _):
+        found = []
+        for normalize in (True, False):
+            monkeypatch.setattr(rdflib, "NORMALIZE_LITERALS", normalize)
+            found.extend(str(row.n) for row in data.query(text))
+        assert found == ["1", "01"]
         return Literal(True)
 
     assert _run(function, CALLS["expression"] + ASK)[0]

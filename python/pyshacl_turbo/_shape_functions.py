@@ -36,7 +36,7 @@ from .errors import ReportableRuntimeError
 
 # pyparsing can fail if the first query of a kind runs in two threads at once.
 _LOCK = Lock()
-# How many texts one validation remembers in RDFLib's translation. A function in Python often asks
+# How many queries one validation remembers in RDFLib's translation. A function in Python often asks
 # the same for each node.
 _MOST_TRANSLATED = 128
 
@@ -102,14 +102,15 @@ class ShapeFunctions:
         return kind(statement.prologue, algebra), bool(found)
 
     def _translate(self, text, kind, prefixes, base):
-        key = kind, text, base, tuple(prefixes.items())
+        if kind is Update:
+            # RDFLib makes the new blank nodes of INSERT DATA while it reads the text.
+            return translateUpdate(parseUpdate(text), initNs=prefixes)
+        # RDFLib also makes the literals while it reads, and this decides their form.
+        key = text, base, tuple(prefixes.items()), rdflib.NORMALIZE_LITERALS
         # Another thread can clear them at any time.
         statement = self._translated.get(key)
         if statement is None:
-            if kind is Query:
-                statement = translateQuery(parseQuery(text), base, prefixes)
-            else:
-                statement = translateUpdate(parseUpdate(text), initNs=prefixes)
+            statement = translateQuery(parseQuery(text), base, prefixes)
             if len(self._translated) >= _MOST_TRANSLATED:
                 self._translated.clear()
             self._translated[key] = statement
