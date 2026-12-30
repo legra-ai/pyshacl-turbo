@@ -176,6 +176,10 @@ def _append_top_level_select_projections(query: str, binding_names: Sequence[str
     return f"{prefix}SELECT {new_select_clause}"
 
 
+class NoValueError(KeyError):
+    """The result variable of a function has no value."""
+
+
 class SHACLFunction(object):
     __slots__ = ("sg", "node", "comments", "parameters", "rtype")
 
@@ -324,7 +328,11 @@ class SPARQLFunction(SHACLFunction):
             return []
         rvar = results.vars[0]
         result = results.bindings[0]
-        return result[rvar]
+        try:
+            return result[rvar]
+        except KeyError:
+            # Changed in the port: a class of its own, to tell it from an error in the query.
+            raise NoValueError(rvar) from None
 
     def execute_ask(self, g: "GraphLike", init_bindings: Dict):
         a = self._qh.apply_prefixes(self.ask)

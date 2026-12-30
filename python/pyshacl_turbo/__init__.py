@@ -5,6 +5,7 @@ import logging
 import sys
 import warnings
 from collections.abc import Iterable, Sequence
+from contextlib import nullcontext
 from copy import copy
 from dataclasses import replace
 from functools import lru_cache, partial, wraps
@@ -638,7 +639,7 @@ class CompiledShapes:
         # Core validation cannot execute rules, so its input relation is unchanged.
         write_data = inplace and self._advanced
 
-        with native_failures():
+        with native_failures(), _running(extensions, data, advanced=self._advanced):
             conforms, report, text, expanded, recursion_warnings = self._native.validate(
                 data.source,
                 data.format,
@@ -901,7 +902,7 @@ class CompiledShapes:
             before = data = _input(data_graph, data_graph_format, direct=True)
         # Staged additions are not the rules' own, so they need the complete expansion.
         additions_only = inplace and isinstance(data_graph, Graph) and staged is None
-        with native_failures():
+        with native_failures(), _running(extensions, data, advanced=True):
             expanded, recursion_warnings = self._native.expand(
                 data.source,
                 data.format,
@@ -1436,6 +1437,13 @@ def _at_hand(data):
 
 def _has_literal(nodes):
     return any(isinstance(node, Literal) for node in nodes or [])
+
+
+def _running(extensions, data, *, advanced):
+    """The context of a run, in which code in Python can query the data as with pySHACL."""
+    if extensions is None:
+        return nullcontext()
+    return extensions.running(data.namespaces, advanced=advanced)
 
 
 def _expand_names(graph, names, *, exact=False):

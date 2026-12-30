@@ -76,6 +76,9 @@ def runtime(tmp_path, monkeypatch, defect):
     if defect != "missing-api":
         owl.expand = expand
     facade = ModuleType("pyshacl_turbo")
+    # Coverage looks for the package when it starts again. Without this, it measures no module
+    # that is loaded for the first time after this test.
+    facade.__spec__ = importlib.util.find_spec("pyshacl_turbo")
     facade.validate = validate
     for module in (native, owl, facade):
         monkeypatch.setitem(sys.modules, module.__name__, module)

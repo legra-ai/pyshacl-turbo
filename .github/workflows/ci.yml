@@ -316,6 +316,35 @@ jobs:
       - name: Verify the original facade wheel and its native provider on this OS
         run: uv run --no-project python scripts/test_wheel.py dist
 
+  newest-dependencies:
+    # A new installation gets these versions, and uv.lock has older ones. Another project's
+    # release must not stop a release of this one, so `test` does not need this job.
+    needs: [prepare, wheels]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ENVIRONMENT: ${{ github.workspace }}/.newest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.7"
+          python-version: '3.13.18'
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-wheel
+          path: dist
+      - name: Create an environment
+        run: uv venv --python 3.13.18 "$ENVIRONMENT"
+      - name: Install the newest rdflib-turbo, owlrl-turbo and RDFLib that the wheel allows
+        run: uv pip install --python "$ENVIRONMENT" --upgrade --refresh "$(echo dist/*-py3-none-any.whl)[test]"
+      - name: Show the versions
+        run: uv pip list --python "$ENVIRONMENT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Run the tests
+        run: '"$ENVIRONMENT/bin/python" -m pytest -q tests'
+
   publish:
     needs: [prepare, test]
     if: github.ref == 'refs/heads/main' && needs.prepare.outputs.release == 'true'
