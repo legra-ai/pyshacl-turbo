@@ -287,11 +287,23 @@ class RdfLibDataGraph(DataGraph):
             query_object, processor, result, initNs, initBindings, use_store_provided, **kwargs
         )
 
-    def update(self, *args, **kwargs):
-        # RDFLib asks a dataset for its default graph, but an update without a name is for all
-        # statements, and what it adds is in the default graph.
+    def update(
+        self,
+        update_object,
+        processor="sparql",
+        initNs=None,
+        initBindings=None,
+        use_store_provided=True,
+        **kwargs,
+    ):
+        # RDFLib asks a dataset for its default graph, but here one graph has all statements.
         target = super() if self._one_graph is None else self.impl
-        return target.update(*args, **kwargs)
+        if self._one_graph is not None and not use_store_provided:
+            prefixes = initNs or dict(self.impl.namespaces())
+            update_object = self._one_graph.update(update_object, prefixes)
+        return target.update(
+            update_object, processor, initNs, initBindings, use_store_provided, **kwargs
+        )
 
     @property
     def _one_graph(self):
@@ -356,7 +368,7 @@ class RdfLibDataGraph(DataGraph):
 
     def cbd(self, resource, *, target_graph=None, **options):
         result = super().cbd(resource, target_graph=target_graph, **options)
-        return StoreQueries.pass_on(self, result) if target_graph is None else result
+        return StoreQueries.pass_on(self, result, part=True) if target_graph is None else result
 
     def register_custom_function(
         self,

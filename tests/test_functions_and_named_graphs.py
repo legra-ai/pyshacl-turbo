@@ -296,7 +296,7 @@ def test_an_update_that_names_a_graph_is_an_error():
 
     def function(data, node):
         before = set(data.impl)
-        with pytest.raises(Exception, match="requiring a dataset"):
+        with pytest.raises(Exception, match="an update that names a graph"):
             data.impl.update("INSERT DATA { GRAPH <http://e/ng> { <http://e/a> <http://e/q> 1 } }")
         seen.append(set(data.impl) == before)
         return Literal(True)

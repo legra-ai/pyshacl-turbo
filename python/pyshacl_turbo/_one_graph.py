@@ -17,6 +17,10 @@ from .errors import ReportableRuntimeError
 
 # RDFLib reads \u and \U before anything else, so a word can hide in them.
 _MAY_NAME_GRAPHS = re.compile(r"from|graph|\\u", re.IGNORECASE)
+# What else than a graph can make an update one that needs a look.
+_MAY_DELETE_OR_NAME = re.compile(
+    r"graph|delete|clear|drop|create|load|add|move|copy|with|using|\\u", re.IGNORECASE
+)
 
 
 class Given:
@@ -50,7 +54,7 @@ class Given:
         if isinstance(given, Dataset):
             return OneGraph(partial(_names, given), added=self._added)
         if given.context_aware and not self._copied:
-            return ContextsOfOneGraph(partial(_names, given))
+            return ContextsOfOneGraph(partial(_names, given), added=self._added)
         return None
 
     def _read(self, prepared):
@@ -87,11 +91,16 @@ class OneGraph:
         self._names = cache(names)
         self._added = added
 
+    def _default_is_all(self):
+        """Whether no other graph than the default one has statements."""
+        default, names = self._names()
+        return not self._added and not any(
+            filled for name, filled in names.items() if name != default
+        )
+
     def _is_all(self, name):
         """Whether the graph with this name has all statements."""
-        default, names = self._names()
-        others = (filled for other, filled in names.items() if other != default)
-        return str(name) == default and not self._added and not any(others)
+        return str(name) == self._names()[0] and self._default_is_all()
 
     def graph(self, name, request, same=None):
         """Raise an error if one graph is asked for, unless it has all statements.
@@ -139,14 +148,53 @@ class OneGraph:
         if _has_graph(query.algebra):
             self._refuse("GRAPH in a query")
 
+    def update(self, update, prefixes):
+        """What to run for an update: the update itself, or one that says it for one graph.
+
+        An update without the name of a graph is for the default graph. So one that deletes is an
+        error if another graph has statements, which are in the one graph too. This is decided for
+        all operations before the first one runs.
+        """
+        if isinstance(update, str):
+            if not _MAY_DELETE_OR_NAME.search(update):
+                return update
+            from rdflib.plugins.sparql.algebra import translateUpdate
+            from rdflib.plugins.sparql.parser import parseUpdate
+
+            with READING_SPARQL:
+                translated = translateUpdate(parseUpdate(update), initNs=prefixes)
+        else:
+            translated = update
+        operations = translated.algebra
+        if any(map(_names_a_graph, operations)):
+            self._refuse("an update that names a graph")
+        if any(map(_deletes, operations)) and not self._default_is_all():
+            self._refuse("an update that deletes, which is for the default graph only")
+        # RDFLib looks for a list of graphs to run ALL, and for DROP of the default graph.
+        if not any(operation.name in _WHOLE_GRAPHS for operation in operations):
+            return update
+        from rdflib.plugins.sparql.parserutils import CompValue
+        from rdflib.plugins.sparql.sparql import Update
+
+        clear = partial(CompValue, "Clear", graphiri="DEFAULT")
+        return Update(
+            translated.prologue,
+            [
+                clear(prologue=each.prologue, silent=each.silent)
+                if each.name in _WHOLE_GRAPHS
+                else each
+                for each in operations
+            ],
+        )
+
     @staticmethod
     def _refuse(request):
         raise ReportableRuntimeError(
             f"A function in Python asked for one graph of a dataset ({request}). This is not "
             "supported yet: the function gets all graphs as one, without their names. "
-            "Queries and patterns without a graph work, and they read all graphs. To read one "
-            "graph, use your own dataset in the function. It does not have what inference and "
-            "rules added."
+            "Queries and patterns without a graph work, and they read all graphs. An update "
+            "without a graph can always add. To use one graph, take your own dataset in the "
+            "function. It does not have what inference and rules added."
         )
 
 
@@ -156,6 +204,14 @@ class ContextsOfOneGraph(OneGraph):
     pySHACL takes it for one graph, whatever name graph() and get_context() get. But queries and
     quads() do look at the names.
     """
+
+    def __init__(self, names, *, added=False):
+        # What inference adds is in no list of the graphs, but an update that deletes can miss it.
+        super().__init__(names)
+        self._inferred = added
+
+    def _default_is_all(self):
+        return not self._inferred and super()._default_is_all()
 
     def graph(self, name, request, same=None):
         """Each name gives all statements."""
@@ -168,6 +224,30 @@ class ContextsOfOneGraph(OneGraph):
 
     def quads(self, name, request, same=None):
         self._refuse(request)
+
+
+_WHOLE_GRAPHS = ("Clear", "Drop")
+
+
+def _names_a_graph(operation):
+    """Whether an operation of an update is about a graph that has a name."""
+    if operation.name in _WHOLE_GRAPHS:
+        return operation.graphiri not in ("DEFAULT", "ALL")
+    if operation.name in ("Create", "Add", "Move", "Copy"):
+        return True
+    parts = (operation, operation.delete, operation.insert)
+    return bool(
+        operation.graphiri
+        or operation.using
+        or operation.withClause
+        or any(part and part.quads for part in parts)
+        or _has_graph(operation.where)
+    )
+
+
+def _deletes(operation):
+    deleting = (*_WHOLE_GRAPHS, "DeleteData", "DeleteWhere")
+    return operation.name in deleting or bool(operation.delete)
 
 
 def _has_graph(part):

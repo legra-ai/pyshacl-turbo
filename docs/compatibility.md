@@ -402,24 +402,30 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 - Inference and rules add no statement with a literal as subject to a graph that you can
   read afterwards. pySHACL does, with `inplace=True` and in the result of `shacl_rules`.
 - A function in Python gets a dataset as one graph with the statements of all its
-  graphs, without their names. Queries, updates and patterns without a graph are as in
-  pySHACL. Asking for one graph is a `ReportableRuntimeError`, also if that graph is
-  empty or missing: `FROM`, `FROM NAMED` and `GRAPH` in a query, `graph()`,
-  `get_context()`, `default_graph`, `graphs()`, `contexts()`, and `quads()` with a
-  graph. An update that names a graph, such as `INSERT DATA { GRAPH … }`, `WITH` or
-  `CLEAR GRAPH`, is an error of RDFLib. In pySHACL these work. A dataset is also each
-  file or text, as in pySHACL. If only the default graph has statements, and there is no
-  inference or `ont_graph`, you can ask for it by its own name, except with `GRAPH`. To
-  read one graph, use your own dataset in the function. It does not have what inference
-  and rules added. What goes around the data graph gets no error, and can give a wrong
-  answer: `Graph(data.store, name)`, `data.store.contexts()`, RDFLib's
-  `evalQuery(data.impl, …)`, `data.impl.query(…, use_store_provided=False)`, and a
-  pickled copy of `data.impl`.
+  graphs, without their names. Queries and patterns without a graph, and updates that
+  only add, are as in pySHACL. Asking for one graph is a `ReportableRuntimeError`, also
+  if that graph is empty or missing: `FROM`, `FROM NAMED` and `GRAPH` in a query,
+  `graph()`, `get_context()`, `default_graph`, `graphs()`, `contexts()`, and `quads()`
+  with a graph. So is an update that names a graph, such as `INSERT DATA { GRAPH … }`,
+  `WITH`, `CLEAR GRAPH` or `CLEAR NAMED`. In pySHACL these work. An update that deletes,
+  such as `DELETE`, `CLEAR ALL` or `DROP DEFAULT`, works if only the default graph has
+  statements, and there is no inference or `ont_graph`. Otherwise it is the same error,
+  because it could delete statements of other graphs. No part of such an update runs. A
+  dataset is also each file or text, as in pySHACL. If only the default graph has
+  statements, and there is no inference or `ont_graph`, you can ask for it by its own
+  name, except with `GRAPH`. To read one graph, use your own dataset in the function. It
+  does not have what inference and rules added. What goes around the data graph gets no
+  error, and can give a wrong answer: `Graph(data.store, name)`,
+  `data.store.contexts()`, RDFLib's `evalQuery(data.impl, …)`, `query(…)` and
+  `update(…)` of `data.impl` with `use_store_provided=False`, and a pickled copy of
+  `data.impl`.
 - pySHACL copies the graphs of a `ConjunctiveGraph` into one graph without names, so a
   function gets all statements whatever name it asks for. It does so in Turbo too. With
-  `inplace=True` pySHACL makes no copy: `FROM`, `GRAPH` and `quads()` with a graph are then
-  a `ReportableRuntimeError` in Turbo or an error of RDFLib, as are `graphs()` and
-  `contexts()` if there are named graphs.
+  `inplace=True` pySHACL makes no copy: `FROM`, `GRAPH` and `quads()` with a graph are
+  then a `ReportableRuntimeError` in Turbo or an error of RDFLib, as are `graphs()` and
+  `contexts()` if there are named graphs. Updates follow the rule above.
+- What a function in Python changes in its data is seen by functions that get the same
+  data, and stays there. In pySHACL it is also in your own data after `inplace=True`.
 - A function in Python that counts blank nodes can get another number if the ontology has
   lists, such as in `owl:unionOf ( ex:A ex:B )`, and inference is on. pySHACL adds the
   blank nodes of these lists twice, Turbo once.

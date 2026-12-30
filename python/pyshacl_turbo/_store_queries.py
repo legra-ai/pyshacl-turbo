@@ -54,19 +54,37 @@ class StoreQueries:
             own.one_graph.check(query, prefixes, options.get("base"))
 
     @classmethod
-    def pass_on(cls, source, graph):
-        """Let a copy of (a part of) a graph have what the source has."""
+    def pass_on(cls, source, graph, *, part=False):
+        """Let a copy of a graph, or of a part of it, have what the source has."""
         own = cls.of(source)
-        return graph if own is None else cls.add(graph, own._functions, own.one_graph)
+        if own is None:
+            return graph
+        cls.add(graph, own._functions, own.one_graph)
+        if part:
+            # In pySHACL this is a graph without others, so an update is for all of it.
+            graph.store.update.one_graph = None
+        return graph
 
     def __call__(self, statement, prefixes, bindings, graph, **options):
-        if self.one_graph is not None and self._kind == "query":
-            self.one_graph.check(statement, prefixes, options.get("base"))
+        given = statement
+        if self.one_graph is not None:
+            if self._kind == "query":
+                self.one_graph.check(statement, prefixes, options.get("base"))
+            else:
+                statement = self.one_graph.update(statement, prefixes)
         functions = self._functions and self._functions()
-        if not functions:
+        if functions:
+            run = getattr(functions, self._kind)
+            try:
+                return run(statement, prefixes, bindings, self._graph(graph), **options)
+            except NotImplementedError:
+                if statement is given:
+                    raise
+        if statement is given or options:
             raise NotImplementedError
-        run = getattr(functions, self._kind)
-        return run(statement, prefixes, bindings, self._graph(graph), **options)
+        from rdflib.plugins.sparql.update import evalUpdate
+
+        return evalUpdate(self._graph(graph), statement, bindings)
 
     def _graph(self, name):
         """The graph that asks. RDFLib gives the name of it only."""
