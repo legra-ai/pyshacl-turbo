@@ -198,6 +198,8 @@ class RdfLibDataGraph(DataGraph):
         if self.is_multi_graph:
             yield from self.impl.quads(quad)
         else:
+            if quad is not None and len(quad) > 3 and quad[3] is not None:
+                self._refuse_one_graph("quads() with a graph")
             triple = (None, None, None) if quad is None else quad[:3]
             for s, p, o in self._view.triples(triple):
                 yield s, p, o, self._view.identifier
@@ -206,6 +208,7 @@ class RdfLibDataGraph(DataGraph):
         if self.is_multi_graph:
             yield from self.impl.graphs(triple)
         else:
+            self._refuse_one_graph("graphs() or contexts()")
             yield self.impl
 
     contexts = graphs
@@ -267,8 +270,22 @@ class RdfLibDataGraph(DataGraph):
             query_object, processor, result, initNs, initBindings, use_store_provided, **kwargs
         )
 
+    def _refuse_one_graph(self, request):
+        """Raise an error if this is all graphs of a dataset, as a function in Python gets it."""
+        queries = StoreQueries.of(self.impl)
+        if queries is not None and queries.one_graph is not None:
+            queries.one_graph.refuse(request)
+
+    def graph(self, identifier=None, base=None):
+        if not self.is_multi_graph:
+            self._refuse_one_graph("graph()")
+        return super().graph(identifier, base)
+
     def get_context(self, identifier):
-        return self.impl.graph(URIRef(identifier)) if self.is_multi_graph else self.impl
+        if self.is_multi_graph:
+            return self.impl.graph(URIRef(identifier))
+        self._refuse_one_graph("get_context()")
+        return self.impl
 
     def with_locked_context(self, identifier):
         if not self.is_multi_graph:

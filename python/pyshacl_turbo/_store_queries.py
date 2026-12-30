@@ -17,29 +17,39 @@ _BOTH = ("query", "update")
 class StoreQueries:
     """`store.query` or `store.update`, as RDFLib calls it."""
 
-    def __init__(self, store, kind, functions, default=DATASET_DEFAULT_GRAPH_ID):
+    def __init__(self, store, kind, functions, default=DATASET_DEFAULT_GRAPH_ID, one_graph=None):
         self._store = store
         self._kind = kind
         # Gives the ShapeFunctions or None. Only the first query needs them.
         self._functions = functions
         # The name of the default graph, if a dataset is asked.
         self._default = default
+        # Refuses to look for one graph of a dataset, or None.
+        self.one_graph = one_graph
 
     @classmethod
-    def add(cls, graph, functions):
+    def of(cls, graph):
+        """The one for queries over the store of a graph, or None."""
+        own = vars(graph.store).get("query")
+        return own if isinstance(own, cls) else None
+
+    @classmethod
+    def add(cls, graph, functions, one_graph=None):
         dataset = isinstance(graph, ConjunctiveGraph)
         default = _default_context(graph).identifier if dataset else DATASET_DEFAULT_GRAPH_ID
         for kind in _BOTH:
-            setattr(graph.store, kind, cls(graph.store, kind, functions, default))
+            setattr(graph.store, kind, cls(graph.store, kind, functions, default, one_graph))
         return graph
 
     @classmethod
     def pass_on(cls, source, graph):
         """Let a copy of (a part of) a graph have what the source has."""
-        own = vars(source.store).get("query")
-        return cls.add(graph, own._functions) if isinstance(own, cls) else graph
+        own = cls.of(source)
+        return graph if own is None else cls.add(graph, own._functions, own.one_graph)
 
     def __call__(self, statement, prefixes, bindings, graph, **options):
+        if self.one_graph is not None and self._kind == "query":
+            self.one_graph.check(statement, prefixes, options.get("base"))
         functions = self._functions and self._functions()
         if not functions:
             raise NotImplementedError
@@ -58,7 +68,7 @@ class StoreQueries:
     def __deepcopy__(self, memo):
         # The functions stay those of the validation.
         store = copy.deepcopy(self._store, memo)
-        return type(self)(store, self._kind, self._functions, self._default)
+        return type(self)(store, self._kind, self._functions, self._default, self.one_graph)
 
     def __reduce__(self):
         # What is pickled leaves the validation, and has no functions.

@@ -399,6 +399,12 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   `inference=`.
 - Inference and rules add no statement with a literal as subject to a graph that you can
   read afterwards. pySHACL does, with `inplace=True` and in the result of `shacl_rules`.
+- A function in Python gets a dataset as one graph with the statements of all its graphs,
+  without their names. Queries and patterns without a graph are as in pySHACL. If the
+  dataset has named graphs, asking for one of them is a `ReportableRuntimeError`: `FROM`,
+  `FROM NAMED` and `GRAPH` in a query, `graph()`, `get_context()`, `graphs()`,
+  `contexts()`, and `quads()` with a graph. In pySHACL these work. To read one graph, use
+  your own dataset in the function. It does not have what inference and rules added.
 - JavaScript, and functions, target types and constraint components in Python, get the
   data as a graph of RDFLib. That graph has no place for what inference says about
   literals. When a shape calls one of these, inference is on, and the data or its
