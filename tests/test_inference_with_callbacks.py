@@ -84,6 +84,13 @@ def _reference(text, shapes, *, registered=False, **options):
     return validator.run()
 
 
+def _made_by_the_rule(result):
+    result = getattr(result, "impl", result)
+    rows = list(result.quads() if result.context_aware else result)
+    assert [row[2] for row in rows if row[1] == URIRef("http://e/made")] == [Literal(False)]
+    assert not [row for row in rows if isinstance(row[0], Literal)]
+
+
 @pytest.mark.parametrize("operation", ["validate", "shacl_rules"])
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_function_in_python_with_literals_is_an_error(kind, operation):
@@ -91,8 +98,13 @@ def test_a_function_in_python_with_literals_is_an_error(kind, operation):
     options = {"inference": "rdfs", "advanced": True}
     shapes = _registered(turbo, VALUE + FUNCTION + RULE, calls)
     data = _data(kind, LITERAL + SCHEMA)
+    if operation == "shacl_rules":
+        # The shape that looks at literals is no rule.
+        _made_by_the_rule(turbo.shacl_rules(data, shacl_graph=shapes, **options))
+        assert calls == [URIRef("http://e/a")]
+        return
     with pytest.raises(NotImplementedError, match=PYTHON):
-        getattr(turbo, operation)(data, shacl_graph=shapes, **options)
+        turbo.validate(data, shacl_graph=shapes, **options)
     assert not calls
 
 
@@ -131,7 +143,7 @@ def test_rules_run_beside_a_function_in_python_without_literals(kind):
 def test_a_literal_of_the_ontology_counts(kind):
     ontology = SCHEMA + 'ex:p rdfs:label "p" . rdfs:label rdfs:range ex:Val .'
     options = {"inference": "rdfs", "advanced": True, "ont_graph": ontology}
-    shapes = _registered(turbo, FUNCTION.join([PREFIXES, ""]))
+    shapes = _registered(turbo, VALUE + FUNCTION)
     with pytest.raises(NotImplementedError, match=MESSAGE):
         turbo.validate(_data(kind, NO_LITERAL), shacl_graph=shapes, **options)
     options["ont_graph"] = SCHEMA
@@ -315,8 +327,19 @@ def test_a_constraint_component_in_python_is_an_error(kind):
 def test_the_error_names_what_a_selection_calls():
     options = {"inference": "rdfs", "advanced": True, "use_shapes": ["http://e/S"]}
     shapes = _registered(turbo, VALUE + FUNCTION)
+    sees = _registered(
+        turbo,
+        VALUE
+        + FUNCTION.replace(
+            "] .",
+            "] ; sh:property [ sh:path "
+            "( ex:p <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ) ; sh:maxCount 0 ] .",
+        ),
+    )
     with pytest.raises(NotImplementedError, match=PYTHON):
-        turbo.validate(LITERAL + SCHEMA, shacl_graph=shapes, **options)
+        turbo.validate(LITERAL + SCHEMA, shacl_graph=sees, **options)
+    # The shape for literals isn't selected.
+    assert turbo.validate(LITERAL + SCHEMA, shacl_graph=shapes, **options)[0] is False
     component = "ex:Comp a sh:ConstraintComponent ; sh:parameter [ sh:path ex:q ] ."
     used = component + "ex:S a sh:NodeShape ; sh:targetClass ex:C ; ex:q 1 ."
     with pytest.raises(turbo.errors.ConstraintLoadError):
@@ -329,8 +352,11 @@ def test_a_wrapped_graph_gives_the_same(kind, operation):
     options = {"inference": "rdfs", "advanced": True}
     shapes = _registered(turbo, VALUE + FUNCTION + RULE)
     data = DataGraph.from_rdflib(_data(kind, LITERAL + SCHEMA))
-    with pytest.raises(NotImplementedError, match=PYTHON):
-        getattr(turbo, operation)(data, shacl_graph=shapes, **options)
+    if operation == "shacl_rules":
+        _made_by_the_rule(turbo.shacl_rules(data, shacl_graph=shapes, **options))
+    else:
+        with pytest.raises(NotImplementedError, match=PYTHON):
+            turbo.validate(data, shacl_graph=shapes, **options)
     data = DataGraph.from_rdflib(_data(kind, NO_LITERAL + SCHEMA))
     outcome = getattr(turbo, operation)(data, shacl_graph=shapes, **options)
     assert operation == "shacl_rules" or outcome[0] is False
