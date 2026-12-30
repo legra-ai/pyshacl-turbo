@@ -114,22 +114,24 @@ class Runner:
 
     def mix_in_ontology(self):
         from . import _prepare_data
-        from .rdf import merge_graph
+        from ._inferred import add_to_oxigraph
+        from .rdf import is_oxigraph_store, merge_graph
 
         target = self.data_graph if self.inplace else self.data_graph.clone()
         if importlib.import_module(self._MIXIN_FLAG_MODULE).USE_FULL_MIXIN:
             from pyshacl_turbo_ported.rdfutil.clone import mix_datasets, mix_graphs
 
             mix = mix_datasets if self.data_graph_is_multigraph else mix_graphs
-            mix(target.impl, self.ont_graph, "inplace")
+            store = is_oxigraph_store(target.impl)
+            mix(target if store else target.impl, self.ont_graph, "inplace")
             return target
         schema = _prepare_data(Graph(), None, self.ont_graph, None, None, False)
-        destination = (
-            target.impl.graph(URIRef("urn:pyshacl:inoculation"))
-            if self.data_graph_is_multigraph
-            else target.impl
-        )
-        merge_graph(destination, schema)
+        name = URIRef("urn:pyshacl:inoculation")
+        if is_oxigraph_store(target.impl):
+            add_to_oxigraph(target.impl, schema, name)
+        else:
+            multigraph = self.data_graph_is_multigraph
+            merge_graph(target.impl.graph(name) if multigraph else target.impl, schema)
         return target
 
     def _prepare_target(self, rules=False):

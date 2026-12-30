@@ -105,6 +105,13 @@ def _unwrapped(data):
     return data
 
 
+def add_to_oxigraph(store, graph, name):
+    """Add a graph of RDFLib to the graph with this name in a pyoxigraph store."""
+    import pyoxigraph
+
+    store.extend([pyoxigraph.Quad(*map(_to_oxigraph, (*row, name))) for row in graph])
+
+
 def native_graph(data):
     """A graph or store of rdflib-turbo as a graph."""
     from rdflib_turbo import Dataset as NativeDataset

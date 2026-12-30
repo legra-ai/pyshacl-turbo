@@ -166,11 +166,8 @@ def _run(engine, call, data, change, monkeypatch, **options):
 @pytest.mark.parametrize("call", ["validate", "Validator", "shacl_rules", "RuleExpandRunner"])
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_change_is_where_pyshacl_has_it(kind, call, change, inplace, options, monkeypatch):
-    if kind == "pyoxigraph":
-        if change == "INSERT":
-            pytest.skip("pySHACL has an error of its own")
-        if "ontology" in options and call in ("Validator", "RuleExpandRunner"):
-            pytest.skip("not possible yet")
+    if kind == "pyoxigraph" and change == "INSERT":
+        pytest.skip("pySHACL has an error of its own")
     found = []
     for engine, rdf in ((pyshacl, rdflib), (turbo, rdflib), (turbo, rdflib_turbo)):
         data = KINDS[kind](rdf)
