@@ -1402,6 +1402,7 @@ WITH_A_CALL = """ ; INSERT { GRAPH <urn:g> { <urn:called> <urn:n> 1 } }
     WHERE { <http://e/a> a ?t FILTER(<http://e/of>(<http://e/a>)) }"""
 
 
+@pytest.mark.needs_original(reason="gives the functions to a graph of RDFLib")
 @pytest.mark.parametrize("call", [False, True])
 @pytest.mark.parametrize("text", NEW_NODES)
 def test_an_update_makes_new_blank_nodes_each_time(text, call):
@@ -1465,6 +1466,57 @@ def test_a_text_is_read_again_with_another_normalization(monkeypatch):
         return Literal(True)
 
     assert _run(function, CALLS["expression"] + ASK)[0]
+
+
+FIRST_IN_THREADS = """
+import sys, threading
+from rdflib import Graph, Literal
+import pyshacl_turbo as turbo
+from pyshacl_turbo.graph_abstraction import DataGraph
+
+sys.setswitchinterval(1e-6)
+shapes, data = sys.argv[1:]
+texts = [
+    "PREFIX e: <http://e/> SELECT * { ?s e:p ?o FILTER(?o > 1) }",
+    "PREFIX e: <http://e/> ASK { ?s e:graph 5 }",
+    "PREFIX e: <http://e/> SELECT ?s (COUNT(*) AS ?n) { ?s e:p ?o } GROUP BY ?s ORDER BY ?n",
+    "PREFIX e: <http://e/> INSERT DATA { e:a e:new [ e:v 1 ] }",
+]
+start, failed = threading.Barrier(8), []
+
+def ask(data, text):
+    start.wait()
+    try:
+        data.impl.update(text) if "INSERT" in text else list(data.query(text))
+    except Exception as error:
+        failed.append(repr(error))
+
+def function(data, _):
+    threads = [threading.Thread(target=ask, args=(data, texts[n % 4])) for n in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return Literal(True)
+
+run = turbo.Validator(
+    DataGraph.from_rdflib(Graph().parse(data=data, format="turtle")),
+    shacl_graph=Graph().parse(data=shapes, format="turtle"),
+    options={"advanced": True},
+)
+run.shacl_graph.add_shacl_function("http://e/f", function, (False,))
+run.run()
+print(failed)
+"""
+
+
+def test_the_first_queries_of_a_process_can_be_in_threads():
+    # In RDFLib alone, its parser can stay broken for the rest of the process.
+    command = [sys.executable, "-c", FIRST_IN_THREADS, PREFIXES + CALLS["expression"] + ASK, DATA]
+    with Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+        out, err = process.communicate(timeout=120)
+    assert process.returncode == 0, err
+    assert out.strip() == "[]"
 
 
 def test_an_engine_of_the_program_answers_what_calls_none(monkeypatch):

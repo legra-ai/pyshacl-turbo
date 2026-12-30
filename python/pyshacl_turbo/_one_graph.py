@@ -8,6 +8,7 @@ import re
 
 from rdflib.graph import Graph
 
+from ._store_queries import READING_SPARQL
 from .errors import ReportableRuntimeError
 
 # RDFLib reads \u and \U before anything else, so a word can hide in them.
@@ -45,7 +46,8 @@ class OneGraph:
             from rdflib.plugins.sparql.algebra import translateQuery
             from rdflib.plugins.sparql.parser import parseQuery
 
-            query = translateQuery(parseQuery(query), base, prefixes)
+            with READING_SPARQL:
+                query = translateQuery(parseQuery(query), base, prefixes)
         if query.algebra.get("datasetClause"):
             self.refuse("FROM in a query")
         if _has_graph(query.algebra):

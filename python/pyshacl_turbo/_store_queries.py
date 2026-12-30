@@ -6,12 +6,16 @@ functions, so each graph over that store has these, whatever its class.
 """
 
 import copy
+from threading import RLock
 
 from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, ConjunctiveGraph, Dataset, Graph
 
 from .rdf import _default_context
 
 _BOTH = ("query", "update")
+# pyparsing finds out how to call each part of a grammar when that part first reads something. If
+# two threads do that at once, it can stay wrong for the rest of the process.
+READING_SPARQL = RLock()
 
 
 class StoreQueries:

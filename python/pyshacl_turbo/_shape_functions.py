@@ -10,7 +10,6 @@ evaluates it, and the expressions that call a function of the shapes get another
 from collections import OrderedDict
 from contextlib import contextmanager, nullcontext
 from functools import cache, partial
-from threading import Lock
 from types import MethodType
 
 import rdflib
@@ -31,11 +30,9 @@ from rdflib.plugins.sparql.update import evalUpdate
 from rdflib.query import Processor, Result, UpdateProcessor
 from rdflib.term import Node
 
-from ._store_queries import StoreQueries
+from ._store_queries import READING_SPARQL, StoreQueries
 from .errors import ReportableRuntimeError
 
-# pyparsing can fail if the first query of a kind runs in two threads at once.
-_LOCK = Lock()
 # How many queries one validation remembers in RDFLib's translation. A function in Python often asks
 # the same for each node.
 _MOST_TRANSLATED = 128
@@ -45,7 +42,7 @@ class ShapeFunctions:
     """The functions that the queries of one validation find, besides those of the program."""
 
     def __init__(self, shapes_graph, *, js, around=None):
-        with _LOCK:
+        with READING_SPARQL:
             _check_rdflib()
         # Shapes can have many functions, and a query names few. So a function is prepared when a
         # query names it. A validation that a function starts also finds those around it.
@@ -104,13 +101,15 @@ class ShapeFunctions:
     def _translate(self, text, kind, prefixes, base):
         if kind is Update:
             # RDFLib makes the new blank nodes of INSERT DATA while it reads the text.
-            return translateUpdate(parseUpdate(text), initNs=prefixes)
+            with READING_SPARQL:
+                return translateUpdate(parseUpdate(text), initNs=prefixes)
         # RDFLib also makes the literals while it reads, and this decides their form.
         key = text, base, tuple(prefixes.items()), rdflib.NORMALIZE_LITERALS
         # Another thread can clear them at any time.
         statement = self._translated.get(key)
         if statement is None:
-            statement = translateQuery(parseQuery(text), base, prefixes)
+            with READING_SPARQL:
+                statement = translateQuery(parseQuery(text), base, prefixes)
             if len(self._translated) >= _MOST_TRANSLATED:
                 self._translated.clear()
             self._translated[key] = statement

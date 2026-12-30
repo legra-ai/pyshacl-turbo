@@ -24,6 +24,7 @@ from rdflib.paths import AlternativePath, InvPath, MulPath, NegatedPath, Path, S
 from ._algebra import UnknownPart, parts
 from ._inferred import _add, _rows
 from ._running import running_part
+from ._store_queries import READING_SPARQL
 from .graph_abstraction import RdfLibDataGraph
 
 _OF_ALL = {RDFS.Resource, RDFS.Literal, OWL.Thing}
@@ -427,7 +428,8 @@ def _translated(text, prefixes, base):
     from rdflib.plugins.sparql.parser import parseQuery
 
     try:
-        return translateQuery(parseQuery(text), base, prefixes)
+        with READING_SPARQL:
+            return translateQuery(parseQuery(text), base, prefixes)
     except Exception:  # noqa: BLE001 - whatever RDFLib cannot read, we cannot judge
         return None
 
