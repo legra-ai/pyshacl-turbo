@@ -1135,14 +1135,14 @@ wheels = [
 
 [[package]]
 name = "owlrl-turbo"
-version = "0.2.10"
+version = "0.2.16"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "rdflib-turbo" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8f/96/da9cc92481ec47c387c044534b3a5be03763394aa93360503ebb40368979/owlrl_turbo-0.2.10.tar.gz", hash = "sha256:e7f79fc0e018b453ea6556c598ed3c298a3a9b9dc2f2cb778785f717442845df", size = 192875, upload-time = "2026-12-27T09:03:04.121Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/33/a1/156ba64718b79236f0ef90d1dd859d45cc0694bd30cab734d1ff8a1becc2/owlrl_turbo-0.2.16.tar.gz", hash = "sha256:46d55dd1503c9817e718521647b794324b6d4e668b09f4f87f736f0257191f82", size = 211914, upload-time = "2026-12-30T12:28:15.714Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/97/53/ec0442301cba6356e02229f950679b0b968cd188dd84ee145202bc7b6c2e/owlrl_turbo-0.2.10-py3-none-any.whl", hash = "sha256:0e15109603d4a23a80f6fd749cddebdfdfb5b684d34189f645662ea89d9137ea", size = 21879, upload-time = "2026-12-27T09:03:03.002Z" },
+    { url = "https://files.pythonhosted.org/packages/5f/13/505acd3fcd35284578f016c760185a435a3b62cc3f56bf919b4e74c26234/owlrl_turbo-0.2.16-py3-none-any.whl", hash = "sha256:428f9cedd5761388db85f6a681181d689c074a0d2736368e2f512061a4d7717f", size = 23846, upload-time = "2026-12-30T12:28:14.402Z" },
 ]
 
 [[package]]
