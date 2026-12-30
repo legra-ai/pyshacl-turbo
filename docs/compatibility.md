@@ -410,7 +410,10 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   these work. A dataset is also each file or text, as in pySHACL. If only the default graph
   has statements, and there is no inference or `ont_graph`, you can ask for it by its own
   name, except with `GRAPH`. To read one graph, use your own dataset in the function. It
-  does not have what inference and rules added.
+  does not have what inference and rules added. What goes around the data graph gets no
+  error, and can give a wrong answer: `Graph(data.store, name)`, `data.store.contexts()`,
+  RDFLib's `evalQuery(data.impl, …)`, `data.impl.query(…, use_store_provided=False)`, and
+  a pickled copy of `data.impl`.
 - pySHACL copies the graphs of a `ConjunctiveGraph` into one graph without names, so a
   function gets all statements whatever name it asks for. It does so in Turbo too. With
   `inplace=True` pySHACL makes no copy: `FROM`, `GRAPH` and `quads()` with a graph are then

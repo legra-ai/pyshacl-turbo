@@ -46,6 +46,14 @@ class StoreQueries:
         return graph
 
     @classmethod
+    def check(cls, graph, query, prefixes, options):
+        """Refuse a query for one graph that does not come here, with use_store_provided=False."""
+        own = cls.of(graph)
+        if own is not None and own.one_graph is not None:
+            prefixes = prefixes or dict(graph.namespaces())
+            own.one_graph.check(query, prefixes, options.get("base"))
+
+    @classmethod
     def pass_on(cls, source, graph):
         """Let a copy of (a part of) a graph have what the source has."""
         own = cls.of(source)

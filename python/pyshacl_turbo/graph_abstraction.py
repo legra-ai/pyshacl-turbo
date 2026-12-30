@@ -281,6 +281,8 @@ class RdfLibDataGraph(DataGraph):
         use_store_provided=True,
         **kwargs,
     ):
+        if not use_store_provided:
+            StoreQueries.check(self.impl, query_object, initNs, kwargs)
         return self.impl.query(
             query_object, processor, result, initNs, initBindings, use_store_provided, **kwargs
         )

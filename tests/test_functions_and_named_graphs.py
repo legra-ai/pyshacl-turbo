@@ -50,6 +50,12 @@ ASKED = {
     "in a select": lambda data: data.query(f"SELECT * {{ {{ {IN_GRAPH} }} }}"),
     "escaped": lambda data: data.query(IN_GRAPH.replace("GRAPH", r"GR\u0041PH")),
     "prepared": lambda data: data.query(prepareQuery(IN_GRAPH)),
+    "not by the store": lambda data: data.query(
+        "SELECT * FROM <http://e/ng> { ?s ?p ?o }", use_store_provided=False
+    ),
+    "with a prefix": lambda data: data.query(
+        "SELECT * FROM e:ng { ?s ?p ?o }", initNs={"e": EX}, use_store_provided=False
+    ),
     "of the graph": lambda data: data.impl.query(IN_GRAPH),
     "of a clone": lambda data: data.clone().query(IN_GRAPH),
     "graph": lambda data: data.graph(EX.ng),
@@ -297,6 +303,21 @@ def test_an_update_that_names_a_graph_is_an_error():
 
     _validate(KINDS["dataset"](NAMED), function)
     assert seen == [True]
+
+
+@pytest.mark.parametrize("asked", ["not by the store", "with a prefix"])
+def test_a_query_that_the_store_does_not_answer_is_an_error_after_inference(asked):
+    seen = []
+
+    def function(data, node):
+        with pytest.raises(turbo.ReportableRuntimeError, match="your own dataset"):
+            ASKED[asked](data)
+        rows = data.query(VALUES % "", use_store_provided=False)
+        seen.extend(row[0].value for row in rows)
+        return Literal(True)
+
+    _validate(KINDS["dataset"](NAMED), function, inference="rdfs")
+    assert sorted(seen) == [5, 6, 7]
 
 
 def test_a_wrong_query_gives_the_error_of_rdflib():

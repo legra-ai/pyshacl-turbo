@@ -240,6 +240,7 @@ def test_the_name_of_a_graph_in_other_forms():
             seen.append(_values(data.graph(name)))
             seen.append(_rows((q[2],) for q in data.quads((None, EX.p, None, name))))
         seen.append(_values(data.default_context))
+        data.default_context = Graph()
         return Literal(True)
 
     graph = turbo.ShapesGraph(Graph().parse(data=SHAPES, format="turtle"))

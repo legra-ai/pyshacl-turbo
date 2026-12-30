@@ -24,7 +24,7 @@ from rdflib.paths import AlternativePath, InvPath, MulPath, NegatedPath, Path, S
 from ._algebra import UnknownPart, parts
 from ._inferred import _add, _rows
 from ._running import running_part
-from ._store_queries import READING_SPARQL
+from ._store_queries import READING_SPARQL, StoreQueries
 from .graph_abstraction import RdfLibDataGraph
 
 _OF_ALL = {RDFS.Resource, RDFS.Literal, OWL.Thing}
@@ -560,13 +560,17 @@ class WatchedData(RdfLibDataGraph):
         result="sparql",
         initNs=None,
         initBindings=None,
-        *args,
+        use_store_provided=True,
         **kwargs,
     ):
         own = object.__getattribute__(self, "__dict__")
+        if not use_store_provided:
+            StoreQueries.check(own["impl"], query_object, initNs, kwargs)
         # As in RDFLib, initNs replaces the prefixes of the graph.
         prefixes = initNs or dict(own["impl"].namespaces())
         query = own["_watch"].query(
             query_object, prefixes, kwargs.get("base"), initBindings, processor
         )
-        return own["impl"].query(query, processor, result, initNs, initBindings, *args, **kwargs)
+        return own["impl"].query(
+            query, processor, result, initNs, initBindings, use_store_provided, **kwargs
+        )
