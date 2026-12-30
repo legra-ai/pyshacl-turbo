@@ -401,19 +401,20 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   `inference=`.
 - Inference and rules add no statement with a literal as subject to a graph that you can
   read afterwards. pySHACL does, with `inplace=True` and in the result of `shacl_rules`.
-- A function in Python gets a dataset as one graph with the statements of all its graphs,
-  without their names. Queries, updates and patterns without a graph are as in pySHACL.
-  Asking for one graph is a `ReportableRuntimeError`, also if that graph is empty or missing: `FROM`,
-  `FROM NAMED` and `GRAPH` in a query, `graph()`, `get_context()`, `default_graph`,
-  `graphs()`, `contexts()`, and `quads()` with a graph. An update that names a graph, such
-  as `INSERT DATA { GRAPH … }`, `WITH` or `CLEAR GRAPH`, is an error of RDFLib. In pySHACL
-  these work. A dataset is also each file or text, as in pySHACL. If only the default graph
-  has statements, and there is no inference or `ont_graph`, you can ask for it by its own
-  name, except with `GRAPH`. To read one graph, use your own dataset in the function. It
-  does not have what inference and rules added. What goes around the data graph gets no
-  error, and can give a wrong answer: `Graph(data.store, name)`, `data.store.contexts()`,
-  RDFLib's `evalQuery(data.impl, …)`, `data.impl.query(…, use_store_provided=False)`, and
-  a pickled copy of `data.impl`.
+- A function in Python gets a dataset as one graph with the statements of all its
+  graphs, without their names. Queries, updates and patterns without a graph are as in
+  pySHACL. Asking for one graph is a `ReportableRuntimeError`, also if that graph is
+  empty or missing: `FROM`, `FROM NAMED` and `GRAPH` in a query, `graph()`,
+  `get_context()`, `default_graph`, `graphs()`, `contexts()`, and `quads()` with a
+  graph. An update that names a graph, such as `INSERT DATA { GRAPH … }`, `WITH` or
+  `CLEAR GRAPH`, is an error of RDFLib. In pySHACL these work. A dataset is also each
+  file or text, as in pySHACL. If only the default graph has statements, and there is no
+  inference or `ont_graph`, you can ask for it by its own name, except with `GRAPH`. To
+  read one graph, use your own dataset in the function. It does not have what inference
+  and rules added. What goes around the data graph gets no error, and can give a wrong
+  answer: `Graph(data.store, name)`, `data.store.contexts()`, RDFLib's
+  `evalQuery(data.impl, …)`, `data.impl.query(…, use_store_provided=False)`, and a
+  pickled copy of `data.impl`.
 - pySHACL copies the graphs of a `ConjunctiveGraph` into one graph without names, so a
   function gets all statements whatever name it asks for. It does so in Turbo too. With
   `inplace=True` pySHACL makes no copy: `FROM`, `GRAPH` and `quads()` with a graph are then
@@ -466,8 +467,8 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   can't be loaded, the caller's data stays unchanged. pySHACL has by then already
   added the ontology or inferred facts to it. Turbo keeps its own behaviour: an
   error must not leave data half changed.
-- Native inference deliberately emits standard RDF only. Reference-generated
-  triples with literal subjects are not written to text, RDFLib graphs or
+- Native inference deliberately gives you no triples with literal subjects, which
+  aren't standard RDF. Reference-generated ones are not written to text, graphs or
   pyoxigraph stores; supporting them there is not a remaining feature goal. See the [inference contract](adr/0021-standard-rdf-inference-output.md).
   Differences involving valid RDF remain compatibility work.
   Native keys require a common value for every key property; the pinned reference
