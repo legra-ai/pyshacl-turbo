@@ -20,6 +20,7 @@ from . import _native, _shape_warnings
 from ._callbacks import (
     HiddenJavaScript,
     after_callbacks,
+    already_inferred,
     calls_javascript,
     for_callbacks,
     inference_refused,
@@ -29,7 +30,12 @@ from ._extensions import ExtensionHost
 from ._extensions import record as term_record
 from ._failures import native_failures
 from ._inference import inference_mode
-from ._inferred import InferredData
+from ._inferred import (
+    InferredData,
+    LiteralSubjects,
+    first_literal_subject,
+    without_literal_subjects,
+)
 from ._javascript import javascript_available
 from ._profiles import (
     _UNSET,
@@ -181,6 +187,10 @@ def _on_selected_shapes(method):
             if plain is None:
                 raise inference_refused(inference, program)
             program, _js = plain, False
+        rules = method.__name__ == "shacl_rules"
+        about_literals = None
+        if inference_mode(inference) is not None and (rules or kwargs.get("inplace")):
+            about_literals = LiteralSubjects(data_graph)
         result = method(
             program,
             data_graph,
@@ -190,11 +200,47 @@ def _on_selected_shapes(method):
             _js=_js,
             **kwargs,
         )
+        if about_literals is not None:
+            about_literals.take_out(result if rules else data_graph)
         if program._hidden is not None and isinstance(result, tuple):
             return program._hidden.restore(*result)
         return result
 
     return selected
+
+
+def _with_literal_subjects(method):
+    """Use statements about literals that a graph of RDFLib has already.
+
+    owlrl adds them to it. The engine refuses such a graph before anything runs, and then the
+    method runs on a private graph of rdflib-turbo, which has a place for them.
+    """
+
+    @wraps(method)
+    def wrapped(program, data_graph, *, inplace=False, _js=False, **kwargs):
+        try:
+            return method(program, data_graph, inplace=inplace, _js=_js, **kwargs)
+        except (ValueError, _native.SelectedSourceInterruption) as error:
+            statement = None
+            # A graph that is read during validation reports its errors in such a carrier.
+            failure = error if isinstance(error, ValueError) else error.args[0]
+            if isinstance(failure, ValueError) and _shared_runtime(data_graph) is None:
+                statement = first_literal_subject(data_graph)
+            if statement is None:
+                raise
+        rules = method.__name__ == "shacl_rules"
+        plain = program._without_callbacks(_js, kwargs.get("use_shapes"), rules=rules)
+        if plain is None:
+            raise already_inferred(program, statement)
+        inferred = InferredData(data_graph)
+        result = method(plain, inferred.graph, inplace=inplace or rules, **kwargs)
+        if inplace:
+            inferred.write_back(data_graph)
+        if not rules:
+            return result
+        return result_policy(data_graph if inplace else inferred.facts(), program.conformance)
+
+    return wrapped
 
 
 def _validate_compiled_facts(method):
@@ -529,6 +575,7 @@ class CompiledShapes:
 
     @reads_once
     @_validate_compiled_facts
+    @_with_literal_subjects
     @_on_selected_shapes
     def validate(
         self,
@@ -845,6 +892,7 @@ class CompiledShapes:
             _shape_warnings.log(self._ignored_javascript)
 
     @reads_once
+    @_with_literal_subjects
     @_on_selected_shapes
     def shacl_rules(
         self,
@@ -1156,6 +1204,25 @@ def validate(
                 inferred = InferredData(data_graph, ontology, inplace=inplace)
                 data_graph = inferred.graph
                 focus_nodes = inferred.expand_names(focus_nodes, program._shape_namespaces)
+    elif ontology_and_literals := _ontology_for_inferred(
+        data_graph, ont_graph, ont_graph_format, do_owl_imports
+    ):
+        ontology, statement = ontology_and_literals
+        program = _compile_for_data(
+            shacl_graph,
+            data_graph,
+            shacl_graph_format,
+            advanced,
+            conditional_shapes=conditional_shapes,
+            conformance=info.requested,
+            use_shapes=None if all_references else use_shapes,
+        )
+        plain = program._without_callbacks(js, None if all_references else use_shapes)
+        if plain is None:
+            raise already_inferred(program, statement)
+        program, js = plain, False
+        inferred = InferredData(data_graph, ontology, inplace=inplace)
+        data_graph = inferred.graph
     original_snapshot = None
     if not native_validation and inferred is None:
         if is_oxigraph_store(data_graph):
@@ -1349,6 +1416,36 @@ def shacl_rules(
                 _ontology=ontology,
             )
             data_graph = inferred.facts("core" if document else "rdflib")
+    elif ontology_and_literals := _ontology_for_inferred(
+        data_graph, ont_graph, ont_graph_format, do_owl_imports
+    ):
+        ontology, statement = ontology_and_literals
+        program = _compile_for_data(
+            shacl_graph,
+            data_graph,
+            shacl_graph_format,
+            advanced,
+            rules=True,
+            conditional_shapes=conditional_shapes,
+            conformance=info.requested,
+            use_shapes=use_shapes,
+        )
+        plain = program._without_callbacks(js, use_shapes, rules=True)
+        if plain is None:
+            raise already_inferred(program, statement)
+        program, js = plain, False
+        inferred = InferredData(data_graph, ontology, inplace=inplace)
+        program.shacl_rules(
+            inferred.graph,
+            inplace=True,
+            iterate_rules=iterate_rules,
+            max_rule_iterations=max_rule_iterations,
+            max_validation_depth=max_validation_depth,
+            focus_nodes=focus_nodes,
+            use_shapes=use_shapes,
+            _ontology=ontology,
+        )
+        data_graph = inferred.facts("core" if document else "rdflib")
     original_snapshot = None
     if not native_rules and inferred is None:
         if is_oxigraph_store(data_graph):
@@ -1533,11 +1630,13 @@ def _prepare_data(
     namespaces = dict(snapshot.namespaces)
     if ontology is not None:
         ont = _input(
-            load_from_source(
-                ontology,
-                rdf_format=ontology_format,
-                do_owl_imports=imports,
-                _bind_namespaces=_bind_namespaces,
+            without_literal_subjects(
+                load_from_source(
+                    ontology,
+                    rdf_format=ontology_format,
+                    do_owl_imports=imports,
+                    _bind_namespaces=_bind_namespaces,
+                )
             ),
             flatten=True,
         )
@@ -1617,7 +1716,9 @@ class _Ontology:
 
     def __init__(self, ontology, ontology_format, imports):
         ont = _input(
-            load_from_source(ontology, rdf_format=ontology_format, do_owl_imports=imports),
+            without_literal_subjects(
+                load_from_source(ontology, rdf_format=ontology_format, do_owl_imports=imports)
+            ),
             flatten=True,
         )
         self.source = ont.source
@@ -1633,6 +1734,17 @@ class _Ontology:
         from rdflib_turbo._inoculation import OntologyInoculation
 
         return OntologyInoculation(self.source, self.namespaces)
+
+
+def _ontology_for_inferred(data, ontology, ontology_format, imports):
+    """The ontology, and a statement about a literal that a graph of RDFLib has already.
+
+    None if there is no ontology or no such statement.
+    """
+    if ontology is None or _shared_runtime(data) is not None:
+        return None
+    statement = first_literal_subject(data)
+    return statement and (_Ontology(ontology, ontology_format, imports), statement)
 
 
 def _is_multi_data_graph_input(value):

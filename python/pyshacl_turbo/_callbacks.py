@@ -64,6 +64,17 @@ def inference_refused(inference, program, *, literals=None):
     )
 
 
+def already_inferred(program, statement):
+    """The error for data with a literal as subject, if a shape calls JavaScript or Python."""
+    called = _called(program) or "a constraint component or target type in Python"
+    return NotImplementedError(
+        f"The data has a literal as subject: {' '.join(term.n3() for term in statement)}. "
+        "Inference by owlrl adds such statements. They are not supported yet when validation has "
+        f"to call {called}. Validate the graph as it was before that inference, with inference=, "
+        'for example inference="owlrl".'
+    )
+
+
 def _no_place_for(statement):
     return f"it has no place for {' '.join(term.n3() for term in statement)}"
 

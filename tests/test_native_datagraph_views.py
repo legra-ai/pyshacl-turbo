@@ -128,7 +128,7 @@ def test_public_runner_borrows_native_datagraph_without_transport(runner, inplac
 
 @pytest.mark.parametrize("runner", [Validator, RuleExpandRunner])
 @pytest.mark.parametrize("inplace", [False, True])
-def test_native_runner_preinference_keeps_selected_owner(runner, inplace, monkeypatch):
+def test_the_target_of_a_native_runner_has_the_inferred_facts(runner, inplace, monkeypatch):
     source = Graph()
     child, parent = URIRef("urn:Child"), URIRef("urn:Parent")
     source.add((S, RDF.type, child))
@@ -155,12 +155,6 @@ def test_native_runner_preinference_keeps_selected_owner(runner, inplace, monkey
         options={"inplace": inplace, "inference": "rdfs"},
     )
     instance.run()
-    if runner is Validator:
-        assert instance.target_graph.impl is source
-        assert ((S, RDF.type, parent) in instance.target_graph.impl) is inplace
-        assert instance.pre_inferenced is False
-        assert instance.target_graph.store is source.store
-        return
     assert (S, RDF.type, parent) in instance.target_graph.impl
     assert ((S, RDF.type, parent) in source) is inplace
     assert instance.pre_inferenced is True

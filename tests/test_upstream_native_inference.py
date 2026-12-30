@@ -52,8 +52,10 @@ def test_native_dash_preinference_rejects_without_mutating_pending_source():
         assert source.serialize() == before
 
 
-def test_caller_datagraph_runner_borrows_its_native_owner_on_repeated_runs(monkeypatch):
+def test_repeated_runs_on_a_native_owner_leave_it_unchanged(monkeypatch):
     import pyshacl_turbo
+
+    clones = []
 
     class NativeOwner(DataGraph):
         def __init__(self, source):
@@ -63,7 +65,8 @@ def test_caller_datagraph_runner_borrows_its_native_owner_on_repeated_runs(monke
             return False
 
         def clone(self, *args, **kwargs):
-            raise AssertionError("native runner must not clone its data owner")
+            clones.append(NativeOwner(self.impl.copy()))
+            return clones[-1]
 
     source = Dataset().parse(data=DATA)
     before = source.serialize()
@@ -80,5 +83,5 @@ def test_caller_datagraph_runner_borrows_its_native_owner_on_repeated_runs(monke
     monkeypatch.setattr(pyshacl_turbo, "_prepare_data", forbidden)
     for _ in range(2):
         assert not runner.run()[0]
-        assert runner.target_graph is owner
+        assert [runner.target_graph] == clones
         assert source.serialize() == before

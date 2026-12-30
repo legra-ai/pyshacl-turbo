@@ -393,7 +393,12 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 - Validation and rules use what inference says about literals, for example that
   the value `"x"` of a property is an instance of the class in its `rdfs:range`.
   That holds for every kind of data: text, files, graphs of RDFLib or
-  rdflib-turbo and pyoxigraph stores.
+  rdflib-turbo and pyoxigraph stores. It also holds for a graph of RDFLib that owlrl has
+  inferred before, which has literals as subjects. If a shape calls JavaScript or a
+  function in Python, such a graph is an error: validate the graph as it was before, with
+  `inference=`.
+- Inference and rules add no statement with a literal as subject to a graph that you can
+  read afterwards. pySHACL does, with `inplace=True` and in the result of `shacl_rules`.
 - JavaScript, and functions, target types and constraint components in Python, get the
   data as a graph of RDFLib. That graph has no place for what inference says about
   literals. When a shape calls one of these, inference is on, and the data or its
@@ -402,8 +407,9 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 
   | Outcome | When |
   | --- | --- |
-  | An error, `NotImplementedError` | Inference says something about a literal that isn't plain from the literal itself: that `"x"` is an `ex:Val`, or that it is the subject of any property. |
-  | An error, `NotImplementedError` | Inference only gives literals classes that all of them have, their own datatype or a wider one, or `owl:sameAs` themselves, and a shape, target, rule or query could match that. Examples are `sh:targetClass rdfs:Resource`, a path that follows `rdf:type` from a literal, `sh:closed` on a literal, and a query with `?value a ?type` or `?s ?p ?o`. A query that can't be judged beforehand counts too: one with `SERVICE`, `FROM` or `DESCRIBE`, one that calls a function registered in RDFLib with `raw=True`, any query while RDFLib's `CUSTOM_EVALS` has an entry, and one with a part that Turbo doesn't know, because a part that is passed over could give a wrong answer. A query that a function runs itself is judged with its own `initNs` and `base`, or with the prefixes of the data. |
+  | An error, `NotImplementedError` | Inference makes a literal the subject of a property, for example by `owl:inverseOf`. |
+  | An error, `NotImplementedError` | Inference gives a literal a class that isn't plain from the literal itself, such as `"x"` an `ex:Val` by `rdfs:range`, and a shape, target, rule or query could match that, or the JavaScript or Python code read the whole graph. |
+  | An error, `NotImplementedError` | Inference gives literals classes that all of them have, their own datatype or a wider one, or `owl:sameAs` themselves, and a shape, target, rule or query could match that. Examples are `sh:targetClass rdfs:Resource`, a path that follows `rdf:type` from a literal, `sh:closed` on a literal, and a query with `?value a ?type` or `?s ?p ?o`. A query that can't be judged beforehand counts too: one with `SERVICE`, `FROM` or `DESCRIBE`, one that calls a function registered in RDFLib with `raw=True`, any query while RDFLib's `CUSTOM_EVALS` has an entry, and one with a part that Turbo doesn't know, because a part that is passed over could give a wrong answer. A query that a function runs itself is judged with its own `initNs` and `base`, or with the prefixes of the data. |
   | An error, `NotImplementedError` | No shape can match it, but the JavaScript or Python code asked for the types of literals while it ran. There is no report then, and with `inplace=True` the data stays unchanged. |
   | The answer with a warning | The JavaScript or Python code read the whole data graph, for example with `len(graph)` or a loop over all triples. The answer can be wrong if it counts or lists all statements. |
   | The answer | In all other cases, for example when a function only uses its arguments. `sh:class` never counts a literal as an instance, so it is no reason for an error. |

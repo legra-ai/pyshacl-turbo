@@ -65,7 +65,7 @@ class Validator(Runner):
         ``create_validation_report`` its results are delivered as the reference
         ``(description, node, triples)`` tuples and the override builds the report.
         """
-        from . import _shared_runtime, _validate_direct
+        from . import _validate_direct
 
         target = self._prepare_target()
         self._prepare_focus_nodes(target)
@@ -77,16 +77,15 @@ class Validator(Runner):
         }
         for option, attribute in self._EXECUTOR_OPTIONS:
             options[option] = getattr(executor, attribute)
-        native = _shared_runtime(target.impl) is not None
         options["conformance"] = self.conformance.requested
-        inferred = not native and self._repeated and self._inference
+        inferred = self._repeated and self._inference
         with self._functions_run(infers=inference_mode(self._inference) and not inferred):
             conforms, report, text = _validate_direct(
                 target.impl,
                 shacl_graph=self.shacl_graph,
                 # Inference on an inferred graph would add more axioms, so a second run adds
                 # nothing.
-                inplace=self.inplace if native else not inferred,
+                inplace=not inferred,
                 inference=self._inference,
                 _normalize_report_literals=None,
                 **options,

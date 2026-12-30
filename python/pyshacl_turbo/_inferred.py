@@ -1,5 +1,7 @@
 """Inference on data that rdflib-turbo doesn't store yet: text, files and RDFLib's own graphs.
 
+A graph of RDFLib that was inferred before, for example by owlrl, comes here too.
+
 Inference can say something about a literal: with ``ex:p rdfs:range ex:Val`` every value of
 ``ex:p`` is an ``ex:Val``, also ``"x"``. RDF text has no place for a literal as subject, so
 such facts were lost when the inferred data went from one step to the next as text. A graph
@@ -85,6 +87,63 @@ def _add(target, rows):
         if name not in graphs:
             graphs[name] = target.graph(name)
         add((s, p, o), graphs[name])
+
+
+_ABOUT_LITERALS = """SELECT ?g ?s ?p ?o {
+    { ?s ?p ?o } UNION { GRAPH ?g { ?s ?p ?o } } FILTER(isLiteral(?s))
+}"""
+
+
+class LiteralSubjects:
+    """Takes what inference said about literals out of a graph or store of rdflib-turbo.
+
+    The engine needs these statements for validation and rules, but RDF has no literal as
+    subject. What the caller had before stays.
+    """
+
+    def __init__(self, data):
+        self._before = self._found(self._graph(data))
+
+    @staticmethod
+    def _graph(data):
+        from rdflib_turbo import Dataset as NativeDataset
+
+        while isinstance(data, DataGraph):
+            data = data.impl
+        return data if isinstance(data, Graph) else NativeDataset(store=data)
+
+    @staticmethod
+    def _found(graph):
+        return {tuple(row) for row in graph.query(_ABOUT_LITERALS)}
+
+    def take_out(self, result):
+        """Take out what is new in the result, or in the data that was changed itself."""
+        graph = self._graph(result)
+        for name, *triple in self._found(graph) - self._before:
+            if isinstance(graph, Dataset):
+                graph.get_context(name or graph.default_graph.identifier).remove(tuple(triple))
+            else:
+                graph.remove(tuple(triple))
+
+
+def first_literal_subject(data):
+    """A statement of a graph of RDFLib that has a literal as subject, or None."""
+    if isinstance(data, DataGraph):
+        data = data.impl
+    if not isinstance(data, Graph):
+        return None
+    return next((row[:3] for row in _rows(data) if isinstance(row[0], Literal)), None)
+
+
+def without_literal_subjects(ontology):
+    """An ontology without statements about literals: these define no class or property."""
+    if first_literal_subject(ontology) is None:
+        return ontology
+    result = _decoded_dataset("none") if ontology.context_aware else Graph(bind_namespaces="none")
+    _add(result, (row for row in _rows(ontology) if not isinstance(row[0], Literal)))
+    for prefix, namespace in ontology.namespaces():
+        result.bind(prefix, namespace)
+    return result
 
 
 class InferredData:
