@@ -32,12 +32,13 @@ def test_facade_pins_the_published_shared_engine_for_runtime_and_tests(canonical
     # a24 includes the native focus/report ordering correction used by the facade.
     assert Version(version) >= Version("0.2.0a24")
     project = tomllib.loads(manifest.read_text())["project"]
-    test_pins = [
-        requirement
-        for requirement in project["optional-dependencies"]["test"]
-        if requirement.startswith("rdflib-turbo")
-    ]
-    assert test_pins == [f"rdflib-turbo>={version},<0.3"]
+    runtime, test = (
+        [requirement for requirement in requirements if requirement.startswith("rdflib-turbo")]
+        for requirements in (project["dependencies"], project["optional-dependencies"]["test"])
+    )
+    # The locked version can be newer than the one that users need at least.
+    assert len(runtime) == 1
+    assert test == runtime
 
 
 def test_root_lock_retains_the_declared_registry_provider(canonical_release_project):
