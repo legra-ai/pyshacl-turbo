@@ -272,7 +272,7 @@ class InferredData:
     def write_back(self, target):
         """Add the new facts to the caller's graph or pyoxigraph store."""
         if self._input is None:
-            merge_graph(target, self.facts())
+            merge_graph(target, self.facts(), changed_copy=True)
             return
         import pyoxigraph
 

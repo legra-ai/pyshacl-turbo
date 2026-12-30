@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, url2pathname, urlopen
 
 from rdflib import BNode, Literal, URIRef
-from rdflib.graph import ConjunctiveGraph, Dataset, Graph
+from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, ConjunctiveGraph, Dataset, Graph
 from rdflib.namespace import OWL, SH, NamespaceManager
 from rdflib.plugins.parsers.nquads import NQuadsParser
 from rdflib.plugins.parsers.ntriples import (
@@ -561,7 +561,20 @@ def _default_context(graph):
     return graph.default_context if _legacy_context_graph(graph) else graph.default_graph
 
 
-def merge_graph(target, source):
+def _known_without_a_name(target, source):
+    """A test for statements of the source's default graph that the target has without a name.
+
+    The caller can make another graph the default one of a dataset. A copy that went through the
+    engine or through text has one graph for both.
+    """
+    default = _default_context(source).identifier
+    if default != DATASET_DEFAULT_GRAPH_ID or default == _default_context(target).identifier:
+        return lambda triple: False
+    return target.get_context(default).__contains__
+
+
+def merge_graph(target, source, *, changed_copy=False):
+    """Add a graph to another one; ``changed_copy`` tells that it began as a copy of the target."""
     from .graph_abstraction import DataGraph, _reject_native_store_graph
 
     if isinstance(target, DataGraph):
@@ -572,6 +585,7 @@ def merge_graph(target, source):
     _reject_native_store_graph(source)
     if source.context_aware and target.context_aware:
         contexts = source.contexts() if _legacy_context_graph(source) else source.graphs()
+        known = _known_without_a_name(target, source) if changed_copy else None
         for context in contexts:
             destination = (
                 _default_context(target)
@@ -582,6 +596,8 @@ def merge_graph(target, source):
                     else target.graph(context.identifier)
                 )
             )
+            if known is not None and context.identifier == _default_context(source).identifier:
+                context = [triple for triple in context if not known(triple)]
             destination += context
     elif target.context_aware:
         destination = _default_context(target)

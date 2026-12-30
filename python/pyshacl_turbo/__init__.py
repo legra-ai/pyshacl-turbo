@@ -1322,7 +1322,7 @@ def validate(
         and original is not data_graph
         and not borrowed_original
     ):
-        merge_graph(original, load_from_source(data_graph))
+        merge_graph(original, load_from_source(data_graph), changed_copy=True)
     elif inplace and is_oxigraph_store(original) and original is not data_graph:
         snapshot = _input(data_graph)
         commit_serialized(original, snapshot.source, before=original_snapshot)
@@ -1504,7 +1504,7 @@ def shacl_rules(
         owns_preparation = data_graph is not original
         if owns_preparation:
             prepared = public_input_view.clone()
-            merge_graph(prepared, data_graph)
+            merge_graph(prepared, data_graph, changed_copy=True)
             data_graph = prepared
         elif not isinstance(data_graph, DataGraph):
             data_graph = public_input_view
@@ -1549,7 +1549,7 @@ def shacl_rules(
         and original is not data_graph
         and not borrowed_result
     ):
-        merge_graph(original, result)
+        merge_graph(original, result, changed_copy=True)
         result = original
     elif inplace and is_oxigraph_store(original) and original is not data_graph:
         if inferred is not None:
