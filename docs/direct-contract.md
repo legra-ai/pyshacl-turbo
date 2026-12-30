@@ -1,10 +1,10 @@
 # Direct pySHACL comparison
 
 Reference: pySHACL 0.40.2. Turbo: 0.10.55 with rdflib-turbo 0.2.79.
-Measured: 2026-12-30T19:55:27.702545+00:00; installed shared native provider and pure Python facade.
+Measured: 2026-12-30T20:40:11.091947+00:00; installed shared native provider and pure Python facade.
 Platform: Linux-7.0.0-1024-azure-x86_64-with-glibc2.43. Python: 3.13.18.
-Source fingerprint: `f18456eaec738b24048bebe17915421110f70859c0cc303dfe6e11585eb024f7`.
-Package code fingerprint: `995863795c0d4dcc20a7997e20f9be57f41780c6413988dcf794b8938c05bdb4`.
+Source fingerprint: `2e69a90c09debf6ece96063e543f911ec1b04e691416c71fde6cb4378254e0df`.
+Package code fingerprint: `8345d854b1e576e6ab04a3c17149b411ec9c7dee44a24545547c0c64ef29eb40`.
 
 Each row calls the actual public package without the upstream test bridge.
 RDF comparison preserves literal terms, graph scope and blank-node sharing;
@@ -23,40 +23,40 @@ Every probe is first-party. Each non-equal case is an entry in the
 
 | Case | Outcome | Differences | Ledger | Speedup |
 | --- | --- | --- | --- | --- |
-| validate/graph/violation | equal |  |  | 0.66× |
-| validate/graph/conforming | equal |  |  | 0.57× |
-| validate/dataset/violation | equal |  |  | 0.62× |
-| validate/dataset/conforming | equal |  |  | 0.56× |
-| validate/store/violation | equal |  |  | 0.61× |
-| validate/store/conforming | equal |  |  | 0.73× |
-| validate/text/violation | equal |  |  | 0.71× |
-| validate/text/conforming | equal |  |  | 0.66× |
-| validate/bytes/violation | equal |  |  | 0.69× |
-| validate/bytes/conforming | equal |  |  | 0.65× |
+| validate/graph/violation | equal |  |  | 0.67× |
+| validate/graph/conforming | equal |  |  | 0.62× |
+| validate/dataset/violation | equal |  |  | 0.65× |
+| validate/dataset/conforming | equal |  |  | 0.54× |
+| validate/store/violation | equal |  |  | 0.63× |
+| validate/store/conforming | equal |  |  | 0.62× |
+| validate/text/violation | equal |  |  | 0.68× |
+| validate/text/conforming | equal |  |  | 0.68× |
+| validate/bytes/violation | equal |  |  | 0.72× |
+| validate/bytes/conforming | equal |  |  | 0.68× |
 | validate/list | equal |  |  | 0.59× |
-| validate_each/list | equal |  |  | 0.62× |
+| validate_each/list | equal |  |  | 0.59× |
 | validate/tuple | equal |  |  | 0.57× |
-| validate_each/tuple | equal |  |  | 0.62× |
-| validate/user-list | equal |  |  | 0.61× |
-| validate_each/user-list | equal |  |  | 0.62× |
+| validate_each/tuple | equal |  |  | 0.61× |
+| validate/user-list | equal |  |  | 0.55× |
+| validate_each/user-list | equal |  |  | 0.60× |
 | validate_each/reject-empty-list | equal |  |  | — |
 | validate_each/reject-graph | equal |  |  | — |
 | validate_each/reject-text | equal |  |  | — |
-| validate/legacy-positional | equal |  |  | 0.64× |
-| validate_each/legacy-positional | equal |  |  | 0.36× |
-| shacl_rules/legacy-positional | equal |  |  | 0.47× |
-| validate/rules-focus | equal |  |  | 0.62× |
-| shacl_rules/rules-focus | equal |  |  | 0.44× |
-| validate/rules-shape | equal |  |  | 0.61× |
-| shacl_rules/rules-shape | equal |  |  | 0.45× |
-| validate/rules-untargeted | equal |  |  | 0.53× |
-| shacl_rules/rules-untargeted | equal |  |  | 0.40× |
-| validate/rules-override-target | equal |  |  | 0.53× |
-| shacl_rules/rules-override-target | equal |  |  | 0.39× |
-| shacl_rules/serialize-trig | equal |  |  | 0.67× |
-| shacl_rules/serialize-turtle | equal |  |  | 0.63× |
-| shacl_rules/serialize-nt | equal |  |  | 0.54× |
-| shacl_rules/serialize-json-ld | equal |  |  | 0.68× |
+| validate/legacy-positional | equal |  |  | 0.65× |
+| validate_each/legacy-positional | equal |  |  | 0.62× |
+| shacl_rules/legacy-positional | equal |  |  | 0.51× |
+| validate/rules-focus | equal |  |  | 0.67× |
+| shacl_rules/rules-focus | equal |  |  | 0.51× |
+| validate/rules-shape | equal |  |  | 0.56× |
+| shacl_rules/rules-shape | equal |  |  | 0.43× |
+| validate/rules-untargeted | equal |  |  | 0.55× |
+| shacl_rules/rules-untargeted | equal |  |  | 0.38× |
+| validate/rules-override-target | equal |  |  | 0.55× |
+| shacl_rules/rules-override-target | equal |  |  | 0.42× |
+| shacl_rules/serialize-trig | equal |  |  | 0.68× |
+| shacl_rules/serialize-turtle | equal |  |  | 0.62× |
+| shacl_rules/serialize-nt | equal |  |  | 0.51× |
+| shacl_rules/serialize-json-ld | equal |  |  | 0.63× |
 | shacl_rules/serialize-xml | reference_error |  | intentional | — |
 | inference/rdfs/complete-closure | different | mutation | intentional | — |
 | inference/owlrl/complete-closure | different | mutation | intentional | — |
@@ -65,10 +65,10 @@ Every probe is first-party. Each non-equal case is an entry in the
 | errors/constraint-load | equal |  |  | — |
 | errors/rule-load | equal |  |  | — |
 | reference/empty-document-autodetection | reference_timeout |  | intentional | — |
-| report-text/typed-literal-values | equal |  |  | 0.69× |
-| report-text/logical-and-membership-messages | equal |  |  | 1.27× |
+| report-text/typed-literal-values | equal |  |  | 0.79× |
+| report-text/logical-and-membership-messages | equal |  |  | 1.33× |
 | report-text/invalid-html-literal | equal |  |  | 0.37× |
-| report-text/several-logical-lists | equal |  |  | 0.99× |
+| report-text/several-logical-lists | equal |  |  | 1.08× |
 | exports/validate | equal |  |  | — |
 | exports/validate_each | equal |  |  | — |
 | exports/shacl_rules | equal |  |  | — |
