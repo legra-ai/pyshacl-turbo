@@ -62,9 +62,13 @@ def _starts(graph, selected, rules):
     """The declarations, the shapes that run, and those of which only the rules run."""
     typed = {shape for kind in _SHAPES for shape in graph.subjects(RDF.type, kind)}
     entries = {s for p in (*_TARGETS, SH.rule) for s in graph.subjects(p, None)}
-    referenced = set(graph.objects())
+    nodes, referenced = set(), set()
+    # The graph can be one of our wrappers, whose subjects and objects need a pattern.
+    for subject, _, value in graph.triples((None, None, None)):
+        nodes.add(subject)
+        referenced.add(value)
     declared, whole, for_rules = set(), [], []
-    for node in set(graph.subjects()):
+    for node in nodes:
         if node not in typed and node not in entries:
             # A declaration, or a shape that only its use makes one.
             if node not in referenced or not isinstance(node, BNode):

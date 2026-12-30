@@ -229,7 +229,9 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 - A constraint in JavaScript that is deactivated itself, such as
   `sh:js [ sh:deactivated true ; … ]`, has no results. SHACL-JS 6.2: "There are no
   validation results if the JavaScript-based constraint has true as a value for the
-  property sh:deactivated." pySHACL 0.40.2 runs it.
+  property sh:deactivated." pySHACL 0.40.2 runs it, and so did pyshacl-turbo until
+  0.10.53. So a node that only such a constraint reports conforms now. To get the
+  results, remove `sh:deactivated` from the constraint.
 
 - Report formatting is substantially closer but not byte-for-byte identical.
   The upstream blank-node description case and issue 286 now pass; see
@@ -279,7 +281,7 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   | Outcome | When |
   | --- | --- |
   | An error, `NotImplementedError` | Inference says something about a literal that isn't plain from the literal itself: that `"x"` is an `ex:Val`, or that it is the subject of any property. |
-  | An error, `NotImplementedError` | Inference only gives literals classes that all of them have, their own datatype or a wider one, or `owl:sameAs` themselves, and a shape, target, rule or query could match that. Examples are `sh:targetClass rdfs:Resource`, a path that follows `rdf:type` from a literal, `sh:closed` on a literal, and a query with `?value a ?type` or `?s ?p ?o`. A query that can't be judged beforehand counts too. |
+  | An error, `NotImplementedError` | Inference only gives literals classes that all of them have, their own datatype or a wider one, or `owl:sameAs` themselves, and a shape, target, rule or query could match that. Examples are `sh:targetClass rdfs:Resource`, a path that follows `rdf:type` from a literal, `sh:closed` on a literal, and a query with `?value a ?type` or `?s ?p ?o`. A query that can't be judged beforehand counts too. A query that a function runs itself is judged with its own `initNs` and `base`, or with the prefixes of the data. |
   | An error, `NotImplementedError` | No shape can match it, but the JavaScript or Python code asked for the types of literals while it ran. There is no report then, and with `inplace=True` the data stays unchanged. |
   | The answer with a warning | The JavaScript or Python code read the whole data graph, for example with `len(graph)` or a loop over all triples. The answer can be wrong if it counts or lists all statements. |
   | The answer | In all other cases, for example when a function only uses its arguments. `sh:class` never counts a literal as an instance, so it is no reason for an error. |

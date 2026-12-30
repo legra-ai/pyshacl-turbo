@@ -540,9 +540,8 @@ def test_the_watch_notes_what_could_show_a_missing_statement():
     ],
 )
 def test_a_query_that_can_see_the_class_of_a_literal(query, sees):
-    prefixes = Graph()
-    prefixes.bind("rdfs", RDFS)
-    assert Readers(prefixes, {RDFS.Resource}).matches(query) is sees
+    readers = Readers(Graph(), {RDFS.Resource})
+    assert readers.matches(query, {"rdfs": str(RDFS)}, None) is sees
 
 
 @pytest.mark.parametrize(
@@ -608,11 +607,13 @@ def test_what_nothing_can_run_is_no_silent_answer():
 
 @pytest.mark.parametrize(("path", "sees"), [("rdf:type", True), ("ex:q", False)])
 def test_the_path_of_a_shape_in_a_query(path, sees):
-    shapes = Graph().parse(
-        data=PREFIXES + ON_C + f"sh:property [ sh:path {path} ; sh:minCount 1 ] .", format="turtle"
-    )
-    query = "SELECT $this ?value WHERE { $this $PATH ?value }"
-    assert Readers(shapes, {RDFS.Resource}).matches(query) is sees
+    text = f"""ex:K a sh:ConstraintComponent ; sh:parameter [ sh:path ex:k ] ;
+          sh:propertyValidator [ a sh:SPARQLSelectValidator ;
+            sh:select "SELECT $this ?value WHERE {{ $this $PATH ?value }}" ] .
+        ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:property ex:P .
+        ex:P sh:path {path} ; ex:k 1 ."""
+    shapes = Graph().parse(data=PREFIXES + text, format="turtle")
+    assert (Readers(shapes, {RDFS.Resource}).reason() is not None) is sees
 
 
 @pytest.mark.parametrize("keep", [lambda data: data.objects, lambda data: data])

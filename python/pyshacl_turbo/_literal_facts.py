@@ -13,6 +13,7 @@ that before validation, and always on the safe side:
 """
 
 import re
+from itertools import product
 
 from rdflib import BNode, Literal, URIRef, Variable
 from rdflib.graph import Dataset
@@ -110,10 +111,11 @@ class Readers:
         self._classes = classes
         self._literal_focus = literal_focus
         self._selected = {URIRef(name) for name in selected}
-        self._prefixes = dict(self._graph.namespaces())
+        # Each sh:sparql can have declarations of its own, so a prefix can have several meanings.
+        self._prefixes = {prefix: {str(name)} for prefix, name in self._graph.namespaces()}
         for node, prefix in self._graph.subject_objects(SH.prefix):
             for namespace in self._graph.objects(node, SH.namespace):
-                self._prefixes[str(prefix)] = str(namespace)
+                self._prefixes.setdefault(str(prefix), set()).add(str(namespace))
         self._functions = {
             function
             for kind in (SH.SPARQLFunction, SH.JSFunction, SH.Function)
@@ -205,15 +207,28 @@ class Readers:
         return None
 
     def _query(self, text, literal, waiting):
+        # $PATH stands for the path of a shape. If none names rdf:type, it is like any property.
+        if not any((None, None, name) in self._graph for name in _ABOUT_LITERALS):
+            text = _PATH.sub("<urn:path>", text)
+        meanings = [
+            [(prefix, namespace) for namespace in sorted(namespaces)]
+            for prefix, namespaces in self._prefixes.items()
+            if f"{prefix}:" in text
+        ]
+        found = [
+            self._judged(text, dict(prefixes), None, literal, waiting)
+            for prefixes in product(*meanings)
+        ]
+        return next(filter(None, found), None)
+
+    def _judged(self, text, prefixes, base, literal, waiting):
+        """What a query with these names can match, in words, or None."""
         # Only this needs RDFLib's SPARQL parser, which takes long to load.
         from rdflib.plugins.sparql.algebra import translateQuery
         from rdflib.plugins.sparql.parser import parseQuery
 
-        # $PATH stands for the path of a shape. If none names rdf:type, it is like any property.
-        if not any((None, None, name) in self._graph for name in _ABOUT_LITERALS):
-            text = _PATH.sub("<urn:path>", text)
         try:
-            algebra = translateQuery(parseQuery(text), initNs=self._prefixes).algebra
+            algebra = translateQuery(parseQuery(text), base, prefixes).algebra
         except Exception:  # noqa: BLE001 - whatever RDFLib cannot read, we cannot judge
             return "a query cannot be read beforehand"
         found = None
@@ -226,9 +241,13 @@ class Readers:
                 found = found or "a query can match the type of a literal"
         return found
 
-    def matches(self, text):
-        """Whether a query of a function in Python can match a missing statement."""
-        return self._query(text, True, []) is not None
+    def matches(self, text, prefixes, base):
+        """Whether a query of a function in Python can match a missing statement.
+
+        Its names mean what the function says, whatever the shapes call them.
+        """
+        called = []
+        return self._judged(text, prefixes, base, True, called) is not None or bool(called)
 
     def follows(self, subject, path, value):
         """Whether this path of a function in Python can go by a missing statement."""
@@ -379,8 +398,11 @@ class Watch:
         ):
             self._ask()
 
-    def query(self, text):
-        if not isinstance(text, str) or self._readers.matches(text):
+    def query(self, text, prefixes, base, processor):
+        # Its initBindings need no look: a variable already counts as anything. A prepared query
+        # has names of its own, and another processor its own rules, so they can't be judged.
+        known = isinstance(text, str) and processor == "sparql"
+        if not known or self._readers.matches(text, prefixes, base):
             self._ask()
 
     def anything(self):
@@ -459,7 +481,11 @@ class WatchedData(RdfLibDataGraph):
         own["_watch"].pattern(None, predicate, None)
         return own["impl"].subject_objects(predicate, unique=unique)
 
-    def query(self, query_object, *args, **kwargs):
+    def query(
+        self, query_object, processor="sparql", result="sparql", initNs=None, *args, **kwargs
+    ):
         own = object.__getattribute__(self, "__dict__")
-        own["_watch"].query(query_object)
-        return own["impl"].query(query_object, *args, **kwargs)
+        # As in RDFLib, initNs replaces the prefixes of the graph.
+        prefixes = initNs or dict(own["impl"].namespaces())
+        own["_watch"].query(query_object, prefixes, kwargs.get("base"), processor)
+        return own["impl"].query(query_object, processor, result, initNs, *args, **kwargs)
