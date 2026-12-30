@@ -20,6 +20,7 @@ from rdflib.graph import Dataset
 from rdflib.namespace import OWL, RDF, RDFS, SH, XSD
 from rdflib.paths import AlternativePath, InvPath, MulPath, NegatedPath, Path, SequencePath
 
+from ._algebra import UnknownPart, parts
 from ._inferred import _add, _rows
 from ._running import running_part
 from .graph_abstraction import RdfLibDataGraph
@@ -232,13 +233,17 @@ class Readers:
         except Exception:  # noqa: BLE001 - whatever RDFLib cannot read, we cannot judge
             return "a query cannot be read beforehand"
         found = None
-        for part in _parts(algebra):
-            if part.name == "Function" and part.iri in self._functions:
-                waiting.append((part.iri, True))
-            elif part.name in ("DescribeQuery", "ServiceGraphPattern"):
-                found = found or "a query cannot be judged beforehand"
-            elif part.name in ("BGP", "TriplesBlock") and self._matches(_triples(part), literal):
-                found = found or "a query can match the type of a literal"
+        try:
+            for part in parts(algebra):
+                if part.name == "Function":
+                    if part.iri in self._functions:
+                        waiting.append((part.iri, True))
+                    elif _gets_the_data(part.iri):
+                        return "a query calls a function that can read the data"
+                elif part.name == "BGP" and self._matches(part.triples, literal):
+                    found = found or "a query can match the type of a literal"
+        except UnknownPart:
+            return "a query cannot be judged beforehand"
         return found
 
     def matches(self, text, prefixes, base):
@@ -351,27 +356,12 @@ def _names(path):
     return set(_ABOUT_LITERALS)
 
 
-def _triples(part):
-    if part.name == "BGP":
-        return part.triples
-    # Inside of EXISTS, RDFLib keeps lists with the terms of several triples.
-    return [terms[i : i + 3] for terms in part.triples for i in range(0, len(terms), 3)]
+def _gets_the_data(function):
+    """Whether a function that the program registered with RDFLib gets more than its arguments."""
+    from rdflib.plugins.sparql.operators import _CUSTOM_FUNCTIONS
 
-
-def _parts(value):
-    """Every part of a query, also those inside of expressions."""
-    from rdflib.plugins.sparql.parserutils import CompValue
-
-    waiting = [value]
-    while waiting:
-        value = waiting.pop()
-        if isinstance(value, CompValue):
-            yield value
-            waiting.extend(value.values())
-        elif isinstance(value, dict):
-            waiting.extend(value.values())
-        elif isinstance(value, (list, tuple, set)):
-            waiting.extend(value)
+    # RDFLib registers its casts in the same way.
+    return function not in XSD and _CUSTOM_FUNCTIONS.get(function, (None, False))[1]
 
 
 class Watch:
@@ -401,7 +391,10 @@ class Watch:
     def query(self, text, prefixes, base, processor):
         # Its initBindings need no look: a variable already counts as anything. A prepared query
         # has names of its own, and another processor its own rules, so they can't be judged.
-        known = isinstance(text, str) and processor == "sparql"
+        # The program can also give RDFLib its own evaluation of a pattern.
+        from rdflib.plugins.sparql import CUSTOM_EVALS
+
+        known = isinstance(text, str) and processor == "sparql" and not CUSTOM_EVALS
         if not known or self._readers.matches(text, prefixes, base):
             self._ask()
 
