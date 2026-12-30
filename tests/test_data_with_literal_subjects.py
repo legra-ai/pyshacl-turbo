@@ -141,7 +141,7 @@ def test_an_ontology_and_shapes_with_them():
 
 
 @pytest.mark.parametrize("ontology", [None, ONTOLOGY])
-@pytest.mark.parametrize("kind", ["graph", "dataset"])
+@pytest.mark.parametrize("kind", ["graph", "dataset", "native graph", "native dataset"])
 def test_a_function_in_python_cannot_have_them_yet(kind, ontology):
     text = PREFIXES + "ex:F a sh:NodeShape ; sh:targetNode ex:a ; %s [ ex:f ( sh:this ) ] ] ."
     rule = "sh:rule [ a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:made ; sh:object"

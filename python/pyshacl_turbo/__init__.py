@@ -31,10 +31,10 @@ from ._extensions import record as term_record
 from ._failures import native_failures
 from ._inference import inference_mode
 from ._inferred import (
-    NO_LITERAL_SUBJECT,
     InferredData,
     LiteralSubjects,
     first_literal_subject,
+    refuses_literal_subject,
     without_literal_subjects,
 )
 from ._javascript import javascript_available
@@ -213,10 +213,11 @@ def _on_selected_shapes(method):
 
 
 def _with_literal_subjects(method):
-    """Use statements about literals that a graph of RDFLib has already.
+    """Use statements about literals that the data has already, because owlrl added them.
 
-    owlrl adds them to it. The engine refuses such a graph before anything runs, and then the
-    method runs on a private graph of rdflib-turbo, which has a place for them.
+    The engine refuses a graph of RDFLib with them before anything runs, and then the method runs
+    on a private graph of rdflib-turbo, which has a place for them. If a shape calls JavaScript or
+    Python, the engine refuses both kinds of graph.
     """
 
     @wraps(method)
@@ -227,8 +228,7 @@ def _with_literal_subjects(method):
             statement = None
             # A graph that is read during validation reports its errors in such a carrier.
             failure = error if isinstance(error, ValueError) else error.args[0]
-            refused = isinstance(failure, ValueError) and str(failure) == NO_LITERAL_SUBJECT
-            if refused and _shared_runtime(data_graph) is None:
+            if refuses_literal_subject(failure):
                 statement = first_literal_subject(data_graph)
             if statement is None:
                 raise

@@ -89,8 +89,11 @@ def _add(target, rows):
         add((s, p, o), graphs[name])
 
 
-# What the engine says about a graph of RDFLib that has one.
-NO_LITERAL_SUBJECT = "RDF subjects must be IRIs or blank nodes"
+# What the engine says about data that has one: for its terms, and for its text.
+_NO_LITERAL_SUBJECT = (
+    "RDF subjects must be IRIs or blank nodes",
+    "expected an IRI or a blank node as the subject",
+)
 _ABOUT_LITERALS = """SELECT ?g ?s ?p ?o {
     { ?s ?p ?o } UNION { GRAPH ?g { ?s ?p ?o } } FILTER(isLiteral(?s))
 }"""
@@ -126,6 +129,10 @@ class LiteralSubjects:
                 graph.get_context(name or graph.default_graph.identifier).remove(tuple(triple))
             else:
                 graph.remove(tuple(triple))
+
+
+def refuses_literal_subject(error):
+    return isinstance(error, ValueError) and str(error).endswith(_NO_LITERAL_SUBJECT)
 
 
 def first_literal_subject(data):
