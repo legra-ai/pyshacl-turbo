@@ -344,6 +344,12 @@ jobs:
         run: uv pip list --python "$ENVIRONMENT" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Run the tests
         run: '"$ENVIRONMENT/bin/python" -m pytest -q tests'
+      - name: Run the tests with the start-up aliases on, as a new installation has them
+        # Also if the step before failed: it can be another cause.
+        if: ${{ !cancelled() }}
+        env:
+          TEST_WITH_ALIASES: "1"
+        run: '"$ENVIRONMENT/bin/python" -m pytest -q tests'
 
   publish:
     needs: [prepare, test]

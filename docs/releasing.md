@@ -95,9 +95,9 @@ in the actual archives. Rust implementation crates are not published separately.
   macOS ARM64 and passed the public API and CLI smoke checks without pySHACL or
   owlrl. Installing the `oxigraph` extra also passed valid/invalid Store checks
   through `validate` and `compile_shapes`.
-- Before publication, the owner approved correcting the initial unscoped
-  commit header. All 12 commit trees were preserved and replacement commits
-  were signed. Original history is retained on
+- The initial unscoped commit header was corrected before publication. All 12
+  commit trees were preserved and replacement commits were signed. Original
+  history is retained on
   [`archive/pre-pypi-history-20261011`](https://github.com/legra-ai/pyshacl-turbo/tree/archive/pre-pypi-history-20261011).
   No published tag or release history was rewritten.
 - Active rulesets require signatures and `prepare`, `test`, `compatibility`,

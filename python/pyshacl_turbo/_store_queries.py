@@ -6,45 +6,85 @@ functions, so each graph over that store has these, whatever its class.
 """
 
 import copy
+from threading import RLock
 
 from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, ConjunctiveGraph, Dataset, Graph
 
 from .rdf import _default_context
 
 _BOTH = ("query", "update")
+# pyparsing finds out how to call each part of a grammar when that part first reads something. If
+# two threads do that at once, it can stay wrong for the rest of the process.
+READING_SPARQL = RLock()
 
 
 class StoreQueries:
     """`store.query` or `store.update`, as RDFLib calls it."""
 
-    def __init__(self, store, kind, functions, default=DATASET_DEFAULT_GRAPH_ID):
+    def __init__(self, store, kind, functions, default=DATASET_DEFAULT_GRAPH_ID, one_graph=None):
         self._store = store
         self._kind = kind
         # Gives the ShapeFunctions or None. Only the first query needs them.
         self._functions = functions
         # The name of the default graph, if a dataset is asked.
         self._default = default
+        # Refuses to look for one graph of a dataset, or None.
+        self.one_graph = one_graph
 
     @classmethod
-    def add(cls, graph, functions):
+    def of(cls, graph):
+        """The one for queries over the store of a graph, or None."""
+        own = vars(graph.store).get("query")
+        return own if isinstance(own, cls) else None
+
+    @classmethod
+    def add(cls, graph, functions, one_graph=None):
         dataset = isinstance(graph, ConjunctiveGraph)
         default = _default_context(graph).identifier if dataset else DATASET_DEFAULT_GRAPH_ID
         for kind in _BOTH:
-            setattr(graph.store, kind, cls(graph.store, kind, functions, default))
+            setattr(graph.store, kind, cls(graph.store, kind, functions, default, one_graph))
         return graph
 
     @classmethod
-    def pass_on(cls, source, graph):
-        """Let a copy of (a part of) a graph have what the source has."""
-        own = vars(source.store).get("query")
-        return cls.add(graph, own._functions) if isinstance(own, cls) else graph
+    def check(cls, graph, query, prefixes, options):
+        """Refuse a query for one graph that does not come here, with use_store_provided=False."""
+        own = cls.of(graph)
+        if own is not None and own.one_graph is not None:
+            prefixes = prefixes or dict(graph.namespaces())
+            own.one_graph.check(query, prefixes, options.get("base"))
+
+    @classmethod
+    def pass_on(cls, source, graph, *, part=False):
+        """Let a copy of a graph, or of a part of it, have what the source has."""
+        own = cls.of(source)
+        if own is None:
+            return graph
+        cls.add(graph, own._functions, own.one_graph)
+        if part:
+            # In pySHACL this is a graph without others, so an update is for all of it.
+            graph.store.update.one_graph = None
+        return graph
 
     def __call__(self, statement, prefixes, bindings, graph, **options):
+        given = statement
+        if self.one_graph is not None:
+            if self._kind == "query":
+                self.one_graph.check(statement, prefixes, options.get("base"))
+            else:
+                statement = self.one_graph.update(statement, prefixes)
         functions = self._functions and self._functions()
-        if not functions:
+        if functions:
+            run = getattr(functions, self._kind)
+            try:
+                return run(statement, prefixes, bindings, self._graph(graph), **options)
+            except NotImplementedError:
+                if statement is given:
+                    raise
+        if statement is given or options:
             raise NotImplementedError
-        run = getattr(functions, self._kind)
-        return run(statement, prefixes, bindings, self._graph(graph), **options)
+        from rdflib.plugins.sparql.update import evalUpdate
+
+        return evalUpdate(self._graph(graph), statement, bindings)
 
     def _graph(self, name):
         """The graph that asks. RDFLib gives the name of it only."""
@@ -58,7 +98,7 @@ class StoreQueries:
     def __deepcopy__(self, memo):
         # The functions stay those of the validation.
         store = copy.deepcopy(self._store, memo)
-        return type(self)(store, self._kind, self._functions, self._default)
+        return type(self)(store, self._kind, self._functions, self._default, self.one_graph)
 
     def __reduce__(self):
         # What is pickled leaves the validation, and has no functions.

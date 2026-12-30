@@ -60,6 +60,7 @@ def test_host_pattern_conformance_and_report(pattern, value, flags):
     assert actual[2] == expected[2]
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("pattern", ["(?P<\u1c89>x)", r"\N{OL ONAL DIGIT ZERO}"])
 def test_host_pattern_lexical_acceptance(pattern):
     data, shapes = fixture(pattern, "x")

@@ -11,7 +11,7 @@ from collections import Counter
 
 from pyshacl_turbo._algebra import UnknownPart, parts
 from pyshacl_turbo._literal_facts import Readers
-from rdflib import OWL, RDF, RDFS, XSD, Dataset, Graph, Literal, URIRef
+from rdflib import OWL, RDF, RDFS, XSD, Dataset, Graph, Literal, URIRef, Variable
 from rdflib.plugins.sparql.algebra import translateQuery
 from rdflib.plugins.sparql.operators import _CUSTOM_FUNCTIONS
 from rdflib.plugins.sparql.parser import parseQuery
@@ -113,7 +113,8 @@ class Queries:
             f"{{ SELECT DISTINCT ?o {{ {start} FILTER({condition}) }} }}",
             f'VALUES ?o {{ "x" <http://e/a> }} FILTER({condition})',
         )
-        return f"{start} {place}"
+        # What comes after a MINUS or an OPTIONAL does not count for it yet.
+        return self._pick(*[f"{start} {place}"] * 3, f"{place} ?o <http://e/q> {self._name()} .")
 
     def _select(self, depth):
         body = f"{{ {self._group(depth)} }}"
@@ -248,7 +249,8 @@ def compare(seed, count, limit=lambda seconds: None):
 
 
 def _sees(readers, query, given):
-    return readers.matches(query, NAMES, None)
+    names = frozenset(Variable(name) for name, value in given.items() if value.__class__ is URIRef)
+    return readers.look(query, NAMES, None, names)[0]
 
 
 # RDFLib does not translate an EXISTS in SELECT, ORDER BY, GROUP BY or HAVING, and cannot run it.

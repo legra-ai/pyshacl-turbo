@@ -167,6 +167,7 @@ def test_invalid_replace_templates_raise_even_without_a_match(template):
             validate(graph('ex:s ex:p "a".'), shacl_graph=shapes, advanced=True)
 
 
+@pytest.mark.needs_original(reason="compares with RDFLib's own query engine")
 @pytest.mark.parametrize(
     "query",
     [

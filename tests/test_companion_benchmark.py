@@ -212,6 +212,7 @@ def test_named_fixture_formats_represent_the_same_dataset():
     assert module.dataset_observation(trig) == module.dataset_observation(nquads)
 
 
+@pytest.mark.needs_original(reason="the benchmark measures the originals")
 @pytest.mark.parametrize("backend", ["turbo", "turbo_shared"])
 def test_pipeline_observes_complete_inference_destination(monkeypatch, backend):
     """A native Dataset's named inference destination is part of its closure."""

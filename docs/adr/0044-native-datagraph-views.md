@@ -9,7 +9,9 @@ use the provider's native scoped copy, preserving contexts and empty domains;
 they must not serialize the base into RDFLib or construct a second interpreter.
 
 Public runners dispatch through the existing borrowed validation and rule
-protocol on the underlying native graph. Native inference preparation must
-retain that owner instead of taking the ordinary RDF transport path. Ordinary
+protocol on the underlying native graph. With `inplace=False`, a runner that adds
+rules, inference or an ontology works on a native copy of that graph, because
+`target_graph` must have the result and the caller's graph must stay unchanged. It
+never takes the ordinary RDF transport path. Ordinary
 RDFLib views retain their existing behavior. Unsupported native clone renaming
 fails explicitly until the provider exposes an exact scoped rename operation.

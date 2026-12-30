@@ -126,7 +126,7 @@ def test_native_inference_dash_option_rejects_before_source_mutation():
     assert data.serialize() == before
 
 
-def test_runner_retains_explicit_shared_capability_view_without_cloning(monkeypatch):
+def test_runner_leaves_an_explicit_shared_capability_view_as_it_is():
     from rdflib_turbo import Graph as NativeGraph
 
     owner = NativeGraph().parse(data=DATA, format="turtle")
@@ -139,16 +139,13 @@ def test_runner_retains_explicit_shared_capability_view_without_cloning(monkeypa
         options={"inference": "rdfs"},
     )
     before = set(owner)
-
-    def forbidden(*args, **kwargs):
-        raise AssertionError("shared runner cloned or pre-inferred its source")
-
-    monkeypatch.setattr(wrapped, "clone", forbidden)
     actual = runner.run()
     expected = reference_validate(
         Graph().parse(data=DATA, format="turtle"), shacl_graph=SHAPES, inference="rdfs"
     )
-    assert runner.target_graph is wrapped
+    # As in pySHACL, the target has what inference added, and the data does not.
+    assert runner.target_graph is not wrapped
+    assert {row[:3] for row in runner.target_graph} > before
     assert actual[0] == expected[0]
     assert isomorphic(actual[1], expected[1])
     assert set(owner) == before

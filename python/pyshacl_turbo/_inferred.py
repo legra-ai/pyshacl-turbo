@@ -1,5 +1,7 @@
 """Inference on data that rdflib-turbo doesn't store yet: text, files and RDFLib's own graphs.
 
+A graph of RDFLib that was inferred before, for example by owlrl, comes here too.
+
 Inference can say something about a literal: with ``ex:p rdfs:range ex:Val`` every value of
 ``ex:p`` is an ``ex:Val``, also ``"x"``. RDF text has no place for a literal as subject, so
 such facts were lost when the inferred data went from one step to the next as text. A graph
@@ -7,8 +9,10 @@ of rdflib-turbo does keep them. The data therefore goes into a private one, and 
 and rules use it like the caller's own graph. Only facts that RDF allows are written back.
 """
 
+import json
+
 from rdflib import BNode, Literal, URIRef
-from rdflib.graph import Dataset, Graph
+from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, Dataset, Graph
 from rdflib.namespace import XSD, NamespaceManager
 from rdflib_turbo import DirectionalLiteral, TripleTerm
 
@@ -85,6 +89,119 @@ def _add(target, rows):
         if name not in graphs:
             graphs[name] = target.graph(name)
         add((s, p, o), graphs[name])
+
+
+# What the engine says about data that has one: for its terms, and for its text.
+_NO_LITERAL_SUBJECT = (
+    "RDF subjects must be IRIs or blank nodes",
+    "expected an IRI or a blank node as the subject",
+)
+_ABOUT_LITERALS = "{ { ?s ?p ?o } UNION { GRAPH ?g { ?s ?p ?o } } FILTER(isLiteral(?s)) }"
+
+
+def _unwrapped(data):
+    while isinstance(data, DataGraph):
+        data = data.impl
+    return data
+
+
+class LiteralSubjects:
+    """Takes what inference said about literals out of a graph or store of rdflib-turbo.
+
+    The engine needs these statements for validation and rules, but RDF has no literal as
+    subject. What the caller had before stays.
+    """
+
+    def __init__(self, data):
+        self._before = set(self._patterns(self._graph(data)))
+
+    @staticmethod
+    def _graph(data):
+        from rdflib_turbo import Dataset as NativeDataset
+
+        data = _unwrapped(data)
+        return data if isinstance(data, Graph) else NativeDataset(store=data)
+
+    @staticmethod
+    def _patterns(graph, names="?g ?s ?p ?o"):
+        """The statements about literals, or only their literals, as the engine reads them.
+
+        There can be many, so none of them becomes a term of RDFLib.
+        """
+        engine = graph.store.backend._native
+        query = f"SELECT DISTINCT {names} {_ABOUT_LITERALS}"
+        if isinstance(graph, Dataset):
+            own, (_, found) = "", engine.query(query)
+        else:
+            own = graph.store._graph(graph)
+            _, found = engine.query_graph(query, own)
+        for row in json.loads(found)["rows"]:
+            name = json.dumps(row["g"]) if "g" in row else own
+            yield json.dumps([row["s"], row.get("p"), row.get("o"), name])
+
+    def take_out(self, result):
+        """Take out what is new in the result, or in the data that was changed itself."""
+        graph = self._graph(result)
+        if self._before:
+            new = set(self._patterns(graph)) - self._before
+        else:
+            new = self._patterns(graph, "?g ?s")
+        for pattern in new:
+            graph.store.backend._native.remove_pattern(pattern)
+
+
+class OwnDefaultGraph:
+    """Puts what rules add in the graph that the caller has made the default one of a dataset.
+
+    The engine adds it to the graph without a name.
+    """
+
+    def __init__(self, data):
+        graph = _unwrapped(data)
+        # A store has no such choice.
+        self._name = graph.default_graph.identifier if isinstance(graph, Dataset) else None
+        if self._name == DATASET_DEFAULT_GRAPH_ID:
+            self._name = None
+        self._before = None if self._name is None else self._without_a_name(graph)
+
+    @staticmethod
+    def _without_a_name(graph):
+        return set(graph.get_context(DATASET_DEFAULT_GRAPH_ID))
+
+    def put_right(self, result):
+        """Do so for the result, or for the data that was changed itself."""
+        if self._name is None:
+            return
+        graph = LiteralSubjects._graph(result)
+        without_a_name, own = graph.get_context(DATASET_DEFAULT_GRAPH_ID), graph.graph(self._name)
+        for triple in self._without_a_name(graph) - self._before:
+            own.add(triple)
+            without_a_name.remove(triple)
+        graph.default_graph = own
+
+
+def refuses_literal_subject(error):
+    return isinstance(error, ValueError) and str(error).endswith(_NO_LITERAL_SUBJECT)
+
+
+def first_literal_subject(data):
+    """A statement of a graph of RDFLib that has a literal as subject, or None."""
+    if isinstance(data, DataGraph):
+        data = data.impl
+    if not isinstance(data, Graph):
+        return None
+    return next((row[:3] for row in _rows(data) if isinstance(row[0], Literal)), None)
+
+
+def without_literal_subjects(ontology):
+    """An ontology without statements about literals: these define no class or property."""
+    if first_literal_subject(ontology) is None:
+        return ontology
+    result = _decoded_dataset("none") if ontology.context_aware else Graph(bind_namespaces="none")
+    _add(result, (row for row in _rows(ontology) if not isinstance(row[0], Literal)))
+    for prefix, namespace in ontology.namespaces():
+        result.bind(prefix, namespace)
+    return result
 
 
 class InferredData:

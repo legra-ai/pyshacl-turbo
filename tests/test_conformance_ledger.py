@@ -103,6 +103,7 @@ def test_reconciliation_rejects_unlisted_differences_and_stale_entries():
         ledger.reconcile(Suite.DIRECT_CONTRACT, ["exports/example"], Baseline.W3C_EXPECTATION)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_shacl10_differences_from_pyshacl_match_the_ledger():
     logging.disable(logging.CRITICAL)
     try:

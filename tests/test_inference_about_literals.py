@@ -32,6 +32,7 @@ DATA = (
 ex:b ex:p "y" ; ex:m 6 . ex:Low rdfs:subClassOf ex:C .\n"""
 )
 F = "http://e/f"
+EX = Namespace("http://e/")
 CALL = "ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:expression [ ex:f ( sh:this ) ] .\n"
 RULE = """ex:R a sh:NodeShape ; sh:targetClass ex:C ; sh:rule [ a sh:TripleRule ;
   sh:subject sh:this ; sh:predicate ex:made ; sh:object [ ex:f ( sh:this ) ] ] .\n"""
@@ -41,13 +42,15 @@ RESOURCE = "<http://www.w3.org/2000/01/rdf-schema#Resource>"
 SAME = "<http://www.w3.org/2002/07/owl#sameAs>"
 
 # What inference says is new for a literal, so no shape has to look at it.
-TELLING = {
+NEW_CLASSES = {
     "range": "ex:p rdfs:range ex:Val .",
+    "class of a datatype": "xsd:integer rdfs:subClassOf ex:Number .",
+    "wrong datatype": "ex:n rdfs:range xsd:string .",
+}
+TELLING = {
     "inverse": "ex:p owl:inverseOf ex:q .",
     "symmetric": "ex:p a owl:SymmetricProperty .",
-    "class of a datatype": "xsd:integer rdfs:subClassOf ex:Number .",
     "equal literals": "ex:n a owl:FunctionalProperty . ex:a ex:n 7 .",
-    "wrong datatype": "ex:n rdfs:range xsd:string .",
 }
 SEEN = {
     "target class of numbers": """ex:T a sh:NodeShape ; sh:targetClass xsd:decimal ;
@@ -269,6 +272,38 @@ def test_something_new_about_a_literal_is_an_error(kind, name):
     assert "registered in Python as http://e/f and the data has literals" in str(caught.value)
 
 
+ANSWERED = {
+    "argument": lambda data, node: Literal(isinstance(node, Literal)),
+    "type of a node": lambda data, node: Literal((node, RDF.type, RDFS.Class) in data),
+    "count of a property": lambda data, node: Literal(len(set(data.subject_objects(EX.p))) == 0),
+}
+NOT_ANSWERED = {
+    "types of a value": lambda data, node: Literal(not list(data.objects(Literal("x"), RDF.type))),
+    "size": lambda data, node: Literal(len(data) == 0),
+}
+
+
+@pytest.mark.parametrize("function", ANSWERED)
+@pytest.mark.parametrize("name", NEW_CLASSES)
+@pytest.mark.parametrize("inference", ["rdfs", "owlrl", "both"])
+@pytest.mark.parametrize("kind", ["text", "graph", "native"])
+def test_a_function_that_does_not_see_a_new_class(kind, inference, name, function, messages):
+    data, function = DATA + NEW_CLASSES[name], ANSWERED[function]
+    expected = _reference(data, CALL, inference, function)
+    outcome = _ours(kind, data, CALL, inference, function)
+    assert outcome[0] is expected[0] is False
+    assert isomorphic(outcome[1], expected[1])
+    assert not [message for message in messages if "Inference" in message]
+
+
+@pytest.mark.parametrize("function", NOT_ANSWERED)
+@pytest.mark.parametrize("kind", ["text", "graph", "native"])
+def test_a_function_that_could_see_a_new_class_is_an_error(kind, function):
+    data = DATA + NEW_CLASSES["range"]
+    with pytest.raises(NotImplementedError, match="it was (asked for|read as a whole)"):
+        _ours(kind, data, CALL, "rdfs", NOT_ANSWERED[function])
+
+
 @pytest.mark.parametrize("name", SEEN)
 def test_a_shape_that_could_see_the_difference_is_an_error(name):
     inference = "both" if name == "query for itself" else "rdfs"
@@ -290,6 +325,7 @@ def test_shapes_that_cannot_see_the_difference_get_the_answer(kind, inference, n
     assert not [message for message in messages if "Inference" in message]
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("name", READS)
 @pytest.mark.parametrize("kind", ["text", "graph", "native"])
 def test_what_a_function_reads(kind, name, messages):
@@ -324,6 +360,7 @@ def test_an_error_after_validation_leaves_the_data_unchanged(kind, function):
     assert {str(row) for row in data} == before
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("inplace", [False, True])
 @pytest.mark.parametrize("function", ["validate", "shacl_rules"])
 @pytest.mark.parametrize("text", [False, True])
@@ -462,14 +499,34 @@ def test_javascript_that_could_see_the_difference_gives_a_warning(body, warned, 
     assert len([m for m in messages if "JavaScript read the whole data graph" in m]) == warned
 
 
+@pytest.mark.skipif(importlib.util.find_spec("pyduktape2") is None, reason="needs pyduktape2")
+def test_javascript_that_asks_for_every_class_gives_an_error(tmp_path):
+    script = tmp_path / "check.js"
+    script.write_text(
+        "function check($this) {\n"
+        f"return !$data.find(null, TermFactory.namedNode('{RDF.type}'), null).next();\n}}\n"
+    )
+    shapes = f"""{PREFIXES}ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:js [
+      a sh:JSConstraint ; sh:jsFunctionName "check" ;
+      sh:jsLibrary [ sh:jsLibraryURL "{script.as_uri()}"^^xsd:anyURI ] ] ."""
+    with pytest.raises(NotImplementedError, match="classes of literals"):
+        turbo.validate(DATA, shacl_graph=shapes, inference="rdfs", js=True)
+
+
 def test_the_facts_that_say_nothing_new():
     data = Graph().parse(data=DATA, format="turtle")
-    assert lost_facts(data, "", "rdfs") == ({RDFS.Resource}, None)
-    classes, telling = lost_facts(data, "", "both")
-    assert telling is None
+    assert lost_facts(data, "", "rdfs") == ({RDFS.Resource}, None, None)
+    classes, new, telling = lost_facts(data, "", "both")
+    assert new is telling is None
     assert {RDFS.Resource, RDFS.Literal, OWL.sameAs, XSD.integer, XSD.decimal} <= classes
-    classes, telling = lost_facts(data, f"<http://e/p> <{RDFS.range}> <http://e/V> .", "rdfs")
-    assert telling[1:] == (RDF.type, URIRef("http://e/V"))
+    in_v = f"<http://e/p> <{RDFS.range}> <http://e/V> ."
+    classes, new, telling = lost_facts(data, in_v, "rdfs")
+    assert telling is None
+    assert new[1:] == (RDF.type, URIRef("http://e/V"))
+    assert classes == {RDFS.Resource, URIRef("http://e/V")}
+    # An inverse makes a literal the subject of another property.
+    inverse = f"<http://e/p> <{OWL.inverseOf}> <http://e/of> ."
+    assert lost_facts(data, inverse, "owlrl")[2][1] == URIRef("http://e/of")
 
 
 def _watched(text="ex:a a ex:C ; ex:p ex:b ."):
@@ -541,7 +598,7 @@ def test_the_watch_notes_what_could_show_a_missing_statement():
 )
 def test_a_query_that_can_see_the_class_of_a_literal(query, sees):
     readers = Readers(Graph(), {RDFS.Resource})
-    assert readers.matches(query, {"rdfs": str(RDFS)}, None) is sees
+    assert readers.look(query, {"rdfs": str(RDFS)})[0] is sees
 
 
 @pytest.mark.parametrize(

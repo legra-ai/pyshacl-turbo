@@ -114,6 +114,7 @@ class DirectContractFreshness:
         )
 
 
+@pytest.mark.needs_original(reason="the measurement is made with the originals")
 def test_direct_contract_was_measured_with_this_code_and_these_pins():
     DirectContractFreshness.committed(os.environ).check()
 
@@ -311,6 +312,7 @@ def test_direct_contract_counts_and_markdown_do_not_drift():
     assert f"Outcomes: {measured['summary']}." in rendered
 
 
+@pytest.mark.needs_original(reason="the measurement is made with the originals")
 def test_committed_counts_and_readme_match_a_fresh_measurement():
     committed = json.loads(report.SUMMARY.read_text())
     assert report.collect() == committed

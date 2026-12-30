@@ -212,7 +212,8 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   cached target sets. Prepare a new snapshot when source mutations should be
   visible. Ordinary Graph calls continue to read fresh data. Top-level
   `shacl_rules()` results expose RDFLib objects rather than the reference's DataGraph wrapper, with observable
-  interface differences. Typed shape/constraint/rule load errors still differ.
+  interface differences. A shapes graph that cannot be used raises the class that pySHACL raises, such as `ShapeLoadError`,
+  `ConstraintLoadError` or `RuleLoadError`. It is also a `ValueError` (`NotImplementedError` for an unknown type of rule), as in earlier versions.
 - A function in Python can query the data with the functions of the shapes graph
   (`sh:SPARQLFunction`, and `sh:JSFunction` with `js=True`) and with the prefixes of the
   data, as in pySHACL
@@ -272,6 +273,8 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   A function with a `sh:returnType` that cannot be used is an error only when a query names
   it. A call with the wrong number of arguments gives no value, as in pySHACL. In a query of the
   shapes, such as `sh:sparql`, it is a `RuntimeError` here, and no value in pySHACL.
+  A query with the same text is translated once in a validation. So call
+  `rdflib.term.bind()` before the first query with a literal of that datatype.
 - `pyshacl_turbo.graph_abstraction` exposes live `DataGraph` and `RdfLibDataGraph`
   adapters for RDFLib Graph and Dataset inputs, preserving caller stores and
   graph scopes. `DataGraph(store)` over a pyoxigraph `Store` returns pySHACL's
@@ -291,6 +294,68 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   property sh:deactivated." pySHACL 0.40.2 runs it, and so did pyshacl-turbo until
   0.10.53. So a node that only such a constraint reports conforms now. To get the
   results, remove `sh:deactivated` from the constraint.
+- What needs JavaScript and does not run is named. Without `js=True` or without
+  pyduktape2, `sh:js` constraints and functions declared only as `sh:JSFunction`
+  have no result, as in pySHACL, so data can conform that was not checked. Each
+  call logs a warning for each of them. A `sh:JSTarget` raises a
+  `ReportableRuntimeError` that says what is missing; pySHACL raises
+  `KeyError: 'type'`.
+- `shacl_rules` doesn't look at the constraints of shapes, as in pySHACL: a constraint
+  that `validate` can't use is no error there. What the condition of a rule uses is
+  checked.
+  What makes a shape is still read, and there the two differ for three kinds of wrong
+  values, also when the rules are in other shapes:
+
+  | Shape | pySHACL 0.40.2 | Turbo |
+  | --- | --- | --- |
+  | `ex:S sh:or ( )`, an empty list; also `sh:and` and `sh:xone` | `ShapeLoadError` | the rules run |
+  | `ex:S sh:or [ rdf:first ex:A ]`, a list without an end; also `sh:and` and `sh:xone` | the rules run | `ShapeLoadError` |
+  | `ex:S sh:deactivated "x"`, or another value that is no boolean, such as `1` | the rules run | `ShapeLoadError` |
+
+- `validate` also accepts an empty list for `sh:and`, `sh:or` and `sh:xone`, which is a
+  [well-formed SHACL list](https://www.w3.org/TR/shacl/#dfn-shacl-list), and
+  `sh:qualifiedValueShape` without a count, which sets no limit. pySHACL raises a
+  `ShapeLoadError` and a `ConstraintLoadError`.
+- For a query of `sh:sparql` that can't be parsed, `validate` returns a
+  `ValidationFailure`, as it does for every other query that SHACL forbids. pySHACL
+  raises the `ParseException` of pyparsing.
+- `sh:lessThan` and `sh:lessThanOrEquals` compare values with `<` and `<=` of SPARQL.
+  [SHACL section 4.5.3](https://www.w3.org/TR/shacl/#LessThanConstraintComponent) asks
+  for a result for each pair where that isn't true or that can't be compared, and SPARQL
+  has no order for IRIs and blank nodes. So `sh:lessThan rdf:type` has a violation for
+  each type of a node. pySHACL 0.40.2 compares IRIs as texts, also with a string, and
+  raises a `ReportableRuntimeError` for a blank node.
+- pySHACL ignores options that it doesn't know. Turbo does too, and logs a warning with
+  the name of the option.
+- The condition of a SHACL rule must be a shape that the shapes graph describes;
+  otherwise the rule stops with a `RuleLoadError`, as in pySHACL. Two differences
+  are on purpose:
+  - Turbo also accepts shapes that pySHACL 0.40.2 overlooks: a node that has only
+    a constraint or a parameter, such as `[ sh:nodeKind sh:IRI ]`, and what the
+    draft of SHACL 1.2 adds, such as only `a sh:ShapeClass` or only
+    `sh:targetWhere`.
+  - That draft takes each value of `sh:condition` for a shape, so a misspelled name
+    would be an empty shape that every node meets. Turbo reports the error, as
+    pySHACL does. The case `rule-condition-only-named` of shacl-conformance
+    expects the draft's result.
+- Numbers and texts that a SHACL-JS function returns become well-formed literals,
+  as [SHACL-JS section 8.2](https://www.w3.org/TR/shacl-js/#syntax-and-semantics-of-javascript-based-functions) requires.
+  A number that is no value of its `sh:returnType` becomes an `xsd:decimal`; NaN
+  and an infinite number have no result unless the type is `xsd:double` or
+  `xsd:float`. pySHACL 0.40.2 keeps malformed literals such as
+  `"1e-07"^^xsd:decimal`. In two cases Turbo keeps pySHACL's result instead of the
+  specification's:
+  - A whole number without `sh:returnType` is an `xsd:integer`. The specification
+    says: "If R is a Number that can be converted to a well-formed literal with
+    datatype xsd:decimal: return an xsd:decimal literal".
+  - A text that is a value of its `sh:returnType` gets that type. The
+    specification says: "If R is a String: return an xsd:string literal with the
+    string as its lexical form".
+- Warnings about a shapes graph, in the log `rdflib_turbo.shacl`, come with each
+  call that is given the graph, once per call. `compile_shapes()` logs them when it
+  compiles, and using the result again doesn't repeat them. Only the warning that
+  JavaScript is ignored comes when compiled shapes are used, because that depends on
+  the call. A log handler that raises an error doesn't stop the validation.
 
 - Report formatting is substantially closer but not byte-for-byte identical.
   The upstream blank-node description case and issue 286 now pass; see
@@ -330,7 +395,46 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 - Validation and rules use what inference says about literals, for example that
   the value `"x"` of a property is an instance of the class in its `rdfs:range`.
   That holds for every kind of data: text, files, graphs of RDFLib or
-  rdflib-turbo and pyoxigraph stores.
+  rdflib-turbo and pyoxigraph stores. It also holds for a graph of RDFLib that owlrl has
+  inferred before, which has literals as subjects. If a shape calls JavaScript or a
+  function in Python, such a graph is an error: validate the graph as it was before, with
+  `inference=`.
+- Inference and rules add no statement with a literal as subject to a graph that you can
+  read afterwards. pySHACL does, with `inplace=True` and in the result of `shacl_rules`.
+- A function in Python gets a dataset as one graph with the statements of all its
+  graphs, without their names. Queries and patterns without a graph are as in pySHACL.
+  Asking for one graph is a `ReportableRuntimeError`, also if that graph is empty or
+  missing: `FROM`, `FROM NAMED` and `GRAPH` in a query, `graph()`, `get_context()`,
+  `default_graph`, `graphs()`, `contexts()`, `remove_graph()`, `remove_context()`, and
+  `quads()` with a graph. So is an update that names a graph, such as `INSERT DATA {
+  GRAPH … }`, `WITH`, `CLEAR NAMED` or `CLEAR GRAPH`. In pySHACL these work. A dataset
+  is also each file or text, as in pySHACL. If only the default graph has statements,
+  and there is no inference or `ont_graph`, you can ask for it by its own name, except
+  with `GRAPH`. To read one graph, use your own dataset in the function. It does not
+  have what inference and rules added. What goes around the data graph gets no error,
+  and can give a wrong answer: `Graph(data.store, name)`, `data.store.contexts()`,
+  RDFLib's `evalQuery(data.impl, …)`, `query(…)` and `update(…)` of `data.impl` with
+  `use_store_provided=False`, and a pickled copy of `data.impl`.
+- An update of such a function without the name of a graph is for all graphs, as in
+  pySHACL: `INSERT`, `DELETE WHERE`, `DELETE DATA`, `CLEAR DEFAULT`, `CLEAR ALL` and
+  `DROP ALL`. Two are for the default graph only: `DELETE { … } WHERE { … }`, also with
+  `INSERT`, and `DROP DEFAULT`. They work if no other graph has statements, and there is
+  no inference or `ont_graph`. Otherwise they are the same `ReportableRuntimeError`, and
+  no part of the update runs. pySHACL leaves everything at `DROP DEFAULT`, and stops at
+  `INSERT DATA` in a dataset. Turbo does what SPARQL says.
+- pySHACL copies the graphs of a `ConjunctiveGraph` into one graph without names, so a
+  function gets all statements whatever name it asks for. It does so in Turbo too. With
+  `inplace=True` pySHACL makes no copy: `FROM`, `GRAPH` and `quads()` with a graph are
+  then a `ReportableRuntimeError` in Turbo or an error of RDFLib, as are `graphs()` and
+  `contexts()` if there are named graphs, and always `remove_graph()` and
+  `remove_context()`. Updates follow the rule above. After `DELETE { … } WHERE { … }`
+  with `data.update()`, pySHACL can leave the statements in such a graph; Turbo deletes
+  them.
+- What a function in Python changes in its data is seen by functions that get the same
+  data, and stays there. In pySHACL it is also in your own data after `inplace=True`.
+- A function in Python that counts blank nodes can get another number if the ontology has
+  lists, such as in `owl:unionOf ( ex:A ex:B )`, and inference is on. pySHACL adds the
+  blank nodes of these lists twice, Turbo once.
 - JavaScript, and functions, target types and constraint components in Python, get the
   data as a graph of RDFLib. That graph has no place for what inference says about
   literals. When a shape calls one of these, inference is on, and the data or its
@@ -339,8 +443,9 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 
   | Outcome | When |
   | --- | --- |
-  | An error, `NotImplementedError` | Inference says something about a literal that isn't plain from the literal itself: that `"x"` is an `ex:Val`, or that it is the subject of any property. |
-  | An error, `NotImplementedError` | Inference only gives literals classes that all of them have, their own datatype or a wider one, or `owl:sameAs` themselves, and a shape, target, rule or query could match that. Examples are `sh:targetClass rdfs:Resource`, a path that follows `rdf:type` from a literal, `sh:closed` on a literal, and a query with `?value a ?type` or `?s ?p ?o`. A query that can't be judged beforehand counts too: one with `SERVICE`, `FROM` or `DESCRIBE`, one that calls a function registered in RDFLib with `raw=True`, any query while RDFLib's `CUSTOM_EVALS` has an entry, and one with a part that Turbo doesn't know, because a part that is passed over could give a wrong answer. A query that a function runs itself is judged with its own `initNs` and `base`, or with the prefixes of the data. |
+  | An error, `NotImplementedError` | Inference makes a literal the subject of a property, for example by `owl:inverseOf`. |
+  | An error, `NotImplementedError` | Inference gives a literal a class that isn't plain from the literal itself, such as `"x"` an `ex:Val` by `rdfs:range`, and a shape, target, rule or query could match that, or the JavaScript or Python code read the whole graph. |
+  | An error, `NotImplementedError` | Inference gives literals classes that all of them have, their own datatype or a wider one, or `owl:sameAs` themselves, and a shape, target, rule or query could match that. Examples are `sh:targetClass rdfs:Resource`, a path that follows `rdf:type` from a literal, `sh:closed` on a literal, and a query with `?value a ?type` or `?s ?p ?o`. A query that can't be judged beforehand counts too: one with `SERVICE`, `FROM` or `DESCRIBE`, one that calls a function registered in RDFLib with `raw=True`, any query while RDFLib's `CUSTOM_EVALS` has an entry, and one with a part that Turbo doesn't know, because a part that is passed over could give a wrong answer. A query that a function runs itself is judged with its own `initNs` and `base`, or with the prefixes of the data. |
   | An error, `NotImplementedError` | No shape can match it, but the JavaScript or Python code asked for the types of literals while it ran. There is no report then, and with `inplace=True` the data stays unchanged. |
   | The answer with a warning | The JavaScript or Python code read the whole data graph, for example with `len(graph)` or a loop over all triples. The answer can be wrong if it counts or lists all statements. |
   | The answer | In all other cases, for example when a function only uses its arguments. `sh:class` never counts a literal as an instance, so it is no reason for an error. |
@@ -374,8 +479,8 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   can't be loaded, the caller's data stays unchanged. pySHACL has by then already
   added the ontology or inferred facts to it. Turbo keeps its own behaviour: an
   error must not leave data half changed.
-- Native inference deliberately emits standard RDF only. Reference-generated
-  triples with literal subjects are not written to text, RDFLib graphs or
+- Native inference deliberately gives you no triples with literal subjects, which
+  aren't standard RDF. Reference-generated ones are not written to text, graphs or
   pyoxigraph stores; supporting them there is not a remaining feature goal. See the [inference contract](adr/0021-standard-rdf-inference-output.md).
   Differences involving valid RDF remain compatibility work.
   Native keys require a common value for every key property; the pinned reference

@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Iterable
+from copy import copy
 from threading import Lock
 from typing import ClassVar
 
@@ -55,6 +56,12 @@ class ShapesGraph(ShapesGraphRegistries):
         shapes.__init__(graph, **options)
         return shapes
 
+    def _with_graph(self, graph):
+        """These registered functions and target types, with other shapes."""
+        shapes = copy(self)
+        shapes.graph, shapes._compiled, shapes._node_shape_cache = graph, None, {}
+        return shapes
+
     @property
     def conformance(self):
         """The immutable policy used by this graph's shape compiler."""
@@ -72,7 +79,10 @@ class ShapesGraph(ShapesGraphRegistries):
 
         if self._compiled is None:
             self._compiled = CompiledShapes(
-                self.graph, advanced=True, conformance=self.conformance.requested
+                self.graph,
+                advanced=True,
+                conformance=self.conformance.requested,
+                _warn_later=True,
             )
         return self._compiled
 

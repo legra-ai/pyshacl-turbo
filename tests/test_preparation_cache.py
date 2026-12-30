@@ -16,6 +16,7 @@ def isolated_compilation_cache():
     turbo._compile_native.cache_clear()
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_repeated_top_level_calls_share_native_compilation_and_read_fresh_data(monkeypatch):
     shapes = graph("""ex:S sh:targetNode ex:s; sh:sparql [
       sh:select "SELECT $this WHERE { $this ex:p ?v }"].""")
@@ -45,6 +46,7 @@ def test_shape_mutation_invalidates_native_compilation():
     assert first._native is not second._native
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_equal_graph_contents_reuse_compilation_independently_of_graph_identity():
     text = "ex:CacheEquality sh:targetNode ex:s; sh:path ex:p; sh:minCount 1."
     first = turbo.compile_shapes(graph(text))
@@ -79,6 +81,7 @@ def test_compilation_failures_are_not_cached():
     assert not turbo.compile_shapes(shapes).validate(graph(""))[0]
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_reused_rule_statements_use_current_data_and_leave_inputs_independent():
     shapes = graph("""ex:CachedRule sh:targetNode ex:s; sh:rule ex:CopyRule.
       ex:CopyRule a sh:SPARQLRule;
@@ -91,6 +94,7 @@ def test_reused_rule_statements_use_current_data_and_leave_inputs_independent():
     assert turbo._compile_native.cache_info().hits == 1
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_compilation_cache_is_bounded_and_reloads_evicted_shapes():
     first_graph = graph("ex:FirstCachedShape sh:targetNode ex:s.")
     first = turbo.compile_shapes(first_graph)
@@ -108,6 +112,7 @@ def test_compilation_reuse_keeps_document_and_graph_boolean_semantics_separate()
     assert direct._native is not from_document._native
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 @pytest.mark.parametrize("dataset", [False, True])
 def test_compilation_hits_avoid_python_serialization_and_union_copies(dataset, monkeypatch):
     from pyshacl_turbo import rdf
@@ -135,6 +140,7 @@ def test_compilation_hits_avoid_python_serialization_and_union_copies(dataset, m
     assert turbo._compile_native.cache_info().hits == 1
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_reordered_datasets_reuse_source_but_contextless_union_has_a_distinct_key():
     from rdflib import BNode, Dataset, Graph
 
@@ -193,6 +199,7 @@ def test_exact_cache_key_tracks_literal_and_shared_store_mutations(dataset):
     assert not second.validate(graph('ex:s ex:p "value".'))[0]
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_compilation_snapshot_rejects_non_rdf_terms():
     from rdflib import Variable
 
@@ -239,6 +246,7 @@ def test_native_shapes_key_preserves_exact_terms_and_full_dataset_placement():
     )
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_dataset_compilation_does_not_retain_context_only_python_owners():
     from rdflib import BNode, Dataset
 
@@ -335,6 +343,7 @@ def test_shape_transfer_batches_are_bounded_and_preserve_blank_identity(dataset)
     assert len(key) == 513 * (2 if dataset else 1) + (2 if dataset else 0)
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_invalid_late_shape_batch_does_not_cache_partial_compilation(monkeypatch):
     from pyshacl_turbo.rdf import input_graph
 
@@ -362,6 +371,7 @@ def test_typed_shapes_rejects_oversized_transfer_batches(batch):
         turbo._native.ShapesInput(iter([batch]))
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_compilation_reads_namespace_metadata_once(monkeypatch):
     shapes = graph("ex:MetadataOnce sh:targetNode ex:s.")
     original = shapes.namespaces

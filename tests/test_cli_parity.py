@@ -34,6 +34,7 @@ def test_module_and_installed_script_agree(outcomes):
         assert module == script, case.case_id
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_every_cli_difference_is_in_the_ledger(outcomes):
     differing = [case.case_id for case, reference, module, _ in outcomes if module != reference]
     listed = {entry.case for entry in Ledger.load().entries}

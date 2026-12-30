@@ -469,4 +469,6 @@ def test_shapes_without_rules_still_return_the_inferred_data(inference):
     expanded = pyshacl_turbo.shacl_rules(
         read(LITERAL + RANGE, NativeGraph), shacl_graph=shapes, inference=inference
     )
-    assert (Literal("x"), RDF.type, EX.Value) in expanded
+    assert (EX.label, RDF.type, RDF.Property) in expanded or inference == "owlrl"
+    # It is inferred, but RDF has no literal as subject.
+    assert not any(isinstance(row[0], Literal) for row in expanded)

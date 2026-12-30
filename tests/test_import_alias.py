@@ -242,6 +242,7 @@ def test_console_commands_run_the_reference_when_the_alias_is_off(tmp_path):
             assert expected in text
 
 
+@pytest.mark.needs_original(reason="runs a command again that is imported already")
 @pytest.mark.parametrize("module", ["pyshacl_turbo.compat.cli", "pyshacl_turbo.compat.cli_rules"])
 def test_compat_commands_exit_with_the_command_status(monkeypatch, tmp_path, module, capsys):
     monkeypatch.setattr(sys, "argv", ["pyshacl", str(tmp_path / "missing.ttl")])

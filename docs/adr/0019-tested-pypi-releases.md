@@ -4,12 +4,12 @@ Status: Accepted
 
 ## Evidence
 
-The owner requested PyPI publication after reviewing Legra's public repository
-policy. The maintained `tasktree` and `dotenvage` pipelines use shared release
-preparation, an exact tested revision, a draft GitHub release, and resumable
-registry publication. The previous Turbo source distribution contained neither
-the patched Rust dependency sources nor the Python regression suite. A wheel
-built directly from the checkout did not prove the source archive was usable.
+The package is published on PyPI under Legra's public repository policy. The
+maintained `tasktree` and `dotenvage` pipelines use shared release preparation,
+an exact tested revision, a draft GitHub release, and resumable registry
+publication. The previous Turbo source distribution contained neither the
+patched Rust dependency sources nor the Python regression suite. A wheel built
+directly from the checkout did not prove the source archive was usable.
 
 ## Decision
 

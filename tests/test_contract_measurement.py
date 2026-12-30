@@ -138,6 +138,7 @@ def test_audit_refuses_an_accidentally_redirected_reference(monkeypatch):
         measurement.worker("pyshacl", {"kind": "export", "name": "validate"}, 1)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_reference_worker_accepts_exact_declared_test_dependency():
     import pyshacl
 
@@ -152,6 +153,7 @@ def test_reference_worker_accepts_exact_declared_test_dependency():
     }
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_reference_worker_rejects_an_unpinned_version(monkeypatch):
     import pyshacl
 

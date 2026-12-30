@@ -6,7 +6,6 @@ a word. Until rdflib-turbo can call them on its own graphs, such a call stops wi
 if a shape could see the difference; `_literal_facts` decides that.
 """
 
-import logging
 from copy import copy
 from uuid import uuid4
 
@@ -19,10 +18,10 @@ from . import _native
 from ._inferred import _add, _rows
 from ._literal_facts import Readers, Watch, lost_facts
 from ._running import is_idle_rule
+from ._shape_warnings import warn
 from .graph_abstraction import DataGraph
 from .rdf import _decoded_dataset
 
-LOG = logging.getLogger("rdflib_turbo.shacl")
 _VALIDATORS = (SH.validator, SH.nodeValidator, SH.propertyValidator)
 
 
@@ -63,6 +62,21 @@ def inference_refused(inference, program, *, literals=None):
         "shapes graph and leave out js=True; shapes that need them must be validated separately. "
         "Without inference, violations that depend on inferred facts are missed."
     )
+
+
+def already_inferred(program, statement):
+    """The error for data with a literal as subject, if a shape calls JavaScript or Python."""
+    called = _called(program) or "a constraint component or target type in Python"
+    return NotImplementedError(
+        f"The data has a literal as subject: {' '.join(term.n3() for term in statement)}. "
+        "Inference by owlrl adds such statements. They are not supported yet when validation has "
+        f"to call {called}. Validate the graph as it was before that inference, with inference=, "
+        'for example inference="owlrl".'
+    )
+
+
+def _no_place_for(statement):
+    return f"it has no place for {' '.join(term.n3() for term in statement)}"
 
 
 class HiddenJavaScript:
@@ -138,7 +152,7 @@ def for_callbacks(
     if has_literals(data, ontology):
         program = copy(program)
         axioms = "" if ontology is None else _native.inoculate("", "nquads", ontology.source)
-        classes, telling = lost_facts(data, axioms, inference)
+        classes, new, telling = lost_facts(data, axioms, inference)
         readers = Readers(
             program.graph,
             classes,
@@ -147,7 +161,7 @@ def for_callbacks(
             literal_focus=literal_focus,
         )
         if telling is not None:
-            reason = f"it has no place for {' '.join(term.n3() for term in telling)}"
+            reason = _no_place_for(telling)
         else:
             reason = readers.reason()
         if reason:
@@ -156,7 +170,7 @@ def for_callbacks(
                 raise refused
             # Nothing can run what these shapes ask for, so validation gives a clearer error.
             program._refused = refused
-        program._watch = Watch(readers, classes)
+        program._watch = Watch(readers, classes, new)
     if shared and _registered(program) and not program._shapes_graph._for_private_data:
         program = copy(program)
         program._shares_data = True
@@ -170,7 +184,7 @@ def for_callbacks(
 
 def warn_about_target_graph(inference):
     """A function in Python has read the graph of its Validator, not the one that it gets."""
-    LOG.warning(
+    warn(
         "Inference (%s): a function in Python read target_graph of the Validator or rule runner "
         "while it ran. The inferred facts are only in the graph that the function gets as its "
         "argument, so its result can be incomplete.",
@@ -179,7 +193,7 @@ def warn_about_target_graph(inference):
 
 
 def _warn_about_kept_data(inference, called):
-    LOG.warning(
+    warn(
         "Inference (%s): %s read the data of an earlier call. What inference says about literals "
         "is missing there, so the answer can be wrong.",
         inference,
@@ -199,7 +213,10 @@ def after_callbacks(inference, program):
             inference, program, literals="it was asked for the classes of literals"
         )
     if program._watch is not None and program._watch.seen:
-        LOG.warning(
+        if program._watch.new is not None:
+            reason = f"it was read as a whole, and {_no_place_for(program._watch.new)}"
+            raise inference_refused(inference, program, literals=reason)
+        warn(
             "Inference (%s): %s read the whole data graph. What inference says about literals is "
             "missing there: that each is an instance of rdfs:Resource, rdfs:Literal, owl:Thing or "
             "a datatype, and owl:sameAs itself. If all statements are counted or listed, the "
@@ -208,7 +225,7 @@ def after_callbacks(inference, program):
             _called(program),
         )
     if program._shares_data:
-        LOG.warning(
+        warn(
             "Inference (%s) with inplace=True: the inferred facts are added to your graph after "
             "validation. If a function in Python (%s) reads that graph itself instead of the one "
             "that it gets, it does not see them, and its result can be incomplete.",

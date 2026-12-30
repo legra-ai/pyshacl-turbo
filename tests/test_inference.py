@@ -119,6 +119,7 @@ def test_complete_inference_closure_without_literal_subjects(mode, body):
     }
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("mode", ["rdfs", "owlrl", "both"])
 def test_inference_returns_standard_rdf_with_literal_objects(mode):
     source = PREFIX + 'ex:p rdfs:domain ex:C. ex:s ex:p "value"; ex:n 1.'

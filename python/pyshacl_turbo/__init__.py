@@ -16,20 +16,30 @@ from rdflib import BNode, Literal, URIRef
 from rdflib.graph import Dataset, Graph
 from rdflib.util import from_n3
 
-from . import _native
+from . import _native, _shape_warnings
 from ._callbacks import (
     HiddenJavaScript,
     after_callbacks,
+    already_inferred,
     calls_javascript,
     for_callbacks,
     inference_refused,
     mentions_javascript,
 )
-from ._extensions import ExtensionHost, javascript_available
+from ._extensions import ExtensionHost
 from ._extensions import record as term_record
 from ._failures import native_failures
 from ._inference import inference_mode
-from ._inferred import InferredData
+from ._inferred import (
+    InferredData,
+    LiteralSubjects,
+    OwnDefaultGraph,
+    first_literal_subject,
+    refuses_literal_subject,
+    without_literal_subjects,
+)
+from ._javascript import javascript_available
+from ._one_graph import Given
 from ._profiles import (
     _UNSET,
     ConformanceInfo,
@@ -38,17 +48,17 @@ from ._profiles import (
     result_policy,
     select,
 )
-from ._running import running_part
+from ._running import running_part, without_constraints
 from ._sources import Source, reads_once
 from ._writing import write_graph
+from .errors import ConstraintLoadError as ConstraintLoadError
 from .errors import (
-    ConstraintLoadError,
     ReportableRuntimeError,
-    ShapeLoadError,
     ShapeRecursionWarning,
     ValidationFailure,
     ValidationWarning,
 )
+from .errors import ShapeLoadError as ShapeLoadError
 from .graph_abstraction import DataGraph, _reject_native_store_graph
 from .rdf import (
     Input,
@@ -168,6 +178,7 @@ def _on_selected_shapes(method):
         inference=None,
         _js=False,
         _all_references=False,
+        _private=False,
         **kwargs,
     ):
         if use_shapes and not _all_references:
@@ -180,6 +191,13 @@ def _on_selected_shapes(method):
             if plain is None:
                 raise inference_refused(inference, program)
             program, _js = plain, False
+        rules = method.__name__ == "shacl_rules"
+        about_literals = own_default = None
+        if (rules or kwargs.get("inplace")) and _shared_runtime(data_graph) is not None:
+            own_default = OwnDefaultGraph(data_graph)
+            # Nobody reads them in a private copy: InferredData leaves them out itself.
+            if inference_mode(inference) is not None and not _private:
+                about_literals = LiteralSubjects(data_graph)
         result = method(
             program,
             data_graph,
@@ -189,11 +207,50 @@ def _on_selected_shapes(method):
             _js=_js,
             **kwargs,
         )
+        if about_literals is not None:
+            about_literals.take_out(result if rules else data_graph)
+        if own_default is not None:
+            own_default.put_right(result if rules else data_graph)
         if program._hidden is not None and isinstance(result, tuple):
             return program._hidden.restore(*result)
         return result
 
     return selected
+
+
+def _with_literal_subjects(method):
+    """Use statements about literals that the data has already, because owlrl added them.
+
+    The engine refuses a graph of RDFLib with them before anything runs, and then the method runs
+    on a private graph of rdflib-turbo, which has a place for them. If a shape calls JavaScript or
+    Python, the engine refuses both kinds of graph.
+    """
+
+    @wraps(method)
+    def wrapped(program, data_graph, *, inplace=False, _js=False, **kwargs):
+        try:
+            return method(program, data_graph, inplace=inplace, _js=_js, **kwargs)
+        except (ValueError, _native.SelectedSourceInterruption) as error:
+            statement = None
+            # A graph that is read during validation reports its errors in such a carrier.
+            failure = error if isinstance(error, ValueError) else error.args[0]
+            if refuses_literal_subject(failure):
+                statement = first_literal_subject(data_graph)
+            if statement is None:
+                raise
+        rules = method.__name__ == "shacl_rules"
+        plain = program._without_callbacks(_js, kwargs.get("use_shapes"), rules=rules)
+        if plain is None:
+            raise already_inferred(program, statement)
+        inferred = InferredData(data_graph)
+        result = method(plain, inferred.graph, inplace=inplace or rules, **kwargs)
+        if inplace:
+            inferred.write_back(data_graph)
+        if not rules:
+            return result
+        return result_policy(data_graph if inplace else inferred.facts(), program.conformance)
+
+    return wrapped
 
 
 def _validate_compiled_facts(method):
@@ -213,8 +270,6 @@ def _failure_result(function):
             return function(*args, **kwargs)
         except ValidationFailure as failure:
             return False, failure, f"Validation Failure - {failure}"
-        except _native.ReportableRuntimeFailure as failure:
-            raise ReportableRuntimeError(str(failure)) from failure
 
     return wrapped
 
@@ -269,7 +324,7 @@ def _compile_native(
     policy_id=None,
     use_shapes=(),
 ):
-    with native_failures():
+    with native_failures(), _shape_warnings.kept_warnings() as kept:
         return (
             _native.CompiledShapes.from_input(
                 source,
@@ -282,6 +337,7 @@ def _compile_native(
                 **({"use_shapes": list(use_shapes)} if use_shapes else {}),
             ),
             source,
+            kept,
         )
 
 
@@ -308,14 +364,24 @@ def _compile_for_data(
     runtime = _shared_runtime(data_graph)
     if runtime is not None and (not rules or isinstance(data_graph, runtime.Dataset)):
         _check_shared_engine(runtime._native)
-    return CompiledShapes(
-        shacl_graph,
-        shacl_graph_format=shacl_graph_format,
-        advanced=advanced,
-        conditional_shapes=conditional_shapes,
-        conformance=conformance,
-        _use_shapes=use_shapes,
-    )
+    options = {
+        "advanced": advanced,
+        "conditional_shapes": conditional_shapes,
+        "conformance": conformance,
+        "_use_shapes": use_shapes,
+        "_warn_later": True,
+    }
+    try:
+        return CompiledShapes(shacl_graph, shacl_graph_format=shacl_graph_format, **options)
+    except (ReportableRuntimeError, ValidationFailure):
+        if not rules:
+            raise
+    # Rules don't look at the constraints of shapes, so one that cannot be used is no error.
+    # What else is wrong gives its error again.
+    graph = shacl_graph.graph
+    selected = _expand_names(graph, use_shapes) if use_shapes else ()
+    part = without_constraints(graph, selected)
+    return CompiledShapes(shacl_graph._with_graph(part), **options)
 
 
 def _document_source(data):
@@ -395,6 +461,7 @@ class CompiledShapes:
         conditional_shapes=False,
         conformance=_UNSET,
         _use_shapes=None,
+        _warn_later=False,
     ):
         source_graph = shacl_graph.graph if isinstance(shacl_graph, ShapesGraph) else shacl_graph
         self._conformance = select(
@@ -416,10 +483,11 @@ class CompiledShapes:
         self._watch = self._refused = None
         self._shares_data = False
         self._selection = None
+        self._warnings = ()
         self._prepare(shacl_graph, shacl_graph_format, advanced, _use_shapes)
         if self._native is None:
             source, advanced, namespaces, numeric_booleans = self._shared_spec
-            self._native, source = _compile_native(
+            self._native, source, self._warnings = _compile_native(
                 source,
                 advanced,
                 numeric_booleans,
@@ -436,6 +504,16 @@ class CompiledShapes:
             self._shared_spec = (source, advanced, namespaces, numeric_booleans)
         # Whether validation needs an extension host even with nothing registered.
         self._uses_extensions = self._native.uses_extensions
+        # Now, since the caller can change or close the source afterwards.
+        self._ignored_javascript = (
+            _shape_warnings.ignored_javascript(self.graph, advanced)
+            if self._uses_extensions
+            else []
+        )
+        if not _warn_later:
+            # Whoever compiles shapes is warned now, not again each time they are used.
+            _shape_warnings.log(self._warnings)
+            self._warnings = ()
 
     @property
     def conformance(self):
@@ -453,11 +531,9 @@ class CompiledShapes:
         self._numeric_booleans = numeric_booleans
         compile_native = getattr(shacl_graph, "_compile_shared_shapes", None)
         if callable(compile_native):
-            from rdflib_turbo import _native as shared
-
             self.graph = shacl_graph
             self._blank_nodes = {}
-            try:
+            with native_failures(), _shape_warnings.kept_warnings() as self._warnings:
                 self._native, self._shape_namespaces = compile_native(
                     advanced,
                     **({"conditional_shapes": True} if self._conditional_shapes else {}),
@@ -465,13 +541,6 @@ class CompiledShapes:
                         {"use_shapes": _expand_names(shacl_graph, use_shapes)} if use_shapes else {}
                     ),
                 )
-            except _native.ShapeLoadFailure as error:
-                raise ShapeLoadError(*error.args) from error
-            except _native.ConstraintLoadFailure as error:
-                raise ConstraintLoadError(*error.args) from error
-            except shared.SharedValidationFailure as failure:
-                # pySHACL reports unsupported SPARQL constraints as a ValidationFailure.
-                raise ValidationFailure(str(failure)) from failure
             self._shared_spec = None
             self._shared_program = None
             return
@@ -516,6 +585,7 @@ class CompiledShapes:
 
     @reads_once
     @_validate_compiled_facts
+    @_with_literal_subjects
     @_on_selected_shapes
     def validate(
         self,
@@ -537,13 +607,21 @@ class CompiledShapes:
         _ontology=None,
         _js=False,
         _exact_terms=False,
+        _given=None,
         conformance=_UNSET,
     ):
         select(conformance, data_graph, retained=self.conformance)
+        if _given is None:
+            _given = Given(
+                data_graph,
+                copied=self._advanced and not inplace,
+                added=_ontology is not None,
+            )
         runtime = _shared_runtime(data_graph)
         if _ontology is not None and runtime is None:
             raise TypeError("Native ontology inoculation requires a native source")
         extensions = self._extensions(_js)
+        self._warn(extensions)
         staged = None
         if runtime is not None and extensions is not None:
             # Borrowed native validation never leaves Rust; extension callbacks
@@ -585,27 +663,25 @@ class CompiledShapes:
             settings["shape_terms" if _exact_terms else "use_shapes"] = shapes
             if inference not in (None, "none"):
                 settings["inference"] = inference
-            try:
-                ontology = () if _ontology is None else (_ontology.inoculation(),)
-                with execute(
-                    self._shared_program, json.dumps(settings), inplace, *ontology
-                ) as result:
-                    conforms, report, text, recursion_warnings = result
-                    if type(conforms) is not bool:
-                        raise TypeError("Native report conformance must be a boolean")
-                    _emit_recursion_warnings(recursion_warnings)
-                    report_graph = _graph(
-                        report,
-                        self._blank_nodes,
-                        preserve_ids=True,
-                        report=True,
-                        normalize=_normalize_report_literals,
-                        _report_conforms=conforms,
-                    )
-                    for prefix, namespace in self._shape_namespaces:
-                        report_graph.bind(prefix, namespace)
-            except shared.SharedValidationFailure as failure:
-                raise ValidationFailure(str(failure)) from failure
+            ontology = () if _ontology is None else (_ontology.inoculation(),)
+            with (
+                native_failures(),
+                execute(self._shared_program, json.dumps(settings), inplace, *ontology) as result,
+            ):
+                conforms, report, text, recursion_warnings = result
+                if type(conforms) is not bool:
+                    raise TypeError("Native report conformance must be a boolean")
+                _emit_recursion_warnings(recursion_warnings)
+                report_graph = _graph(
+                    report,
+                    self._blank_nodes,
+                    preserve_ids=True,
+                    report=True,
+                    normalize=_normalize_report_literals,
+                    _report_conforms=conforms,
+                )
+                for prefix, namespace in self._shape_namespaces:
+                    report_graph.bind(prefix, namespace)
             return conforms, result_policy(report_graph, self.conformance), text
         inference = inference_mode(inference)
         if inference not in (None, "none"):
@@ -616,6 +692,9 @@ class CompiledShapes:
             isinstance(data_graph, (Graph, Input)) or is_oxigraph_store(data_graph)
         ):
             raise TypeError("inplace=True requires an RDFLib Graph or pyoxigraph Store")
+        if extensions is not None and _document_source(data_graph):
+            # A function can ask which graphs it has.
+            data_graph = load_from_source(data_graph, rdf_format=data_graph_format)
         dataset_factory = None
         if _prepare_dataset is None:
             _prepare_dataset = self._shared_spec is not None and not self._shared_spec[1]
@@ -639,7 +718,10 @@ class CompiledShapes:
         # Core validation cannot execute rules, so its input relation is unchanged.
         write_data = inplace and self._advanced
 
-        with native_failures(), _running(extensions, data, advanced=self._advanced):
+        with (
+            native_failures(),
+            _running(extensions, _given, data_graph, data, advanced=self._advanced),
+        ):
             conforms, report, text, expanded, recursion_warnings = self._native.validate(
                 data.source,
                 data.format,
@@ -719,6 +801,8 @@ class CompiledShapes:
             program._use_shapes = names
             program._shared_program = None
             program._uses_extensions = program._native.uses_extensions
+            if not program._uses_extensions:
+                program._ignored_javascript = []
             self._selection = (names, program)
         return self._selection[1]
 
@@ -811,15 +895,27 @@ class CompiledShapes:
         """A changed copy of the shapes graph, compiled with the same options."""
         shapes = ShapesGraph._of(graph, conformance=self.conformance.requested)
         shapes._numeric_booleans = self._numeric_booleans
-        return CompiledShapes(
+        program = CompiledShapes(
             shapes,
             advanced=self._advanced,
             conditional_shapes=self._conditional_shapes,
             conformance=self.conformance.requested,
             _use_shapes=self._use_shapes,
+            _warn_later=True,
         )
+        # Whatever is suspicious is said about all of the shapes.
+        program._warnings = self._warnings
+        program._ignored_javascript = self._ignored_javascript
+        return program
+
+    def _warn(self, extensions):
+        """Log what is suspicious about these shapes and was not logged yet."""
+        _shape_warnings.log(self._warnings)
+        if extensions is None or not extensions.js:
+            _shape_warnings.log(self._ignored_javascript)
 
     @reads_once
+    @_with_literal_subjects
     @_on_selected_shapes
     def shacl_rules(
         self,
@@ -836,14 +932,18 @@ class CompiledShapes:
         _return_dataset=False,
         _ontology=None,
         _js=False,
+        _given=None,
         conformance=_UNSET,
     ):
         select(conformance, data_graph, retained=self.conformance)
+        if _given is None:
+            _given = Given(data_graph, copied=not inplace, added=_ontology is not None)
         runtime = _shared_runtime(data_graph)
         inference = inference_mode(inference)
         if _ontology is not None and runtime is None:
             raise TypeError("Native ontology inoculation requires a native source")
         extensions = self._extensions(_js)
+        self._warn(extensions)
         staged = None
         if runtime is not None and extensions is not None:
             # Extension callbacks expand through the standalone bindings.
@@ -878,15 +978,13 @@ class CompiledShapes:
             if inference is not None:
                 settings["inference"] = inference
             ontology = () if _ontology is None else (_ontology.inoculation(),)
-            try:
-                with execute(
-                    self._shared_program, json.dumps(settings), inplace, *ontology
-                ) as result:
-                    expanded, recursion_warnings = result
-                    _check_rule_output(runtime, data_graph, expanded, inplace)
-                    _emit_recursion_warnings(recursion_warnings)
-            except shared.SharedValidationFailure as failure:
-                raise ValidationFailure(str(failure)) from failure
+            with (
+                native_failures(),
+                execute(self._shared_program, json.dumps(settings), inplace, *ontology) as result,
+            ):
+                expanded, recursion_warnings = result
+                _check_rule_output(runtime, data_graph, expanded, inplace)
+                _emit_recursion_warnings(recursion_warnings)
             return result_policy(expanded, self.conformance)
         if inference is not None:
             raise NotImplementedError(
@@ -896,13 +994,16 @@ class CompiledShapes:
             isinstance(data_graph, (Graph, Input)) or is_oxigraph_store(data_graph)
         ):
             raise TypeError("inplace=True requires an RDFLib Graph or pyoxigraph Store")
+        if extensions is not None and _document_source(data_graph):
+            # A function can ask which graphs it has.
+            data_graph = load_from_source(data_graph, rdf_format=data_graph_format)
         if staged is not None:
             before, data = staged
         else:
             before = data = _input(data_graph, data_graph_format, direct=True)
         # Staged additions are not the rules' own, so they need the complete expansion.
         additions_only = inplace and isinstance(data_graph, Graph) and staged is None
-        with native_failures(), _running(extensions, data, advanced=True):
+        with native_failures(), _running(extensions, _given, data_graph, data, advanced=True):
             expanded, recursion_warnings = self._native.expand(
                 data.source,
                 data.format,
@@ -998,7 +1099,12 @@ def validate(
     abort_on_first = kwargs.pop("abort_on_error", abort_on_first)
     if sparql_mode and js:
         raise ReportableRuntimeError("Cannot use SHACL-JS in SPARQL Remote Graph Mode.")
-    js = _options(js, kwargs)
+    js = _options("validate", js, kwargs)
+    # pySHACL accepts None for these.
+    advanced, inplace = bool(advanced), bool(inplace)
+    if max_validation_depth is not None:
+        # The shape itself is always validated.
+        max_validation_depth = max(max_validation_depth, 1)
     if debug:
         logging.getLogger("pyshacl-turbo").debug("Validating with the native Rust engine")
     if sparql_mode:
@@ -1008,7 +1114,11 @@ def validate(
             )
         if isinstance(data_graph, str) and data_graph.startswith(("http:", "https:")):
             raise NotImplementedError("Remote SPARQL endpoint input")
+    adds = ont_graph is not None or inference not in (None, False, "", "none")
+    given = Given(data_graph, copied=(advanced or adds) and not inplace, added=adds)
     at_hand = _at_hand(data_graph)
+    # Text has no graph of the caller that could change.
+    inplace = inplace and (at_hand or _is_multi_data_graph_input(data_graph))
     if _is_multi_data_graph_input(data_graph):
         if not data_graph:
             raise RuntimeError("No data graphs were provided for validation.")
@@ -1050,7 +1160,9 @@ def validate(
             )
         combined = Graph()
         for source in data_graph:
-            source_graph = union(load_from_source(source, rdf_format=data_graph_format))
+            source_graph = load_from_source(source, rdf_format=data_graph_format)
+            given.note(source_graph)
+            source_graph = union(source_graph)
             combined += source_graph
             for prefix, namespace in source_graph.namespaces():
                 combined.bind(prefix, namespace)
@@ -1125,6 +1237,25 @@ def validate(
                 inferred = InferredData(data_graph, ontology, inplace=inplace)
                 data_graph = inferred.graph
                 focus_nodes = inferred.expand_names(focus_nodes, program._shape_namespaces)
+    elif ontology_and_literals := _ontology_for_inferred(
+        data_graph, ont_graph, ont_graph_format, do_owl_imports
+    ):
+        ontology, statement = ontology_and_literals
+        program = _compile_for_data(
+            shacl_graph,
+            data_graph,
+            shacl_graph_format,
+            advanced,
+            conditional_shapes=conditional_shapes,
+            conformance=info.requested,
+            use_shapes=None if all_references else use_shapes,
+        )
+        plain = program._without_callbacks(js, None if all_references else use_shapes)
+        if plain is None:
+            raise already_inferred(program, statement)
+        program, js = plain, False
+        inferred = InferredData(data_graph, ontology, inplace=inplace)
+        data_graph = inferred.graph
     original_snapshot = None
     if not native_validation and inferred is None:
         if is_oxigraph_store(data_graph):
@@ -1175,6 +1306,8 @@ def validate(
         _ontology=ontology,
         _js=js,
         _all_references=all_references,
+        _given=given,
+        _private=inferred is not None,
     )
     after_callbacks(inference, program)
     borrowed_original = isinstance(data_graph, DataGraph) and data_graph.impl is original
@@ -1222,7 +1355,7 @@ def shacl_rules(
     inplace=False,
     iterate_rules=False,
     max_rule_iterations=100,
-    max_validation_depth=15,
+    max_validation_depth=None,
     inference=None,
     ont_graph=None,
     js=False,
@@ -1237,11 +1370,18 @@ def shacl_rules(
     **kwargs,
 ):
     info = select(conformance, data_graph, shacl_graph, ont_graph)
-    js = _options(js, kwargs)
+    js = _options("shacl_rules", js, kwargs)
+    # pySHACL accepts None for `inplace`, and runs rules whatever `advanced` says.
+    advanced, inplace = True, bool(inplace)
+    if max_validation_depth is None:
+        # The limit of pySHACL for the conditions of rules.
+        max_validation_depth = 999
     caller_shapes = shacl_graph is not None
     if shacl_graph is None:
         shacl_graph, shacl_graph_format = data_graph, data_graph_format
     original = data_graph
+    adds = ont_graph is not None or inference not in (None, False, "", "none")
+    given = Given(original, copied=not inplace, added=adds)
     public_input_view = None
     if isinstance(original, DataGraph):
         public_input_view = original
@@ -1303,6 +1443,7 @@ def shacl_rules(
             focus_nodes = inferred.expand_names(focus_nodes, program._shape_namespaces)
             program.shacl_rules(
                 inferred.graph,
+                _private=True,
                 inplace=True,
                 iterate_rules=iterate_rules,
                 max_rule_iterations=max_rule_iterations,
@@ -1313,6 +1454,37 @@ def shacl_rules(
                 _ontology=ontology,
             )
             data_graph = inferred.facts("core" if document else "rdflib")
+    elif ontology_and_literals := _ontology_for_inferred(
+        data_graph, ont_graph, ont_graph_format, do_owl_imports
+    ):
+        ontology, statement = ontology_and_literals
+        program = _compile_for_data(
+            shacl_graph,
+            data_graph,
+            shacl_graph_format,
+            advanced,
+            rules=True,
+            conditional_shapes=conditional_shapes,
+            conformance=info.requested,
+            use_shapes=use_shapes,
+        )
+        plain = program._without_callbacks(js, use_shapes, rules=True)
+        if plain is None:
+            raise already_inferred(program, statement)
+        program, js = plain, False
+        inferred = InferredData(data_graph, ontology, inplace=inplace)
+        program.shacl_rules(
+            inferred.graph,
+            _private=True,
+            inplace=True,
+            iterate_rules=iterate_rules,
+            max_rule_iterations=max_rule_iterations,
+            max_validation_depth=max_validation_depth,
+            focus_nodes=focus_nodes,
+            use_shapes=use_shapes,
+            _ontology=ontology,
+        )
+        data_graph = inferred.facts("core" if document else "rdflib")
     original_snapshot = None
     if not native_rules and inferred is None:
         if is_oxigraph_store(data_graph):
@@ -1366,6 +1538,7 @@ def shacl_rules(
             inference=inference if native_rules else None,
             _ontology=ontology,
             _js=js,
+            _given=given,
             **({"_return_dataset": True} if document else {}),
         )
         after_callbacks(inference, program)
@@ -1415,13 +1588,16 @@ def _emit_recursion_warnings(messages):
         warnings.warn(ShapeRecursionWarning.reported(message), stacklevel=3)
 
 
-def _options(js, kwargs):
-    """Check the options; return whether SHACL-JS runs, as pySHACL decides it."""
-    for option in ("meta_shacl", "check_dash_result", "metashacl"):
-        if kwargs.pop(option, False):
-            raise NotImplementedError(f"Unsupported option: {option}")
-    if kwargs:
-        raise TypeError(f"Unsupported options: {', '.join(sorted(kwargs))}")
+def _options(function, js, kwargs):
+    """Warn about options without effect; return whether SHACL-JS runs, as pySHACL decides it.
+
+    pySHACL ignores what it doesn't know, which hides a misspelled name.
+    """
+    _shape_warnings.log(
+        ("%s() has no option %s, so it has no effect.", function, name)
+        for name, value in sorted(kwargs.items())
+        if value not in (None, False)
+    )
     return bool(js) and javascript_available()
 
 
@@ -1439,10 +1615,11 @@ def _has_literal(nodes):
     return any(isinstance(node, Literal) for node in nodes or [])
 
 
-def _running(extensions, data, *, advanced):
+def _running(extensions, given, prepared, data, *, advanced):
     """The context of a run, in which code in Python can query the data as with pySHACL."""
     if extensions is None:
         return nullcontext()
+    extensions.one_graph = given.one_graph(prepared)
     return extensions.running(data.namespaces, advanced=advanced)
 
 
@@ -1494,11 +1671,13 @@ def _prepare_data(
     namespaces = dict(snapshot.namespaces)
     if ontology is not None:
         ont = _input(
-            load_from_source(
-                ontology,
-                rdf_format=ontology_format,
-                do_owl_imports=imports,
-                _bind_namespaces=_bind_namespaces,
+            without_literal_subjects(
+                load_from_source(
+                    ontology,
+                    rdf_format=ontology_format,
+                    do_owl_imports=imports,
+                    _bind_namespaces=_bind_namespaces,
+                )
             ),
             flatten=True,
         )
@@ -1578,7 +1757,9 @@ class _Ontology:
 
     def __init__(self, ontology, ontology_format, imports):
         ont = _input(
-            load_from_source(ontology, rdf_format=ontology_format, do_owl_imports=imports),
+            without_literal_subjects(
+                load_from_source(ontology, rdf_format=ontology_format, do_owl_imports=imports)
+            ),
             flatten=True,
         )
         self.source = ont.source
@@ -1594,6 +1775,17 @@ class _Ontology:
         from rdflib_turbo._inoculation import OntologyInoculation
 
         return OntologyInoculation(self.source, self.namespaces)
+
+
+def _ontology_for_inferred(data, ontology, ontology_format, imports):
+    """The ontology, and a statement about a literal that a graph of RDFLib has already.
+
+    None if there is no ontology or no such statement.
+    """
+    if ontology is None or _shared_runtime(data) is not None:
+        return None
+    statement = first_literal_subject(data)
+    return statement and (_Ontology(ontology, ontology_format, imports), statement)
 
 
 def _is_multi_data_graph_input(value):
@@ -1641,7 +1833,8 @@ def validate_each(
         focus_nodes=focus_nodes,
         use_shapes=use_shapes,
     )
-    return {index: validate(data, *args, **kwargs) for index, data in enumerate(data_graphs)}
+    with _shape_warnings.one_call():
+        return {index: validate(data, *args, **kwargs) for index, data in enumerate(data_graphs)}
 
 
 @reads_once

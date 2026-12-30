@@ -120,6 +120,7 @@ UNKNOWN = [
 ]
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("focus", [None, [], Literal("x"), URIRef("http://e/i")], ids=repr)
 @pytest.mark.parametrize("node", UNKNOWN, ids=repr)
 def test_a_shape_that_does_not_exist_is_an_error(node, focus):
@@ -132,6 +133,7 @@ def test_a_shape_that_does_not_exist_is_an_error(node, focus):
         _shape_result(turbo, node, "graph", focus)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_an_undeclared_shape_does_not_seem_to_conform():
     node = URIRef("http://e/Bare")
     shapes = (

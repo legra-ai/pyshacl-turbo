@@ -4,6 +4,8 @@ A part that is passed over could read something, and then the judgement of the q
 without a message. So the kinds of parts, their fields and the types of values are closed lists.
 """
 
+from dataclasses import dataclass, replace
+
 from rdflib.paths import Path
 
 # For each kind of part: the fields that hold other parts, and those that say nothing about data.
@@ -123,27 +125,95 @@ def fields(part):
     return {**part, **vars(part)}
 
 
-def parts(algebra):
-    """Every part of a query, also those inside of expressions."""
+# In a part of this kind, that field only counts for rows that this other field also has.
+_SEEN_WITH = {
+    ("Join", "p1"): "p2",
+    ("Join", "p2"): "p1",
+    ("LeftJoin", "p2"): "p1",
+    ("LeftJoin", "expr"): "p1",
+    ("Minus", "p2"): "p1",
+    ("Filter", "expr"): "p",
+    ("Extend", "expr"): "p",
+}
+
+
+@dataclass(frozen=True)
+class _Place:
+    """What is known of the row for which RDFLib runs a part of a query.
+
+    Each is a tuple of parts: whatever they say about a variable holds here.
+    """
+
+    always: tuple = ()
+    """Given for the whole query. RDFLib never hides it."""
+    row: tuple = ()
+    """The row for which an EXISTS is asked. Its variables have their values."""
+    beside: tuple = ()
+    """Joined with this part, so a row that they don't have doesn't count."""
+    in_exists: bool = False
+    after_others: bool = False
+    """Whether variables may have a value already, from the part before this one."""
+
+    def known(self):
+        return (*self.always, *self.row, *self.beside)
+
+    def inside(self, part):
+        """The place of the fields of this part, before what is special to one of them."""
+        if part.name == "ToMultiSet":
+            # A subquery counts or limits its own rows before they meet the others.
+            return replace(self, always=(), row=(), beside=())
+        if part.name in ("Builtin_EXISTS", "Builtin_NOTEXISTS"):
+            row = (*self.row, *self.beside)
+            return replace(self, row=row, beside=(), in_exists=True, after_others=True)
+        return self
+
+    def field(self, part, name):
+        """The place of this field."""
+        if (part.name, name) not in _SEEN_WITH:
+            return self
+        other = part[_SEEN_WITH[part.name, name]]
+        if part.name == "Join":
+            after = self.after_others or name == "p2"
+            return replace(self, beside=(*self.beside, other), after_others=after)
+        # A row of an OPTIONAL, of a MINUS or for a condition changes the result before a later
+        # pattern counts, so what stands beside the whole part says nothing here.
+        if part.name == "Minus":
+            return replace(self, beside=(other,))
+        if name == "p2":
+            # Without a match, RDFLib looks again with the values of the part before it only.
+            return replace(self, row=(), beside=(other,), after_others=True)
+        # RDFLib hides from a condition the values that its variables had before.
+        hidden = self.after_others if part.name == "LeftJoin" else self.in_exists
+        if hidden and not part.no_isolated_scope:
+            return replace(self, row=(), beside=())
+        return replace(self, beside=(other,))
+
+
+def parts(algebra, given=()):
+    """Every part of a query, also those inside of expressions, with what is known there.
+
+    `given` holds for the whole query, except for a subquery.
+    """
     from rdflib.plugins.sparql.parserutils import CompValue
 
-    waiting = [algebra]
+    waiting = [(algebra, _Place(given))]
     while waiting:
-        value = waiting.pop()
+        value, place = waiting.pop()
         if isinstance(value, CompValue):
             if value.name not in _FIELDS:
                 raise UnknownPart(value.name)
+            yield value, place.known()
+            place = place.inside(value)
             others, plain = _FIELDS[value.name]
             for name, inner in fields(value).items():
                 if name in others:
-                    waiting.append(inner)
+                    waiting.append((inner, place.field(value, name)))
                 elif name in plain:
                     _refuse_parts(inner, CompValue)
                 elif name not in _NOTES and inner is not None:
                     raise UnknownPart(f"{value.name}.{name}")
-            yield value
         elif isinstance(value, (list, tuple)):
-            waiting.extend(value)
+            waiting.extend((inner, place) for inner in value)
         else:
             _refuse_parts(value, CompValue)
 

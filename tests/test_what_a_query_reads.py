@@ -80,7 +80,7 @@ QUERIES = {name: f"SELECT * {{ {BODY} {text} }}" for name, text in CONDITIONS.it
 
 def _sees(query, shapes=FUNCTION):
     readers = Readers(Graph().parse(data=PREFIXES + shapes, format="turtle"), {RDFS.Resource})
-    return readers.matches(query, {}, None)
+    return readers.look(query, {})[0]
 
 
 @pytest.mark.parametrize("look", LOOKS)
@@ -144,7 +144,7 @@ def _algebra_of(query="SELECT * { ?s <http://e/p> ?v FILTER EXISTS { ?s <http://
 
 
 def _part(algebra, name):
-    return next(part for part in _algebra.parts(algebra) if part.name == name)
+    return next(part for part, _ in _algebra.parts(algebra) if part.name == name)
 
 
 def _unknown_part(algebra):
@@ -248,6 +248,7 @@ def _yes(*_):
     return Literal(True)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("name", ["EXISTS in EXISTS", "NOT EXISTS in NOT EXISTS"])
 def test_the_query_of_a_function(name):
     def function(data, _):
@@ -258,6 +259,7 @@ def test_the_query_of_a_function(name):
         _outcome(turbo, "", function)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_the_query_of_a_function_that_calls_a_function():
     def function(data, _):
         text = f"ASK {{ ?s a <http://e/C> {NESTED['function in EXISTS']} }}"
@@ -268,6 +270,7 @@ def test_the_query_of_a_function_that_calls_a_function():
         _outcome(turbo, "", function)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("name", NESTED)
 @pytest.mark.parametrize("kind", ["constraint", "function"])
 def test_the_query_of_a_shape(kind, name):
@@ -289,6 +292,7 @@ def test_the_query_of_a_shape(kind, name):
         _outcome(turbo, shapes, _yes)
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("name", NESTED)
 def test_the_query_of_a_rule(name):
     shapes = f"""ex:R a sh:NodeShape ; sh:targetClass ex:C ; sh:rule [ a sh:SPARQLRule ;

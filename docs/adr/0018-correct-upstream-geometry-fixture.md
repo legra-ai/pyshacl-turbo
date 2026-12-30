@@ -4,13 +4,13 @@ Status: Accepted
 
 ## Evidence
 
-The user authorized correcting the final failing upstream test after reviewing
-why both engines reject its data. Before this change, the actual
+The final failing upstream test needs a correction, because both engines rightly
+reject its data. Before this change, the actual
 `test/issues/bad_test_070.py::test_070` failed at `assert conforms` with both
 pySHACL 0.40.1 and Turbo. Its geometry node has type `sf:Point`, but the input
 does not supply a `geo:Geometry` type or a subclass relationship connecting the
-two classes. The shapes require `geo:Geometry` on `geo:hasGeometry` values.
-Both engines correctly report the same single class violation.
+two classes. The shapes require `geo:Geometry` on `geo:hasGeometry` values. Both
+engines correctly report the same single class violation.
 
 The test's expectation, rather than validator behavior, is defective. Treating
 its failure as a permanent CI exception obscures whether the test is meaningful.

@@ -16,6 +16,7 @@ S = URIRef("urn:native-view:s")
 P = URIRef("urn:native-view:p")
 
 
+@pytest.mark.needs_original(reason="looks at the class of an RDFLib graph")
 @pytest.mark.parametrize(
     "capability,message",
     [
@@ -34,14 +35,30 @@ def test_ordinary_datagraph_does_not_advertise_native_borrowing(capability, mess
     assert set(source) == {(S, P, Literal("ordinary"))}
 
 
-def test_native_clone_rename_fails_without_mutating_the_original_owner():
+def test_a_native_clone_can_have_another_name():
     with closing(Graph(identifier=URIRef("urn:original"))) as source:
         source.add((S, P, Literal("original")))
-        wrapped = DataGraph.from_rdflib(source)
-        with pytest.raises(NotImplementedError, match="Renaming a native cloned graph"):
-            wrapped.clone(identifier=URIRef("urn:renamed"))
+        source.bind("view", "urn:native-view:")
+        clone = DataGraph.from_rdflib(source).clone(identifier=URIRef("urn:renamed"))
+        assert isinstance(clone.impl, Graph)
+        assert clone.impl.identifier == URIRef("urn:renamed")
+        assert dict(clone.impl.namespaces())["view"] == URIRef("urn:native-view:")
+        clone.impl.add((S, P, Literal("clone")))
         assert source.identifier == URIRef("urn:original")
         assert set(source) == {(S, P, Literal("original"))}
+
+
+@pytest.mark.parametrize("inference", [None, "rdfs"])
+@pytest.mark.parametrize("kind", [Graph, StoreDataset])
+def test_a_runner_takes_the_shapes_from_native_data(kind, inference):
+    text = """@prefix ex: <urn:> . @prefix sh: <http://www.w3.org/ns/shacl#> . ex:a a ex:C .
+      ex:S a sh:NodeShape ; sh:targetClass ex:C ; sh:nodeKind sh:Literal ;
+        sh:rule [ a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:made ; sh:object 1 ] ."""
+    options = {"inference": inference}
+    data = DataGraph.from_rdflib(kind().parse(data=text, format="turtle"))
+    assert Validator(data, options=dict(options)).run()[0] is False
+    made = (URIRef("urn:a"), URIRef("urn:made"), Literal(1))
+    assert made in RuleExpandRunner(data, options=dict(options)).run()
 
 
 @pytest.mark.parametrize("dataset", [False, True])
@@ -112,7 +129,7 @@ def test_public_runner_borrows_native_datagraph_without_transport(runner, inplac
 
 @pytest.mark.parametrize("runner", [Validator, RuleExpandRunner])
 @pytest.mark.parametrize("inplace", [False, True])
-def test_native_runner_preinference_keeps_selected_owner(runner, inplace, monkeypatch):
+def test_the_target_of_a_native_runner_has_the_inferred_facts(runner, inplace, monkeypatch):
     source = Graph()
     child, parent = URIRef("urn:Child"), URIRef("urn:Parent")
     source.add((S, RDF.type, child))
@@ -139,12 +156,6 @@ def test_native_runner_preinference_keeps_selected_owner(runner, inplace, monkey
         options={"inplace": inplace, "inference": "rdfs"},
     )
     instance.run()
-    if runner is Validator:
-        assert instance.target_graph.impl is source
-        assert ((S, RDF.type, parent) in instance.target_graph.impl) is inplace
-        assert instance.pre_inferenced is False
-        assert instance.target_graph.store is source.store
-        return
     assert (S, RDF.type, parent) in instance.target_graph.impl
     assert ((S, RDF.type, parent) in source) is inplace
     assert instance.pre_inferenced is True

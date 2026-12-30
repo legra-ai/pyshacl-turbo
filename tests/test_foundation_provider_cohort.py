@@ -5,14 +5,14 @@ import tomllib
 from packaging.requirements import Requirement
 from packaging.version import Version
 
-PROVIDER = Version("0.2.65")
+PROVIDER = Version("0.2.79")
 # Exact original published registry artifacts; candidate overrides are excluded.
-SDIST = "sha256:f343037ba67a8e6c9221eacf2373909e46fc4970f2fecf762d8a0b82cc43ae27"
+SDIST = "sha256:cf5c70f098214f84a09522029039db57e1bb04afe9989a2a3cf8c921e9bdaf35"
 WHEELS = {
-    "sha256:221c11b4c2f8991e8e7916d20476570c4ef40da85e65616a34f5f20304cca902",
-    "sha256:d5b480c82edd381ad49eb22659a9e35beea28b14869b7d2bb74f76836d34867a",
-    "sha256:bec8ba451b31fea4c56cbb047dbff62cf67bc2f2dca6d131245f5ca41b522991",
-    "sha256:e07faee1b7607ffba24d1f9a8a12278ecde009814cd7341f7fe9c2ed3e753802",
+    "sha256:4179a8a46ba3fa0e67c10ce0729ba119a44a3025f698a0667d57e86fc10b606a",
+    "sha256:88f9914f03f3b7d33852b72f6121286489ce2e3eba96526db5b4aff6a000eeae",
+    "sha256:5fe8c5bdb743c5be701eefee76dba2c8caa978fef7070b5da8c15d1206b4a84e",
+    "sha256:43bcde35679e02d9451007957d93bb02a219a504697b6ab5175d18b14e3d4426",
 }
 
 
@@ -33,7 +33,7 @@ def test_runtime_and_test_consumers_admit_the_verified_provider(canonical_releas
         assert PROVIDER in requirement.specifier, (
             f"{role} consumer cannot resolve with verified shared foundation {PROVIDER}: {requirement}"
         )
-        assert str(requirement.specifier) == "<0.3,>=0.2.65", role
+        assert str(requirement.specifier) == "<0.3,>=0.2.69", role
         assert requirement.url is None, "Original release consumers require registry provenance"
 
 
@@ -54,12 +54,12 @@ def test_locked_owl_peer_preserves_the_reference_graph_ledger(canonical_release_
     selected = [row for row in lock["package"] if row["name"] == "owlrl-turbo"]
     assert len(selected) == 1
     peer = selected[0]
-    assert peer["version"] == "0.2.10"
+    assert peer["version"] == "0.2.16"
     assert peer["source"] == {"registry": "https://pypi.org/simple"}
     assert (
         peer["sdist"]["hash"]
-        == "sha256:e7f79fc0e018b453ea6556c598ed3c298a3a9b9dc2f2cb778785f717442845df"
+        == "sha256:46d55dd1503c9817e718521647b794324b6d4e668b09f4f87f736f0257191f82"
     )
     assert {wheel["hash"] for wheel in peer["wheels"]} == {
-        "sha256:0e15109603d4a23a80f6fd749cddebdfdfb5b684d34189f645662ea89d9137ea",
+        "sha256:428f9cedd5761388db85f6a681181d689c074a0d2736368e2f512061a4d7717f",
     }

@@ -276,6 +276,7 @@ OPTIONS = [
 ]
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_the_reference_is_pyshacl_itself():
     code = "import pyshacl.validator; print(pyshacl.validator.__file__)"
     run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
@@ -397,3 +398,13 @@ def test_names_in_a_stream_are_relative_to_its_file(tmp_path):
     with path.open("rb") as stream:
         report = turbo.validate(stream)[1]
     assert URIRef(path.resolve().as_uri() + "#b") in set(report.objects(None, SH.focusNode))
+
+
+@pytest.mark.parametrize("role", ["data_graph", "shacl_graph", "ont_graph"])
+def test_a_closed_file_is_the_error_of_pyshacl(role, path):
+    for engine in (pyshacl, turbo):
+        with path.open("rb") as stream:
+            pass
+        given = {"data_graph": TEXT, "shacl_graph": TEXT, role: stream}
+        with pytest.raises(RuntimeError, match="Error opening graph from source"):
+            engine.validate(given.pop("data_graph"), **given)

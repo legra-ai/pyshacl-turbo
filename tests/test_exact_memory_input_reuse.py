@@ -1,6 +1,7 @@
 """validate() reuses an unchanged exact RDFLib graph's native copy (rdflib-turbo ADR 0091)."""
 
 import pyshacl_turbo as turbo
+import pytest
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import RDF
 
@@ -16,6 +17,7 @@ class Subclass(Graph):
     pass
 
 
+@pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_repeated_validation_observes_every_change_and_release_drops_the_copy():
     shapes = Graph().parse(data=SHAPES, format="turtle")
     graph = Graph()

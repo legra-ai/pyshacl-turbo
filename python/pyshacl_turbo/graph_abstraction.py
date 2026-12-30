@@ -154,7 +154,20 @@ class RdfLibDataGraph(DataGraph):
 
     @property  # type: ignore[misc]  # Same read-only reference contract as above.
     def default_graph(self):
-        return self.impl.default_graph if self.is_multi_graph else self.impl
+        if self.is_multi_graph:
+            return self.impl.default_graph
+        if self._one_graph is not None:
+            self._one_graph.default_graph()
+        return self.impl
+
+    @property
+    def default_context(self):
+        # RDFLib keeps a graph of its own for this old name, which the data is not in.
+        return super().default_context if self._one_graph is None else self.default_graph
+
+    @default_context.setter
+    def default_context(self, value):
+        Dataset.default_context.fset(self, value)
 
     @property
     def default_union(self):
@@ -198,6 +211,9 @@ class RdfLibDataGraph(DataGraph):
         if self.is_multi_graph:
             yield from self.impl.quads(quad)
         else:
+            named = quad is not None and len(quad) > 3 and quad[3] is not None
+            if named and self._one_graph is not None:
+                self._one_graph.quads(quad[3], "quads() with a graph", self.impl.identifier)
             triple = (None, None, None) if quad is None else quad[:3]
             for s, p, o in self._view.triples(triple):
                 yield s, p, o, self._view.identifier
@@ -206,6 +222,8 @@ class RdfLibDataGraph(DataGraph):
         if self.is_multi_graph:
             yield from self.impl.graphs(triple)
         else:
+            if self._one_graph is not None:
+                self._one_graph.every_graph()
             yield self.impl
 
     contexts = graphs
@@ -263,12 +281,58 @@ class RdfLibDataGraph(DataGraph):
         use_store_provided=True,
         **kwargs,
     ):
+        if not use_store_provided:
+            StoreQueries.check(self.impl, query_object, initNs, kwargs)
         return self.impl.query(
             query_object, processor, result, initNs, initBindings, use_store_provided, **kwargs
         )
 
+    def update(
+        self,
+        update_object,
+        processor="sparql",
+        initNs=None,
+        initBindings=None,
+        use_store_provided=True,
+        **kwargs,
+    ):
+        # RDFLib asks a dataset for its default graph, but here one graph has all statements.
+        target = super() if self._one_graph is None else self.impl
+        if self._one_graph is not None and not use_store_provided:
+            prefixes = initNs or dict(self.impl.namespaces())
+            update_object = self._one_graph.update(update_object, prefixes)
+        return target.update(
+            update_object, processor, initNs, initBindings, use_store_provided, **kwargs
+        )
+
+    @property
+    def _one_graph(self):
+        """What guards requests for one graph, if a function in Python got this as a dataset."""
+        queries = StoreQueries.of(self.impl)
+        return None if queries is None or self.is_multi_graph else queries.one_graph
+
+    def graph(self, identifier=None, base=None):
+        if self._one_graph is not None:
+            self._one_graph.graph(identifier, "graph()", self.impl.identifier)
+            return self.impl
+        return super().graph(identifier, base)
+
     def get_context(self, identifier):
-        return self.impl.graph(URIRef(identifier)) if self.is_multi_graph else self.impl
+        if self.is_multi_graph:
+            return self.impl.graph(URIRef(identifier))
+        if self._one_graph is not None:
+            self._one_graph.graph(identifier, "get_context()", self.impl.identifier)
+        return self.impl
+
+    def remove_graph(self, g):
+        if self._one_graph is not None:
+            self._one_graph.remove(g, self.impl.identifier)
+        return super().remove_graph(g)
+
+    def remove_context(self, context):
+        if self._one_graph is not None:
+            self._one_graph.remove(context, self.impl.identifier)
+        return super().remove_context(context)
 
     def with_locked_context(self, identifier):
         if not self.is_multi_graph:
@@ -287,8 +351,15 @@ class RdfLibDataGraph(DataGraph):
                 and not self.is_multi_graph
                 and identifier != native.identifier
             ):
-                raise NotImplementedError("Renaming a native cloned graph is not implemented")
-            result = native.copy()
+                result = type(native)(identifier=identifier, bind_namespaces="none")
+                result += native
+                for prefix, namespace in native.namespaces():
+                    result.bind(prefix, namespace)
+            else:
+                result = native.copy()
+                if self.is_multi_graph:
+                    # A copy has forgotten which graph is the default one.
+                    result.default_graph = result.graph(native.default_graph.identifier)
             return DataGraph.from_rdflib(result)
         if destination is not None:
             result = destination
@@ -307,7 +378,7 @@ class RdfLibDataGraph(DataGraph):
 
     def cbd(self, resource, *, target_graph=None, **options):
         result = super().cbd(resource, target_graph=target_graph, **options)
-        return StoreQueries.pass_on(self, result) if target_graph is None else result
+        return StoreQueries.pass_on(self, result, part=True) if target_graph is None else result
 
     def register_custom_function(
         self,

@@ -4,8 +4,8 @@ Status: Accepted
 
 ## Context
 
-The user requested continuation until 100% pySHACL compatibility excluding JS.
-W3C conformance alone does not measure pySHACL's API and advanced features.
+The target is 100% pySHACL compatibility excluding JS. W3C conformance alone
+does not measure pySHACL's API and advanced features.
 
 ## Decision
 

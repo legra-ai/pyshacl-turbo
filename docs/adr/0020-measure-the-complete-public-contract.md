@@ -5,9 +5,9 @@ Status: Accepted
 ## Context
 
 The target is a complete drop-in replacement for pySHACL, with additional
-features and better performance. The owner has explicitly included SHACL-JS
-as future work. This supersedes the permanent JS exclusion in ADR 0005; the
-existing 403-case suite remains a non-JS measurement with the same denominator.
+features and better performance. The target includes SHACL-JS as future work.
+This supersedes the permanent JS exclusion in ADR 0005; the existing 403-case
+suite remains a non-JS measurement with the same denominator.
 
 A direct audit found gaps outside that passing suite: `validate_each` returned
 a list instead of an indexed dictionary, general sequences were rejected,

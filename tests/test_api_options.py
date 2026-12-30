@@ -1,6 +1,9 @@
 """Exercise option validation and graph preparation through the public APIs."""
 
+import logging
+
 import pyoxigraph as ox
+import pyshacl
 import pyshacl_turbo as turbo
 import pytest
 from rdflib import Graph, Literal
@@ -61,9 +64,57 @@ def test_valid_meta_shapes_do_not_prevent_data_validation(option):
 
 
 @pytest.mark.parametrize("option", ["meta_shacl", "metashacl", "check_dash_result"])
-def test_rule_runner_rejects_validation_only_options(option):
-    with pytest.raises(NotImplementedError, match=f"Unsupported option: {option}"):
-        turbo.shacl_rules(graph(""), **{option: True})
+def test_rules_ignore_options_of_validation_with_a_warning(option, caplog):
+    turbo.shacl_rules(graph(""), **{option: False})
+    assert not caplog.messages
+    turbo.shacl_rules(graph(""), **{option: True})
+    assert caplog.messages == [f"shacl_rules() has no option {option}, so it has no effect."]
+
+
+OPTIONS = [
+    {"logger": logging.getLogger("caller")},
+    {"inferense": "rdfs"},
+    {"use_js": True},
+    {"advanced": None},
+    {"advanced": False},
+    {"inplace": None},
+    {"inplace": True},
+    {"js": None},
+    {"max_validation_depth": 0},
+    {"max_validation_depth": None},
+]
+
+
+@pytest.mark.parametrize("own_shapes", [False, True])
+@pytest.mark.parametrize("options", OPTIONS, ids=str)
+@pytest.mark.parametrize("function", ["validate", "shacl_rules"])
+def test_options_are_accepted_as_by_pyshacl(function, options, own_shapes):
+    text = PREFIXES + (
+        "ex:s ex:p 1 . ex:S a sh:NodeShape ; sh:targetNode ex:s ; sh:nodeKind sh:Literal ;"
+        "sh:rule [ a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:q ; sh:object 1 ] ."
+    )
+    given = {"data_graph_format": "turtle", **options}
+    if own_shapes:
+        given |= {"shacl_graph": text, "shacl_graph_format": "turtle"}
+    found = []
+    for engine in (pyshacl, turbo):
+        result = getattr(engine, function)(text, **given)
+        found.append(result[0] if function == "validate" else (EX.s, EX.q, Literal(1)) in result)
+    assert found == [function == "shacl_rules"] * 2
+
+
+@pytest.mark.parametrize("levels", [2, 14, 15, 40])
+def test_conditions_of_rules_can_be_nested_as_deep_as_in_pyshacl(levels):
+    condition = "a sh:NodeShape ; sh:nodeKind sh:IRI"
+    for _ in range(levels):
+        condition = f"a sh:NodeShape ; sh:node [ {condition} ]"
+    text = PREFIXES + (
+        "ex:S a sh:NodeShape ; sh:targetNode ex:s ; sh:rule [ a sh:TripleRule ;"
+        f"sh:subject sh:this ; sh:predicate ex:q ; sh:object 1 ; sh:condition [ {condition} ] ] ."
+    )
+    for engine in (pyshacl, turbo):
+        result = engine.shacl_rules(text, data_graph_format="turtle")
+        assert (EX.s, EX.q, Literal(1)) in result
 
 
 @pytest.mark.parametrize("rules", [False, True])

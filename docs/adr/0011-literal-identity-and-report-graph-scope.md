@@ -53,8 +53,8 @@ tests asserting default-graph inference were corrected against the reference.
 
 At this checkpoint, the complete strict non-JS suite passed 400/403, including the two explicitly
 recorded native equivalents. Recursion and undefined functions retain hard
-errors pending resolution of the user's fail-fast/compatibility requirements.
-That policy is subsequently resolved in [ADR 0012](0012-reference-recursion-and-expression-errors.md).
+errors, because the fail-fast and compatibility requirements conflict there.
+That conflict is resolved in [ADR 0012](0012-reference-recursion-and-expression-errors.md).
 The third failure is an incorrect assertion also present in the reference;
 an immutable-fixture audit confirms equivalent nonconforming RDF reports.
 Its missing class message is reproduced by a separate offline regression.

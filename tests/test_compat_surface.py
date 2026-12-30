@@ -12,7 +12,13 @@ from pyshacl_turbo.compat.rdfutil.load import path_from_uri
 from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import RDF, RDFS, SH
 
-assert not hasattr(pyshacl, "__turbo__"), "conftest must turn the alias off"
+pytestmark = pytest.mark.needs_original(reason="compares each public name with pySHACL's own")
+
+
+@pytest.fixture(autouse=True)
+def original():
+    assert not hasattr(pyshacl, "__turbo__"), "conftest must turn the alias off"
+
 
 MIRRORED = [
     "",

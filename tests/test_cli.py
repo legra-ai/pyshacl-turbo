@@ -112,6 +112,13 @@ def test_cli_errors_use_documented_exit_codes(cli_files, capsys, problem):
     assert output.err and not output.out
 
 
+def test_cli_output_that_cannot_be_written_is_an_error(cli_files, tmp_path, capsys):
+    data, shapes = cli_files
+    missing = tmp_path / "missing" / "report.txt"
+    assert main([str(data), "-s", str(shapes), "-o", str(missing)]) == 2
+    assert repr(str(missing)) in capsys.readouterr().err
+
+
 def test_cli_js_option_validates_like_without_javascript_vocabulary(cli_files, capsys):
     data, shapes = cli_files
     assert main([str(data), "-s", str(shapes), "--js"]) == 1

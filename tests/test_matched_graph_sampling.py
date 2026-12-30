@@ -16,6 +16,7 @@ def load(name):
     return module
 
 
+@pytest.mark.needs_original(reason="the benchmark measures the originals")
 @pytest.mark.parametrize("backend", ["reference", "turbo"])
 @pytest.mark.parametrize("cpu_clock", ["native", "coarse"])
 def test_sampling_has_no_observer_between_operations_and_reads_rss_before_export(
@@ -84,6 +85,7 @@ def test_failed_sample_cannot_earn_speed_or_rss_ratios():
     assert result["status"] == "different"
 
 
+@pytest.mark.needs_original(reason="the benchmark measures the originals")
 @pytest.mark.parametrize("profile", ["literal-reflexivity", "literal-type"])
 def test_actual_shared_graph_pipeline_never_exports_or_imports_data(monkeypatch, profile):
     """Non-timed tripwires; sampling children do not contain these spies."""

@@ -13,8 +13,6 @@ language)``; native blank node identifiers are the RDFLib ones.
 """
 
 import importlib
-import importlib.util
-import warnings
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cache, partial
@@ -23,9 +21,10 @@ from pyshacl_turbo_ported.consts import SH
 from rdflib import BNode, Literal, URIRef
 from rdflib.namespace import RDF, RDFS
 
+from ._javascript import javascript_needs
 from ._literal_facts import WatchedData
 from ._store_queries import StoreQueries
-from .errors import RuleLoadError, ShapeLoadError
+from .errors import ReportableRuntimeError, RuleLoadError, ShapeLoadError
 from .graph_abstraction import DataGraph
 from .pytypes import SHACLExecutor
 from .rdf import decode
@@ -33,17 +32,6 @@ from .rdf import decode
 # The functions of the shapes of the validation or expansion that runs here.
 _AROUND = ContextVar("functions of the running validation", default=None)
 _JS_TYPES = frozenset((SH.JSTarget,))
-
-
-def javascript_available():
-    """Whether SHACL-JS can run: pySHACL's ``js`` extra needs pyduktape2."""
-    if importlib.util.find_spec("pyduktape2") is not None:
-        return True
-    warnings.warn(
-        Warning('Extra "js" is not satisfied because requirement pyduktape2 is not installed.'),
-        stacklevel=3,
-    )
-    return False
 
 
 def term(record):
@@ -99,8 +87,11 @@ class ExtensionHost:
         self.namespaces = {}
         # The functions of the shapes, for those queries.
         self._shape_functions = None
+        # Refuses to look for one graph of a dataset.
+        self.one_graph = None
         # Notes what is read of the data, if statements about literals are missing there.
         self.watch = None
+        self._suitable = {}
 
     @classmethod
     def required(cls, shapes_graph, uses_extensions, *, js=False, advanced=False):
@@ -130,7 +121,7 @@ class ExtensionHost:
             if (rule, RDF.type, SH.JSRule) in self.sg.graph:
                 raise RuleLoadError(
                     "when using sh:rule, the Rule must be defined as either a TripleRule or "
-                    "SPARQLRule.",
+                    f"SPARQLRule. This one is in JavaScript. {javascript_needs()}.",
                     "https://www.w3.org/TR/shacl-af/#rules-syntax",
                 )
 
@@ -164,7 +155,7 @@ class ExtensionHost:
         graph = decode(converted, {}, preserve_ids=True)
         for prefix, namespace in self.namespaces.items():
             graph.bind(prefix, namespace, replace=True)
-        StoreQueries.add(graph, self._shape_functions)
+        StoreQueries.add(graph, self._shape_functions, self.one_graph)
         if self.watch is not None:
             return WatchedData(graph, self.watch)
         return DataGraph.from_rdflib(graph)
@@ -204,8 +195,11 @@ class ExtensionHost:
         types = set(self.sg.objects(declaration, RDF.type))
         if _has(self.sg.objects(declaration, SH.jsFunctionName)) or types & _JS_TYPES:
             if not self.js:
-                # pySHACL 0.40.2 records an untyped target here and fails on it.
-                raise KeyError("type")
+                # pySHACL 0.40.2 stops here too, with KeyError: 'type'.
+                raise ReportableRuntimeError(
+                    f"The target {declaration.n3()} of the shape {shape.n3()} is in JavaScript. "
+                    f"{javascript_needs()}."
+                )
             from pyshacl_turbo_ported.extras.js.target import JSTarget
 
             return [record(node) for node in JSTarget(self.sg, declaration).find_targets(data)]
@@ -224,8 +218,11 @@ class ExtensionHost:
                 return self._bound_targets(
                     JSTargetType(target_type, self.sg), shape, declaration, data
                 )
+        unknown = "None of these types match a TargetType: {}".format(" ".join(types))
+        if any((t, RDF.type, SH.JSTargetType) in self.sg.graph for t in types):
+            unknown += f". It is in JavaScript. {javascript_needs()}."
         raise ShapeLoadError(
-            "None of these types match a TargetType: {}".format(" ".join(types)),
+            unknown,
             "https://www.w3.org/TR/shacl-af/#SPARQLTargetType",
         )
 
@@ -251,29 +248,31 @@ class ExtensionHost:
 
     def _applicable(self, shape):
         found = []
-        components = self._components()
-        if self.js:
-            # Only their validator in JavaScript suits this shape.
-            others = (c for c in self.sg.custom_constraints if c not in components)
-            components = components + [
-                _in_javascript(c) for c in others if self._needs_javascript(c, shape)
-            ]
-        for component in components:
+        for component in self._suitable_components(shape):
             mandatory = (p for p in component.parameters if not p.optional)
             if all(_has(self.sg.objects(shape, p.path())) for p in mandatory):
                 found.append(component)
         return found
 
-    def _needs_javascript(self, component, shape):
+    def _suitable_components(self, shape):
+        """The components that this host evaluates for this kind of shape."""
+        components = self._components()
+        if not self.js:
+            return components
+        property_shape = _has(self.sg.graph.objects(shape, SH.path))
+        if property_shape not in self._suitable:
+            # DASH alone declares many components, and there can be thousands of shapes.
+            others = (c for c in self.sg.custom_constraints if c not in components)
+            self._suitable[property_shape] = components + [
+                _in_javascript(c) for c in others if self._needs_javascript(c, property_shape)
+            ]
+        return self._suitable[property_shape]
+
+    def _needs_javascript(self, component, property_shape):
         """Whether a component that has SPARQL has only JavaScript for this kind of shape."""
-        graph = self.sg.graph
-        role = (
-            component.property_validators
-            if _has(graph.objects(shape, SH.path))
-            else component.node_validators
-        )
+        role = component.property_validators if property_shape else component.node_validators
         suitable = role | component.validators
-        return bool(suitable) and not any(_in_sparql(graph, v) for v in suitable)
+        return bool(suitable) and not any(_in_sparql(self.sg.graph, v) for v in suitable)
 
     def runs_validator(self, shape, component):
         """Whether this host evaluates a component that has only JavaScript for `shape`.

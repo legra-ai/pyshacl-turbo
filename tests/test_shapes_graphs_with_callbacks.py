@@ -290,6 +290,9 @@ def test_shapes_with_javascript(form, name, data, library, tmp_path):
 def test_a_statement_that_a_function_would_miss_is_an_error_everywhere(name, together):
     graph = GRAPHS["rdflib graph"]
     shapes = IN_PYTHON[name]
+    outcome = _run(turbo, turbo.Validator, graph(TELLING), graph(shapes), inference="rdfs")
+    assert _results(outcome) == _reference(TELLING, shapes, "rdfs")
+    shapes += "ex:V a sh:NodeShape ; sh:targetClass ex:Val ; sh:nodeKind sh:IRI ."
     given = (graph(TELLING + shapes), None) if together else (graph(TELLING), graph(shapes))
     with pytest.raises(NotImplementedError, match="ex:Val|http://e/Val"):
         _run(turbo, turbo.Validator, *given, inference="rdfs")

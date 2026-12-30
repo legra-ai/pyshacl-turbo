@@ -15,6 +15,7 @@ def shapes(body):
     )
 
 
+@pytest.mark.needs_original(reason="reads each literal of an RDFLib graph from Python")
 @pytest.mark.parametrize("validator", [pyshacl.validate, turbo.validate])
 def test_report_presentation_preserves_exact_first_getter_error(validator):
     events = []
@@ -46,6 +47,7 @@ def test_report_presentation_preserves_exact_first_getter_error(validator):
     assert events == ["ill_typed", "value"]
 
 
+@pytest.mark.needs_original(reason="reads each literal of an RDFLib graph from Python")
 @pytest.mark.parametrize("error_type", [LookupError, ValueError])
 def test_report_presentation_specific_fallback_is_actual_lexical_text(error_type):
     def observe(validator):
@@ -82,6 +84,7 @@ def test_report_presentation_specific_fallback_is_actual_lexical_text(error_type
     assert outcomes[0][3] == ["value"]
 
 
+@pytest.mark.needs_original(reason="reads each literal of an RDFLib graph from Python")
 def test_nested_focus_and_value_keep_the_same_actual_literal_owner():
     outcomes = []
     for validator in (pyshacl.validate, turbo.validate):
@@ -130,6 +133,7 @@ def test_nested_predicate_echoes_inherited_literal_subject_without_recreation():
     assert outcomes[0] == outcomes[1]
 
 
+@pytest.mark.needs_original(reason="reads each literal of an RDFLib graph from Python")
 def test_report_uses_the_actual_second_value_read_and_codec_adds_no_getters():
     def observe(validator):
         events = []
@@ -164,6 +168,7 @@ def test_report_uses_the_actual_second_value_read_and_codec_adds_no_getters():
     assert outcomes[0] == outcomes[1]
 
 
+@pytest.mark.needs_original(reason="reads each literal of an RDFLib graph from Python")
 def test_discarded_qualified_child_reports_still_present_focus_then_value():
     def observe(validator):
         events = []

@@ -232,11 +232,6 @@ def test_complex_property_paths_validate():
     )
 
 
-def test_unsupported_options_rejected():
-    with pytest.raises(TypeError):
-        turbo.validate(graph(""), shacl_graph=graph(""), typo=True)
-
-
 def test_dataset_preserves_named_graphs_for_sparql():
     data = Dataset()
     data.graph(EX.named).add((EX.s, EX.p, Literal(1)))

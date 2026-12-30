@@ -79,28 +79,28 @@ working.
 `pyshacl.shapes_graph`, `pyshacl.rule_expand_runner`; `pyshacl.cli.main` and
 `pyshacl.cli_rules.main`.
 
-**Everything importable (owner decision, 2026-12-17).** The goal is every
-pySHACL 0.40.2 module, public name and call signature under `import pyshacl`,
-not a curated subset. `tests/test_dropin_surface.py` walks the pySHACL 0.40.2
-source and compares each module, public name, class attribute and signature
-(parameter names, kinds and defaults; annotations ignored) with
-`pyshacl_turbo.compat`; `tests/dropin_known_gaps.txt` lists every remaining
-difference and may only shrink. Behaviour routes onto Turbo where Turbo has the
-capability: validation, rules, `DataGraph` (including pySHACL's
-`OxigraphDataGraph` for a pyoxigraph `Store`), `run_type` pre-inference, the
-expected-result checkers and the commands. pySHACL's pure helper modules
-(`consts`, `pytypes`, `rdfutil.*`, `helper.*`, `monkey`, `parameter`,
-`inference`, `sh_http` and its argument parsers) are ported from pySHACL 0.40.2
-under its Apache-2.0 license; each ported file names its source and any change,
-and they are excluded from the Python coverage gate and tested against pySHACL
-instead. `sh_http` is the real HTTP service validating with Turbo; without the
-`pyshacl-turbo[http]` components it raises pySHACL's own `RuntimeError`, and
-`pyshacl --server` exits 1 with that message. `pyshacl.inference` subclasses `owlrl`'s
-closures and needs the `pyshacl-turbo[owlrl]` extra; the wheel itself keeps
-running without owlrl, since Turbo's inference is native.
-`check_sht_result` unfolds both report descriptions through blank nodes, so a
-path node shared by several results equals separate copies, and requires every
-retained field and multiplicity to match.
+**Everything importable.** The goal is every pySHACL 0.40.2 module, public name
+and call signature under `import pyshacl`, not a curated subset.
+`tests/test_dropin_surface.py` walks the pySHACL 0.40.2 source and compares each
+module, public name, class attribute and signature (parameter names, kinds and
+defaults; annotations ignored) with `pyshacl_turbo.compat`;
+`tests/dropin_known_gaps.txt` lists every remaining difference and may only
+shrink. Behaviour routes onto Turbo where Turbo has the capability: validation,
+rules, `DataGraph` (including pySHACL's `OxigraphDataGraph` for a pyoxigraph
+`Store`), `run_type` pre-inference, the expected-result checkers and the
+commands. pySHACL's pure helper modules (`consts`, `pytypes`, `rdfutil.*`,
+`helper.*`, `monkey`, `parameter`, `inference`, `sh_http` and its argument
+parsers) are ported from pySHACL 0.40.2 under its Apache-2.0 license; each
+ported file names its source and any change, and they are excluded from the
+Python coverage gate and tested against pySHACL instead. `sh_http` is the real
+HTTP service validating with Turbo; without the `pyshacl-turbo[http]` components
+it raises pySHACL's own `RuntimeError`, and `pyshacl --server` exits 1 with that
+message. `pyshacl.inference` subclasses `owlrl`'s closures and needs the
+`pyshacl-turbo[owlrl]` extra; the wheel itself keeps running without owlrl,
+since Turbo's inference is native. `check_sht_result` unfolds both report
+descriptions through blank nodes, so a path node shared by several results
+equals separate copies, and requires every retained field and multiplicity to
+match.
 
 **Commands.** The wheel installs `pyshacl` and `pyshacl_rules` as well as the
 always-unambiguous `pyshacl-turbo` and `pyshacl-turbo-rules`. When the real

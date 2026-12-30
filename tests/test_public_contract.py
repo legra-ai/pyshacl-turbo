@@ -141,6 +141,7 @@ def test_rule_expansion_preserves_graph_identifier_and_default_serialization_con
     assert set(actual_dataset.quads()) == set(expected_dataset.quads())
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_native_rule_output_can_serialize_rdfxml_despite_reference_wrapper_bug():
     options = {
         "shacl_graph": graph(RULE_SHAPES),

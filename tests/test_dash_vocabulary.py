@@ -43,6 +43,7 @@ def test_shapes_with_the_dash_vocabulary_validate_as_in_pyshacl(shapes, expected
     assert focus_nodes(turbo, shapes) == expected
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 def test_a_dash_component_can_query_the_shapes_graph():
     shapes = (
         "ex:S a sh:NodeShape; sh:targetNode ex:a, ex:b;"

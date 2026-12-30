@@ -50,13 +50,13 @@ again as custom components requiring a SPARQL validator.
 Report verbatim passes, native equivalents and reference failures separately.
 Passing a finite test suite is not proof of universal feature compatibility.
 The fail-fast recursion policy from ADR 0002 was retained at this checkpoint.
-The user subsequently authorized reference recursion and undefined-function
-semantics in [ADR 0012](0012-reference-recursion-and-expression-errors.md).
+[ADR 0012](0012-reference-recursion-and-expression-errors.md) replaces it with
+the reference's recursion and undefined-function semantics.
 Registered callback execution errors still propagate.
 
 ## Amendment (2026-12-17): native callbacks for registered Python extensions
 
-Owner decision, verbatim choice: "Native callbacks". The shared Rust engine in
+Registered Python extensions run as native callbacks. The shared Rust engine in
 rdflib-turbo calls back into Python only for extensions a caller registers in
 Python: SHACL functions and target types registered on a `ShapesGraph`, custom
 constraint components implemented in Python, SHACL-JS, and `Shape.validate`

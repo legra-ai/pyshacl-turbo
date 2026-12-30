@@ -4,10 +4,10 @@ Status: Accepted
 
 ## Context
 
-The owner explicitly rejected literal subjects in inference output. The pinned
-reference reasoner leaves generalized triples in some expanded RDFLib graphs,
-for example a literal typed as `rdfs:Resource`. Copying those statements would
-make ordinary RDF serialization and Store input fail.
+Inference output must not contain literal subjects. The pinned reference
+reasoner leaves generalized triples in some expanded RDFLib graphs, for example
+a literal typed as `rdfs:Resource`. Copying those statements would make ordinary
+RDF serialization and Store input fail.
 
 [RDF 1.1 triples](https://www.w3.org/TR/rdf11-concepts/#section-triples) have an
 IRI or blank node as subject and an IRI as predicate. The specification describes
@@ -32,7 +32,13 @@ This boundary is about output. Inside one call, validation and rules must use th
 inferred statements about literals: `rdfs:range` makes the value `"x"` an instance
 of a class, and a shape with that class as target applies to it. Text, files,
 RDFLib graphs and pyoxigraph stores are therefore copied into a private graph of
-rdflib-turbo for inference, validation and rules, never through RDF text.
+rdflib-turbo for inference, validation and rules, never through RDF text. A graph of
+RDFLib that owlrl has inferred before has such statements already. Validation and
+rules use them in the same way.
+
+The boundary holds for every graph that a caller can read afterwards: the result of
+`shacl_rules`, the caller's own graph with `inplace=True`, and `target_graph` of a
+runner. What the caller's graph had before stays in it.
 
 Keep raw reference observations and full-output comparisons intact. Report
 generalized reference statements separately from comparisons of valid RDF.

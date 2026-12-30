@@ -87,6 +87,7 @@ def test_equal_rdf_sequence_set_keeps_actual_first_cache_owner(bad_first):
             assert next(result[1].objects(None, SH.value)) is bad
 
 
+@pytest.mark.needs_original(reason="reads each literal of an RDFLib graph from Python")
 @pytest.mark.parametrize(
     "constraint",
     [
@@ -125,6 +126,7 @@ def test_unrequested_sequence_never_acquires_values(kind):
         assert validator(data, shacl_graph=shapes("sh:datatype xsd:boolean", prefix), **options)[0]
 
 
+@pytest.mark.needs_original(reason="reads each literal of an RDFLib graph from Python")
 @pytest.mark.parametrize("initial_union", [False, True])
 @pytest.mark.parametrize("bad_first", [False, True])
 def test_named_dataset_sequence_uses_prepared_union_cache_winner(initial_union, bad_first):

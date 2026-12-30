@@ -15,9 +15,9 @@ from packaging.requirements import Requirement
 from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parents[1]
-# Published Native20's full Ubuntu verification job budgets 90 minutes, unlike
-# its collector-only job's 25; source authority is the original D269 sdist.
-NATIVE20_FULL_UBUNTU_VERIFICATION_MINUTES = 90
+# The job runs the tests of three packages and the provider's own gates, which take 56 to 85
+# minutes, and more on a slow runner.
+FULL_VERIFICATION_MINUTES = 150
 
 
 def workflow(name):
@@ -49,7 +49,7 @@ def test_combined_coverage_and_owner_gates_use_the_full_verification_budget(tmp_
     assert len(delegation) == 1 and "--gate coverage" in delegation[0]
     # This delegates collector + the eight families above + API documentation,
     # whose sequence is exercised by test_owner_driver, not collector-only work.
-    assert job["timeout-minutes"] == NATIVE20_FULL_UBUNTU_VERIFICATION_MINUTES
+    assert job["timeout-minutes"] == FULL_VERIFICATION_MINUTES
 
 
 @pytest.mark.parametrize(

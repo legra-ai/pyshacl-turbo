@@ -25,6 +25,7 @@ LITERALS = [
 ]
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("literal", LITERALS)
 @pytest.mark.parametrize("nested", [False, True])
 @pytest.mark.parametrize("normalize", [False, True])
@@ -58,6 +59,7 @@ def test_complete_report_preserves_literal_descriptions(monkeypatch, literal, ne
     assert rdflib.NORMALIZE_LITERALS is normalize
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
 @pytest.mark.parametrize("normalize", [False, True])
 def test_complete_report_describes_inference_error_literal_without_reescaping(
     monkeypatch, normalize
@@ -119,6 +121,7 @@ def test_direct_report_value_keeps_its_original_lexical_term(monkeypatch, normal
     assert (EX.s, EX.p, value) in data
 
 
+@pytest.mark.needs_original(reason="reads each literal of an RDFLib graph from Python")
 def test_report_clone_rejection_precedes_inplace_rule_commit(monkeypatch):
     import warnings
 

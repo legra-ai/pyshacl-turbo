@@ -8,6 +8,7 @@ from rdflib import ConjunctiveGraph, Dataset, Graph, Literal, URIRef
 from rdflib.namespace import RDF, SH
 
 
+@pytest.mark.needs_original(reason="replaces the engine that RDFLib graphs use")
 @pytest.mark.parametrize("dataset", [False, True, "conjunctive", "conjunctive-view"])
 @pytest.mark.parametrize("inplace", [False, True])
 @pytest.mark.parametrize("advanced", [False, True])

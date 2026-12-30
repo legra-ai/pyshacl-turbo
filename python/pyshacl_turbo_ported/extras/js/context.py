@@ -11,6 +11,7 @@ from pyduktape2 import JSProxy
 from rdflib import BNode, Literal, URIRef
 from rdflib.namespace import XSD
 
+from pyshacl_turbo._javascript_values import number_literal, text_literal
 from pyshacl_turbo.compat.errors import ReportableRuntimeError
 
 from pyshacl_turbo_ported.extras.js import load_into_context
@@ -571,13 +572,11 @@ class SHACLJSContext(object):
             # Before the numbers, since a bool is an int in Python. pySHACL 0.40.2 gives
             # "True" with the declared type.
             res = Literal(res)
-        elif return_type is not None and isinstance(res, (int, float)):
-            lex = str(res)
-            res = Literal(lex, datatype=return_type, normalize=False)
-        elif isinstance(res, (float, Decimal)):
-            res = Literal(str(res), datatype=XSD["decimal"])
-        elif isinstance(res, (int, float, str, bytes)):
-            res = Literal(res, datatype=return_type, normalize=False)
+        elif isinstance(res, (int, float, Decimal)):
+            # pySHACL 0.40.2 keeps a number that is no value of its datatype.
+            res = number_literal(res, return_type)
+        elif isinstance(res, (str, bytes)):
+            res = text_literal(res, return_type)
         return res
 
     def get_fn_args(self, fn_name, args_map):
