@@ -210,8 +210,11 @@ def _rows(graph, query, given):
     return Counter(frozenset(row.asdict().items()) for row in result)
 
 
-def compare(seed, count, seconds=0):
-    """How many queries of each kind there are, and those that are judged wrongly."""
+def compare(seed, count, limit=lambda seconds: None):
+    """How many queries of each kind there are, and those that are judged wrongly.
+
+    `limit` is called with the seconds that a query may take, and with 0 after it.
+    """
     readers = Readers(Graph().parse(data=SHAPES, format="turtle"), CLASSES)
     without, with_types = _data()
     queries = Queries(seed)
@@ -226,14 +229,14 @@ def compare(seed, count, seconds=0):
             if unknown not in _AS_READ:
                 wrong.append((query, unknown))
             judged = "sees something" if sees else "sees nothing"
-            signal.alarm(seconds)
+            limit(10)
             try:
                 same = _rows(without, query, given) == _rows(with_types, query, given)
             except Exception as error:  # noqa: BLE001 - RDFLib cannot run every query
                 found[judged, "RDFLib: " + type(error).__name__] += 1
                 continue
             finally:
-                signal.alarm(0)
+                limit(0)
             found[judged, "same" if same else "differs"] += 1
             if not (sees or same):
                 wrong.append((query, given))
@@ -266,8 +269,12 @@ def _too_slow(*_):
 
 
 if __name__ == "__main__":
-    signal.signal(signal.SIGALRM, _too_slow)
-    counts, mistakes = compare(int(sys.argv[1]), int(sys.argv[2]), seconds=10)
+    given = [int(sys.argv[1]), int(sys.argv[2])]
+    # Among very many queries, a few take minutes. Windows has no such timer.
+    if hasattr(signal, "SIGALRM"):
+        signal.signal(signal.SIGALRM, _too_slow)
+        given.append(signal.alarm)
+    counts, mistakes = compare(*given)
     for kind, number in sorted(counts.items()):
         print(number, *kind)
     for query, given in mistakes[:3]:
