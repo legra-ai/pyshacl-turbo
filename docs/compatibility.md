@@ -430,8 +430,16 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   `remove_context()`. Updates follow the rule above. After `DELETE { … } WHERE { … }`
   with `data.update()`, pySHACL can leave the statements in such a graph; Turbo deletes
   them.
-- What a function in Python changes in its data is seen by functions that get the same
-  data, and stays there. In pySHACL it is also in your own data after `inplace=True`.
+- What a function in Python adds to its data or removes from it is also in your own data
+  after `inplace=True`, and in the result of `shacl_rules()`, as in pySHACL. It gets there
+  when validation or the rules have ended. Constraints and rules that are no function in
+  Python don't see it, and after an error your data is as it was. Without `inplace=True`
+  your data never changes. One thing is missing: if a graph of rdflib-turbo has a formula
+  of N3, what the function removes is still in your graph afterwards.
+- An `INSERT` of a function in Python adds to the default graph that you have chosen for
+  your dataset, so that you find the facts there. In pySHACL they go to the graph
+  `urn:x-rdflib:default`. `addN()` with the whole dataset as the graph adds to your
+  default graph too, and in pySHACL to a graph with a random name.
 - A function in Python that counts blank nodes can get another number if the ontology has
   lists, such as in `owl:unionOf ( ex:A ex:B )`, and inference is on. pySHACL adds the
   blank nodes of these lists twice, Turbo once.

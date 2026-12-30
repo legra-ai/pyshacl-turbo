@@ -26,6 +26,7 @@ from ._callbacks import (
     inference_refused,
     mentions_javascript,
 )
+from ._changes import Changes
 from ._extensions import ExtensionHost
 from ._extensions import record as term_record
 from ._failures import native_failures
@@ -611,11 +612,13 @@ class CompiledShapes:
         conformance=_UNSET,
     ):
         select(conformance, data_graph, retained=self.conformance)
+        changes = Changes() if inplace and _given is None else None
         if _given is None:
             _given = Given(
                 data_graph,
                 copied=self._advanced and not inplace,
                 added=_ontology is not None,
+                changes=changes,
             )
         runtime = _shared_runtime(data_graph)
         if _ontology is not None and runtime is None:
@@ -761,6 +764,8 @@ class CompiledShapes:
             commit_serialized(data_graph, data.source, nodes, before=before)
         if inplace and staged is not None:
             _bind_missing(data_graph, _ontology)
+        if changes is not None:
+            changes.write(data_graph)
         return conforms, result_policy(report_graph, self.conformance), text
 
     _validate = validate
@@ -936,8 +941,14 @@ class CompiledShapes:
         conformance=_UNSET,
     ):
         select(conformance, data_graph, retained=self.conformance)
+        changes = Changes() if _given is None else None
         if _given is None:
-            _given = Given(data_graph, copied=not inplace, added=_ontology is not None)
+            _given = Given(
+                data_graph,
+                copied=not inplace,
+                added=_ontology is not None,
+                changes=changes,
+            )
         runtime = _shared_runtime(data_graph)
         inference = inference_mode(inference)
         if _ontology is not None and runtime is None:
@@ -1026,6 +1037,8 @@ class CompiledShapes:
                 before=None if additions_only else before,
             )
             _bind_missing(data_graph, _ontology)
+            if changes is not None:
+                changes.write(data_graph)
             return result_policy(data_graph, self.conformance)
         result = _graph(
             expanded,
@@ -1039,6 +1052,8 @@ class CompiledShapes:
             result.bind(prefix, namespace)
         if inplace:
             commit_serialized(data_graph, expanded, data.blank_nodes, before=before)
+        if changes is not None:
+            changes.write(result, *([data_graph] if inplace else []))
         return result_policy(result, self.conformance)
 
 
@@ -1095,6 +1110,7 @@ def validate(
     report_normalize = kwargs.pop("_normalize_report_literals", True)
     all_references = kwargs.pop("_all_references", False)
     check_dash = kwargs.pop("check_dash_result", False)
+    keeps_changes = kwargs.pop("_keeps_changes", None)
     meta_shacl = kwargs.pop("meta_shacl", kwargs.pop("metashacl", False))
     abort_on_first = kwargs.pop("abort_on_error", abort_on_first)
     if sparql_mode and js:
@@ -1115,8 +1131,12 @@ def validate(
         if isinstance(data_graph, str) and data_graph.startswith(("http:", "https:")):
             raise NotImplementedError("Remote SPARQL endpoint input")
     adds = ont_graph is not None or inference not in (None, False, "", "none")
-    given = Given(data_graph, copied=(advanced or adds) and not inplace, added=adds)
     at_hand = _at_hand(data_graph)
+    if keeps_changes is None:
+        keeps_changes = inplace
+    changes = Changes() if keeps_changes and at_hand else None
+    copied = (advanced or adds) and not inplace
+    given = Given(data_graph, copied=copied, added=adds, changes=changes)
     # Text has no graph of the caller that could change.
     inplace = inplace and (at_hand or _is_multi_data_graph_input(data_graph))
     if _is_multi_data_graph_input(data_graph):
@@ -1326,6 +1346,8 @@ def validate(
     elif inplace and is_oxigraph_store(original) and original is not data_graph:
         snapshot = _input(data_graph)
         commit_serialized(original, snapshot.source, before=original_snapshot)
+    if changes is not None:
+        changes.write(original)
     if check_dash:
         from .conformance import check_dash_result
 
@@ -1381,7 +1403,8 @@ def shacl_rules(
         shacl_graph, shacl_graph_format = data_graph, data_graph_format
     original = data_graph
     adds = ont_graph is not None or inference not in (None, False, "", "none")
-    given = Given(original, copied=not inplace, added=adds)
+    changes = Changes()
+    given = Given(original, copied=not inplace, added=adds, changes=changes)
     public_input_view = None
     if isinstance(original, DataGraph):
         public_input_view = original
@@ -1556,6 +1579,7 @@ def shacl_rules(
             inferred.write_back(original)
         else:
             commit_serialized(original, _input(data_graph).source, before=original_snapshot)
+    changes.write(result, *([original] if inplace else []))
     if document:
         result = DataGraph.from_rdflib(result)
     if serialize_expanded_graph:
@@ -1620,6 +1644,7 @@ def _running(extensions, given, prepared, data, *, advanced):
     if extensions is None:
         return nullcontext()
     extensions.one_graph = given.one_graph(prepared)
+    extensions.changes = given.changes
     return extensions.running(data.namespaces, advanced=advanced)
 
 

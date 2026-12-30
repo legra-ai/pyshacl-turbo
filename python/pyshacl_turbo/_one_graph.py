@@ -26,12 +26,14 @@ _MAY_DELETE_OR_NAME = re.compile(
 class Given:
     """What the caller gave as data."""
 
-    def __init__(self, data, *, copied, added=False):
+    def __init__(self, data, *, copied, added=False, changes=None):
         """Say what pySHACL would do with it.
 
         `copied`: it validates a copy, in which the graphs of a ConjunctiveGraph are one graph.
         `added`: inference or an ontology adds statements, which get a graph of their own.
         """
+        # Notes what functions change in it, if that has to reach the caller.
+        self.changes = changes
         self._several = isinstance(data, (list, tuple)) and len(data) > 1
         if isinstance(data, (list, tuple)) and len(data) == 1:
             data = data[0]

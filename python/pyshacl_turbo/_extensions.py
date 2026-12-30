@@ -89,6 +89,8 @@ class ExtensionHost:
         self._shape_functions = None
         # Refuses to look for one graph of a dataset.
         self.one_graph = None
+        # Notes what functions change in the data, if that has to reach the caller.
+        self.changes = None
         # Notes what is read of the data, if statements about literals are missing there.
         self.watch = None
         self._suitable = {}
@@ -156,6 +158,8 @@ class ExtensionHost:
         for prefix, namespace in self.namespaces.items():
             graph.bind(prefix, namespace, replace=True)
         StoreQueries.add(graph, self._shape_functions, self.one_graph)
+        if self.changes is not None:
+            self.changes.note(graph)
         if self.watch is not None:
             return WatchedData(graph, self.watch)
         return DataGraph.from_rdflib(graph)

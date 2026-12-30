@@ -87,6 +87,8 @@ class Validator(Runner):
                 # nothing.
                 inplace=not inferred,
                 inference=self._inference,
+                # Without inplace, a function changes nothing of the caller.
+                _keeps_changes=self.options["inplace"] or target is not self.data_graph,
                 _normalize_report_literals=None,
                 **options,
             )
