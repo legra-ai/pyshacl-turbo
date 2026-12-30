@@ -7,24 +7,28 @@ RDFLib's translation of a query has an expression for each call, with the Python
 evaluates it, and the expressions that call a function of the shapes get another one.
 """
 
-import re
 from collections import OrderedDict
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from functools import cache, partial
 from threading import Lock
 from types import MethodType
 
 import rdflib
-from rdflib import RDF, SH, URIRef
-from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, Dataset, Graph
+from rdflib import RDF, SH, URIRef, plugin
+from rdflib.graph import Graph
 from rdflib.plugins.sparql.algebra import translateQuery, translateUpdate
 from rdflib.plugins.sparql.evaluate import evalQuery
 from rdflib.plugins.sparql.operators import Function
 from rdflib.plugins.sparql.parser import parseQuery, parseUpdate
 from rdflib.plugins.sparql.parserutils import CompValue
-from rdflib.plugins.sparql.processor import SPARQLResult
+from rdflib.plugins.sparql.processor import (
+    SPARQLProcessor,
+    SPARQLResult,
+    SPARQLUpdateProcessor,
+)
 from rdflib.plugins.sparql.sparql import Query, SPARQLError, Update
 from rdflib.plugins.sparql.update import evalUpdate
+from rdflib.query import Processor, Result, UpdateProcessor
 from rdflib.term import Node
 
 from ._store_queries import StoreQueries
@@ -32,14 +36,9 @@ from .errors import ReportableRuntimeError
 
 # pyparsing can fail if the first query of a kind runs in two threads at once.
 _LOCK = Lock()
-# These say "perhaps" too often, but never "no" if the parser finds a call. SPARQL has only these
-# four spaces, and RDFLib ends a keyword at any character that is not in `_KEYWORD`.
-_PREFIX = re.compile(r"PREFIX[ \t\r\n]+([^ \t\r\n:#]*):[ \t\r\n]*<([^<>]*)>", re.IGNORECASE)
-_IRI = re.compile(r"<([^<>]*)>")
-_NO_NAME = r""" \t\r\n<>(){}\[\],;|/^!+*=&"'#?$@~`"""
-_SHORT = re.compile(f"([^{_NO_NAME}:]*):([^{_NO_NAME}]*)")
-_KEYWORD = "[A-Za-z0-9_$]"
-_WORDS = re.compile(rf"(?<!{_KEYWORD})(?:PREFIX|BASE)(?!{_KEYWORD})|\\", re.IGNORECASE)
+# How many texts one validation remembers in RDFLib's translation. A function in Python often asks
+# the same for each node.
+_MOST_TRANSLATED = 128
 
 
 class ShapeFunctions:
@@ -52,6 +51,7 @@ class ShapeFunctions:
         # query names it. A validation that a function starts also finds those around it.
         self._makers = dict(around._makers) if around else {}
         self._prepared = {}
+        self._translated = {}
         nodes = shapes_graph.graph.subjects
         if js:
             for node in nodes(RDF.type, SH.JSFunction):
@@ -67,55 +67,56 @@ class ShapeFunctions:
             self._prepared[name] = self._makers[name]()
         return self._prepared[name]
 
-    def query(self, store, query, prefixes, bindings, graph, *, base=None, **options):
-        """The result of a query that calls one of these functions, for StoreQueries."""
-        if isinstance(query, str):
-            self._require_a_call(query, prefixes, base)
-            query = translateQuery(parseQuery(query), base, prefixes)
-        query = self._with_calls(query, Query)
-        with _answered_here():
-            return SPARQLResult(evalQuery(_graph(store, graph), query, bindings, base))
+    def query(self, statement, prefixes, bindings, graph, *, base=None, DEBUG=False, **options):
+        """The result of a query, as RDFLib gives it. Its calls find these functions too."""
+        if options:
+            # RDFLib knows no others, and says so.
+            raise NotImplementedError
+        query, calls = self._with_calls(statement, Query, prefixes, base)
+        with _answered_here() if calls else nullcontext():
+            return SPARQLResult(evalQuery(graph, query, bindings, base))
 
-    def update(self, store, update, prefixes, bindings, graph, **options):
+    def update(self, statement, prefixes, bindings, graph, **options):
         """The same for an update."""
-        if isinstance(update, str):
-            self._require_a_call(update, prefixes)
-            update = translateUpdate(parseUpdate(update), initNs=prefixes)
-        update = self._with_calls(update, Update)
+        if options:
+            raise NotImplementedError
+        update, _ = self._with_calls(statement, Update, prefixes)
         with _answered_here():
-            return evalUpdate(_graph(store, graph), update, bindings)
+            return evalUpdate(graph, update, bindings)
 
-    def _require_a_call(self, text, prefixes, base=None):
-        """Leave a text to RDFLib if it cannot call one of the functions.
+    def _with_calls(self, given, kind, prefixes, base=None):
+        """A query or update that calls these functions, and whether it has such a call.
 
-        RDFLib would read it again if only its translation told so, which takes most of the time.
+        RDFLib's translation decides, and the same translation is evaluated.
         """
-        declared = _PREFIX.findall(text)
-        if base or len(_WORDS.findall(text)) != len(declared):
-            # A base, an escape, or a comment inside of a declaration: only the parser can tell.
-            return
-        if any(URIRef(name) in self._makers for name in _IRI.findall(text)):
-            return
-        known = [*((prefix or "", name) for prefix, name in prefixes.items()), *declared]
-        for before, local in set(_SHORT.findall(text)):
-            for prefix, namespace in known:
-                # What is before the colon can be more than the prefix, as in `?a-ex:f(?b)`.
-                if before.endswith(prefix) and URIRef(f"{namespace}{local}") in self._makers:
-                    return
-        raise NotImplementedError
-
-    def _with_calls(self, statement, kind):
-        """A copy of a query or update that calls these functions."""
+        statement = (
+            self._translate(given, kind, prefixes, base) if isinstance(given, str) else given
+        )
         found = []
         if isinstance(statement, kind):
             algebra = self._copy(statement.algebra, found)
-        if not found:
-            # RDFLib does it.
+        # Without a call, RDFLib does the same with a text, unless the program has replaced what
+        # evaluates SPARQL there. A prepared query need not be read again.
+        if not found and not (isinstance(given, str) and _evaluates(kind)):
             raise NotImplementedError
-        return kind(statement.prologue, algebra)
+        return kind(statement.prologue, algebra), bool(found)
+
+    def _translate(self, text, kind, prefixes, base):
+        key = kind, text, base, tuple(prefixes.items())
+        # Another thread can clear them at any time.
+        statement = self._translated.get(key)
+        if statement is None:
+            if kind is Query:
+                statement = translateQuery(parseQuery(text), base, prefixes)
+            else:
+                statement = translateUpdate(parseUpdate(text), initNs=prefixes)
+            if len(self._translated) >= _MOST_TRANSLATED:
+                self._translated.clear()
+            self._translated[key] = statement
+        return statement
 
     def _copy(self, part, found):
-        # RDFLib keeps the current row in an expression, and a program can share a prepared query.
+        # RDFLib keeps the current row in an expression, so an evaluation needs one of its own.
         if isinstance(part, (list, tuple)):
             return type(part)([self._copy(item, found) for item in part])
         if not isinstance(part, CompValue):
@@ -230,10 +231,8 @@ class _Asked:
 
     def query(self, text, initBindings):
         graph = self._graph
-        prefixes = dict(graph.namespaces())
         try:
-            query = self._functions.query
-            return query(graph.store, text, prefixes, initBindings, graph)
+            return self._functions.query(text, dict(graph.namespaces()), initBindings, graph)
         except NotImplementedError:
             return graph.query(text, initBindings=initBindings, use_store_provided=False)
 
@@ -245,17 +244,18 @@ def _answered_here():
         yield
     except NotImplementedError as error:
         raise ReportableRuntimeError(
-            f"A query that calls a function of the shapes graph failed: {error!r}"
+            f"A query or update of a function in Python failed: {error!r}"
         ) from error
 
 
-def _graph(store, name):
-    """The graph that asked its store. RDFLib gives the name of it, and _Asked itself."""
-    if isinstance(name, Graph):
-        return name
-    if name in ("__UNION__", DATASET_DEFAULT_GRAPH_ID):
-        return Dataset(store, default_union=name == "__UNION__")
-    return Graph(store, name)
+def _evaluates(kind):
+    """Whether RDFLib itself evaluates a query or update, and not a plugin of the program."""
+    if kind is Query:
+        return (
+            plugin.get("sparql", Processor) is SPARQLProcessor
+            and plugin.get("sparql", Result) is SPARQLResult
+        )
+    return plugin.get("sparql", UpdateProcessor) is SPARQLUpdateProcessor
 
 
 @cache
@@ -270,6 +270,7 @@ def _check_rdflib():
 
     functions = object.__new__(ShapeFunctions)
     functions._makers, functions._prepared = {name: None}, {name: call}
+    functions._translated = {}
     graph = StoreQueries.add(Graph().add((name, name, name)), lambda: functions)
     text = """SELECT ?a { ?s ?p ?o BIND(CALL(1) AS ?a) FILTER(CALL(2) && EXISTS { ?s ?p ?o
         FILTER(CALL(3)) }) OPTIONAL { ?s ?p ?o FILTER(CALL(4)) } }""".replace("CALL", name.n3())

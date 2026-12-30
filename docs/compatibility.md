@@ -222,7 +222,8 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   do copies by `clone()` and `cbd()`.
   A graph that you make yourself does not have them: `Graph()`, `data.impl + other`, or
   the shapes graph. RDFLib then takes the call for an error, so a `FILTER` finds nothing,
-  **without a message**. The same goes for `evalQuery(data, …)` of RDFLib. In pySHACL this works.
+  **without a message**. The same goes for `evalQuery(data, …)` of RDFLib, and for
+  `data.query(…, use_store_provided=False)`. In pySHACL these work.
   Query the graph that you got, or a clone of it with your own statements:
 
   ```python

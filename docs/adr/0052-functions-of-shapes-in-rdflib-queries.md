@@ -20,10 +20,21 @@ Instead, the functions belong to the graph that the callback gets:
 2. RDFLib's translation of a query has an `Expr` for each call, and its `_evalfn` looks in the
    table. In a copy of the translation, the calls of the shapes' functions get another `_evalfn`.
    All other calls keep theirs.
-3. A query that names none of them is left to RDFLib as it is. A function is prepared when a query
-   names it, because shapes can declare many and use few.
+3. If the shapes have functions, every query and update is translated here with RDFLib's parser and
+   the prefixes and base that RDFLib passes. That translation decides whether there is a call, and
+   the same translation is evaluated by RDFLib's evaluation, with or without a call. So nothing can
+   be a call for RDFLib and none for this package. Looking for names in the text cannot promise that: RDFLib
+   knows prefixes that nobody declared, and comments, escapes and `BASE` change what a text means.
+4. A translation is kept for the rest of the validation, by text, prefixes and base, because a
+   function often asks the same for each node. The number of them is limited. Each evaluation gets
+   a copy, because RDFLib keeps the current row in it.
+5. A function is prepared when a query names it, because shapes can declare many and use few.
+
+If the program has replaced RDFLib's plugin that evaluates SPARQL, that plugin gets every query
+without a call.
 
 `clone()` and `cbd()` of the data make a graph with another store, and pass the functions on.
+RDFLib does not ask the store with `use_store_provided=False`, so such a query does not find them.
 A graph that the program makes itself does not have them, and RDFLib gives no way to notice that
 without changing its table or its code. The documentation says so, with what to do instead.
 
