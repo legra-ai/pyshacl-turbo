@@ -120,6 +120,8 @@ def test_nothing_changes_without_a_named_graph(kind, asked):
 def test_nothing_changes_outside_a_function(asked):
     data = Graph().parse(data=DEFAULT.replace("{", "").replace("}", "."), format="turtle")
     assert len(ASKED[asked](DataGraph.from_rdflib(data))) == len(data)
+    named = DataGraph.from_rdflib(KINDS["dataset"](NAMED))
+    assert len(ASKED[asked](named)) == (0 if asked == "a new graph" else 2)
 
 
 @pytest.mark.parametrize("runner", [turbo.Validator, RuleExpandRunner])
