@@ -232,29 +232,37 @@ def test_an_update_without_a_graph_reads_all_graphs(copied, inference, fill, mon
     _check(_dataset, fill, "update", True, inference=inference)
 
 
-# Updates that delete, with what they leave if only `ex:a ex:p 5` is there.
 WHERE = "{ ?s ex:p ?v }"
+ADDED = f"INSERT {{ ex:z ex:p 8 }} WHERE {WHERE}"
+# In pySHACL these are for all graphs of a dataset: it is read as one graph.
+FOR_ALL = [
+    f"DELETE WHERE {WHERE}",
+    "DELETE DATA { ex:a ex:p 5 }",
+    "DELETE DATA { ex:b ex:p 6 }",
+    "DELETE DATA { ex:a ex:p 5 . ex:b ex:p 6 }",
+    "CLEAR DEFAULT",
+    "CLEAR SILENT DEFAULT",
+    "CLEAR ALL",
+    "clear silent all",
+    "DROP ALL",
+    "DROP SILENT ALL",
+    ADDED,
+    f"{ADDED} ; DELETE WHERE {WHERE}",
+    f"{ADDED} ; DELETE DATA {{ ex:b ex:p 6 }}",
+    f"{ADDED} ; CLEAR ALL ; {ADDED}",
+    f"DROP ALL ; {ADDED}",
+]
+# And these for the default graph.
 CHANGED = f"DELETE {WHERE} INSERT {{ ?s ex:p 7 }} WHERE {WHERE}"
-DELETING = {
+FOR_THE_DEFAULT_GRAPH = {
     CHANGED: [7],
     f"DELETE {WHERE} WHERE {WHERE}": [],
-    f"DELETE WHERE {WHERE}": [],
-    "DELETE DATA { ex:a ex:p 5 }": [],
-    "DELETE DATA { ex:b ex:p 6 }": [5],
-    "CLEAR DEFAULT": [],
-    "CLEAR ALL": [],
-    "clear silent all": [],
-    "DROP ALL": [],
-    "DROP SILENT ALL": [],
-    f"INSERT {{ ex:z ex:p 8 }} WHERE {WHERE} ; {CHANGED}": [7, 7],
-    f"INSERT {{ ex:z ex:p 8 }} WHERE {WHERE} ; CLEAR ALL": [],
-    f"CLEAR ALL ; INSERT {{ ex:z ex:p 8 }} WHERE {WHERE}": [],
-}
-# RDFLib stops at INSERT DATA in a dataset, and DROP DEFAULT leaves everything.
-AS_THE_STANDARD = {
+    f"{ADDED} ; {CHANGED}": [7, 7],
+    f"DELETE DATA {{ ex:b ex:p 6 }} ; {CHANGED}": [7],
+    f"CLEAR ALL ; {CHANGED}": [],
+    # RDFLib leaves everything, which is not what SPARQL says.
     "DROP DEFAULT": [],
-    "INSERT DATA { ex:z ex:p 8 } ; DELETE DATA { ex:a ex:p 5 }": [8],
-    "CLEAR ALL ; INSERT DATA { ex:z ex:p 8 }": [8],
+    f"{ADDED} ; DROP DEFAULT": [],
 }
 FIRST = "INSERT { ex:z ex:p 8 } WHERE { ?s ?p ?o } ; "
 NAMING = [
@@ -287,16 +295,25 @@ KINDS = {
     "conjunctive": lambda fill: _dataset(fill, ConjunctiveGraph()),
 }
 
+SITUATIONS = [
+    (kind, inplace)
+    for kind in KINDS
+    for inplace in (False, True)
+    if not (kind == "text" and inplace)
+]
+
 
 def _after(module, make, text, how, **options):
     """What a function has after an update, and what the error is."""
 
     def ask(data):
+        data = data.clone() if how == "clone" else data
         run = {
             "data": data.update,
             "impl": data.impl.update,
             "own": lambda given: data.update(given, use_store_provided=False),
             "prepared": lambda given: data.update(prepareUpdate(given)),
+            "clone": data.update,
         }[how]
         try:
             run(f"PREFIX ex: <http://e/> {text}")
@@ -313,33 +330,75 @@ def _before(fill):
     return {"filled": [5, 6], "named only": [6]}.get(fill, [5])
 
 
-@pytest.mark.parametrize("text", [*DELETING, *AS_THE_STANDARD])
+@pytest.mark.parametrize("text", FOR_ALL)
 @pytest.mark.parametrize("fill", FILLS)
-@pytest.mark.parametrize("kind", KINDS)
-@pytest.mark.parametrize("inplace", [False, True])
+@pytest.mark.parametrize(("kind", "inplace"), SITUATIONS)
 @pytest.mark.parametrize("inference", ["none", "rdfs"])
-def test_an_update_deletes_only_if_no_other_graph_has_statements(
-    inference, inplace, kind, fill, text
-):
-    if kind == "text" and inplace:
-        pytest.skip("a text cannot be changed")
+def test_an_update_for_all_graphs_is_as_in_pyshacl(inference, kind, inplace, fill, text):
     options = {"inference": inference, "inplace": inplace}
     make = partial(KINDS[kind], fill)
+    expected = _after(pyshacl, make, text, "impl", **options)
     flat = kind == "conjunctive" and not inplace
-    alone = inference == "none" and fill in ("default", "empty")
-    for how in ("impl",) if flat else ("data", "impl", "own", "prepared"):
+    # RDFLib has no CLEAR ALL for a graph that is no dataset.
+    assert flat or expected[1] is None
+    for how in ("impl",) if flat else ("data", "impl", "own", "prepared", "clone"):
+        assert _after(turbo, make, text, how, **options) == expected
+
+
+@pytest.mark.parametrize("ontology", [False, True])
+@pytest.mark.parametrize("text", FOR_THE_DEFAULT_GRAPH)
+@pytest.mark.parametrize("fill", FILLS)
+@pytest.mark.parametrize(
+    ("kind", "inplace"), [each for each in SITUATIONS if each[0] != "conjunctive" or each[1]]
+)
+@pytest.mark.parametrize("inference", ["none", "rdfs"])
+def test_an_update_for_the_default_graph_runs_if_no_other_has_statements(
+    inference, kind, inplace, fill, text, ontology
+):
+    options = {"inference": inference, "inplace": inplace}
+    if ontology:
+        options["ont_graph"] = Graph().parse(data=ONTOLOGY, format="turtle")
+    make = partial(KINDS[kind], fill)
+    alone = inference == "none" and not ontology and fill in ("default", "empty")
+    for how in ("data", "impl", "own", "prepared", "clone"):
         values, error = _after(turbo, make, text, how, **options)
-        if not flat and not alone:
-            # Nothing has run, also not an operation before the one that deletes.
-            assert values == _before(fill)
-            if how != "own" or error:
-                assert error.startswith("ReportableRuntimeError: A function in Python asked")
-        elif flat or text in DELETING:
-            # pySHACL's own update() can lose a deletion in a ConjunctiveGraph.
-            assert (values, error) == _after(pyshacl, make, text, "impl", **options)
-            assert flat or values == DELETING[text]
+        if alone:
+            assert (values, error) == (FOR_THE_DEFAULT_GRAPH[text], None)
+            if "DROP DEFAULT" not in text:
+                assert values == _after(pyshacl, make, text, "impl", **options)[0]
         else:
-            assert (values, error) == (AS_THE_STANDARD[text], None)
+            # Nothing has run, also not an operation before the one that is an error.
+            assert values == _before(fill)
+            assert error.startswith("ReportableRuntimeError: A function in Python asked")
+
+
+@pytest.mark.parametrize("fill", FILLS)
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("inference", ["none", "rdfs"])
+def test_insert_data_and_a_deletion(inference, kind, fill):
+    """RDFLib stops at INSERT DATA in a dataset."""
+    options = {"inference": inference, "inplace": kind == "conjunctive"}
+    make = partial(KINDS[kind], fill)
+    before = [value for value in _before(fill) if value != 5]
+    for text, left in (
+        ("INSERT DATA { ex:z ex:p 8 } ; DELETE DATA { ex:a ex:p 5 }", [*before, 8]),
+        ("CLEAR ALL ; INSERT DATA { ex:z ex:p 8 }", [8]),
+    ):
+        for how in ("data", "impl"):
+            assert _after(turbo, make, text, how, **options) == (left, None)
+
+
+def test_pyshacl_can_lose_a_deletion_in_a_conjunctive_graph():
+    """A difference on purpose: `data.update()` leaves the statement, `data.impl.update()` does not."""
+    make = partial(KINDS["conjunctive"], "default")
+    for module, how, left in (
+        (pyshacl, "data", [5, 7]),
+        (pyshacl, "impl", [7]),
+        (turbo, "data", [7]),
+        (turbo, "impl", [7]),
+    ):
+        text = CHANGED.replace("?s ex:p 7", "ex:z ex:p 7")
+        assert _after(module, make, text, how, inplace=True) == (left, None)
 
 
 @pytest.mark.parametrize("text", NAMING)
@@ -402,12 +461,6 @@ REMOVING = {
     "set": lambda data: data.set((EX.a, EX.p, Literal(9))),
     "set in a named graph": lambda data: data.set((EX.b, EX.p, Literal(9))),
 }
-SITUATIONS = [
-    (kind, inplace)
-    for kind in KINDS
-    for inplace in (False, True)
-    if not (kind == "text" and inplace)
-]
 
 
 def _left(module, make, remove, how, **options):

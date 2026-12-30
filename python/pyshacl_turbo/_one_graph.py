@@ -155,9 +155,9 @@ class OneGraph:
     def update(self, update, prefixes):
         """What to run for an update: the update itself, or one that says it for one graph.
 
-        An update without the name of a graph is for the default graph. So one that deletes is an
-        error if another graph has statements, which are in the one graph too. This is decided for
-        all operations before the first one runs.
+        In pySHACL the default graph of the dataset has the statements of all graphs, so most
+        operations are for all of them. Only what deletes from the default graph itself is an error
+        if another graph has statements. This is decided for all operations before the first runs.
         """
         if isinstance(update, str):
             if not _MAY_DELETE_OR_NAME.search(update):
@@ -172,8 +172,8 @@ class OneGraph:
         operations = translated.algebra
         if any(map(_names_a_graph, operations)):
             self._refuse("an update that names a graph")
-        if any(map(_deletes, operations)) and not self._default_is_all():
-            self._refuse("an update that deletes, which is for the default graph only")
+        if any(map(_is_for_the_default_graph, operations)) and not self._default_is_all():
+            self._refuse("an update that deletes from the default graph only")
         # RDFLib looks for a list of graphs to run ALL, and for DROP of the default graph.
         if not any(operation.name in _WHOLE_GRAPHS for operation in operations):
             return update
@@ -196,9 +196,10 @@ class OneGraph:
         raise ReportableRuntimeError(
             f"A function in Python asked for one graph of a dataset ({request}). This is not "
             "supported yet: the function gets all graphs as one, without their names. "
-            "Queries and patterns without a graph work, and they read all graphs. An update "
-            "without a graph can always add. To use one graph, take your own dataset in the "
-            "function. It does not have what inference and rules added."
+            "Queries and patterns without a graph work, and they read all graphs. INSERT, "
+            "DELETE WHERE, DELETE DATA and CLEAR ALL work too, for all graphs. To use one graph, "
+            "take your own dataset in the function. It does not have what inference and rules "
+            "added."
         )
 
 
@@ -210,7 +211,7 @@ class ContextsOfOneGraph(OneGraph):
     """
 
     def __init__(self, names, *, added=False):
-        # What inference adds is in no list of the graphs, but an update that deletes can miss it.
+        # What inference adds is in no list of the graphs, but it can be in another graph.
         super().__init__(names)
         self._inferred = added
 
@@ -253,9 +254,15 @@ def _names_a_graph(operation):
     )
 
 
-def _deletes(operation):
-    deleting = (*_WHOLE_GRAPHS, "DeleteData", "DeleteWhere")
-    return operation.name in deleting or bool(operation.delete)
+def _is_for_the_default_graph(operation):
+    """Whether an operation deletes from the default graph, and not from the others.
+
+    pySHACL leaves everything at DROP DEFAULT. This is a fault of RDFLib, so here it does what
+    SPARQL says.
+    """
+    if operation.name == "Drop":
+        return operation.graphiri == "DEFAULT"
+    return bool(operation.delete)
 
 
 def _has_graph(part):
