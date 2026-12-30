@@ -60,10 +60,12 @@ import warnings
 from pathlib import Path
 from typing import Any, Callable, Dict, Generator, Iterable, Mapping, Sequence, Tuple, Type, Union
 
-from rdflib import Dataset as rdf_Dataset
-from rdflib import Graph as rdf_Graph
 from rdflib import IdentifiedNode
+
+# From rdflib.graph: rdflib-turbo can serve the names of rdflib, and it takes no other store.
 from rdflib.graph import DATASET_DEFAULT_GRAPH_ID
+from rdflib.graph import Dataset as rdf_Dataset
+from rdflib.graph import Graph as rdf_Graph
 from rdflib.namespace import RDF, NamespaceManager
 from rdflib.plugins.sparql.operators import register_custom_function, unregister_custom_function
 from rdflib.plugins.sparql.sparql import Query, Update

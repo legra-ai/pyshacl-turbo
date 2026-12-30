@@ -13,8 +13,6 @@ import pytest
 from rdflib import Dataset, Graph
 from rdflib.compare import to_canonical_graph
 
-pytestmark = pytest.mark.needs_original(reason="wraps a pyoxigraph store")
-
 PREFIXES = """@prefix ex: <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
