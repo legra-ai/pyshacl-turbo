@@ -229,7 +229,9 @@ class _Asked:
 
     def query(self, text, initBindings):
         graph = self._graph
-        StoreQueries.of(graph).one_graph.check(text, dict(graph.namespaces()), None)
+        one_graph = StoreQueries.of(graph).one_graph
+        if one_graph is not None:
+            one_graph.check(text, dict(graph.namespaces()), None)
         try:
             return self._functions.query(text, dict(graph.namespaces()), initBindings, graph)
         except NotImplementedError:

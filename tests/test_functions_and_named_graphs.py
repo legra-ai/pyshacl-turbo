@@ -1,12 +1,15 @@
 """A function in Python gets a dataset as one graph, so it can't ask for one of its graphs."""
 
+import warnings
+
 import pyoxigraph
 import pyshacl_turbo as turbo
 import pytest
 import rdflib_turbo
 from pyshacl_turbo.graph_abstraction import DataGraph
 from pyshacl_turbo.rule_expand_runner import RuleExpandRunner
-from rdflib import Dataset, Graph, Literal, Namespace
+from rdflib import ConjunctiveGraph, Dataset, Graph, Literal, Namespace
+from rdflib.graph import DATASET_DEFAULT_GRAPH_ID
 from rdflib.plugins.sparql import prepareQuery
 
 EX = Namespace("http://e/")
@@ -106,14 +109,126 @@ def test_all_graphs_together_can_be_read(kind, text, works):
     assert sorted(seen) == [5, 6, 7]
 
 
-@pytest.mark.parametrize("asked", ["graph", "get_context", "graphs", "contexts"])
-@pytest.mark.parametrize("kind", ["graph", *KINDS])
-def test_nothing_changes_without_a_named_graph(kind, asked):
-    if kind == "graph":
-        data = Graph().parse(data=DEFAULT.replace("{", "").replace("}", "."), format="turtle")
+def _of(asked, name):
+    """Whether one graph has the value that ex:a has. Each has a request for one graph."""
+    found = {
+        "FROM": lambda data: data.query(f"SELECT * FROM <{name}> {{ <http://e/a> ?p 5 }}"),
+        "graph": lambda data: data.graph(name).triples((EX.a, EX.p, None)),
+        "get_context": lambda data: data.get_context(name).triples((EX.a, EX.p, None)),
+        "quads": lambda data: data.quads((EX.a, EX.p, None, name)),
+    }[asked]
+    return lambda data, node: Literal(any(True for _ in found(data)))
+
+
+OF = ["FROM", "graph", "get_context", "quads"]
+
+
+@pytest.mark.parametrize("asked", OF)
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_named_graph_without_statements_is_an_error(kind, asked):
+    """The answer of the default graph would let data conform that does not."""
+    data = KINDS[kind](DEFAULT)
+    with pytest.raises(turbo.ReportableRuntimeError, match="your own dataset in the function"):
+        _validate(data, _of(asked, EX.approved))
+    if isinstance(data, Dataset):
+        data.graph(EX.approved)
+        with pytest.raises(turbo.ReportableRuntimeError, match="your own dataset in the function"):
+            _validate(data, _of(asked, EX.approved))
+
+
+@pytest.mark.parametrize("asked", OF)
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_default_graph_has_an_answer_by_its_own_name(kind, asked):
+    function = _of(asked, DATASET_DEFAULT_GRAPH_ID)
+    assert _validate(KINDS[kind](DEFAULT), function)[0]
+    with pytest.raises(turbo.ReportableRuntimeError, match="your own dataset in the function"):
+        _validate(KINDS[kind](NAMED), function)
+
+
+@pytest.mark.parametrize("asked", ["graphs", "contexts"])
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_default_graph_is_the_only_one_in_a_list(kind, asked):
+    lengths = []
+
+    def function(data, node):
+        lengths.extend(map(len, ASKED[asked](data)))
+        return Literal(True)
+
+    assert _validate(KINDS[kind](DEFAULT), function)[0]
+    assert lengths == [4]
+
+
+@pytest.mark.parametrize("asked", ["default_graph", "default_context"])
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_default_graph_itself(kind, asked):
+    lengths = []
+
+    def function(data, node):
+        lengths.append(len(getattr(data, asked)))
+        return Literal(True)
+
+    assert _validate(KINDS[kind](DEFAULT), function)[0]
+    assert lengths == [4]
+    with pytest.raises(turbo.ReportableRuntimeError, match="your own dataset in the function"):
+        _validate(KINDS[kind](NAMED), function)
+
+
+@pytest.mark.parametrize("asked", ["graph", "a new graph", "get_context", "graphs", "contexts"])
+def test_a_graph_without_names_gives_all_its_statements(asked):
+    data = Graph().parse(data=DEFAULT.replace("{", "").replace("}", "."), format="turtle")
+    assert _validate(data, lambda data, node: Literal(bool(ASKED[asked](data))))[0]
+
+
+def _conjunctive(text):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        return ConjunctiveGraph().parse(data=text, format="trig")
+
+
+@pytest.mark.parametrize("asked", OF)
+@pytest.mark.parametrize("text", [NAMED, DEFAULT], ids=["named", "default"])
+@pytest.mark.parametrize("run", ["validate", "rules", "Validator", "RuleExpandRunner"])
+def test_a_conjunctive_graph_is_one_graph_with_each_name(run, text, asked):
+    """pySHACL copies it into a graph without names."""
+    seen = []
+
+    def function(data, node):
+        seen.append(_of(asked, EX.none)(data, node))
+        return Literal(True)
+
+    data = _conjunctive(text)
+    if run in ("validate", "rules"):
+        _validate(data, function, SHAPES if run == "validate" else RULES)
     else:
-        data = KINDS[kind](DEFAULT)
-    assert _validate(data, lambda data, node: Literal(bool(ASKED[asked](data)) or True))[0]
+        runner = turbo.Validator if run == "Validator" else RuleExpandRunner
+        shapes = Graph().parse(data=SHAPES if run == "Validator" else RULES, format="turtle")
+        started = runner(
+            DataGraph.from_rdflib(data), shacl_graph=shapes, options={"advanced": True}
+        )
+        started.shacl_graph.add_shacl_function("http://e/f", function, (False,))
+        started.run()
+    assert seen == [Literal(True)]
+
+
+@pytest.mark.parametrize("asked", OF)
+@pytest.mark.parametrize("rules", [False, True])
+def test_shapes_that_are_compiled_before_know_the_graphs_of_a_text(rules, asked):
+    graph = turbo.ShapesGraph(Graph().parse(data=RULES if rules else SHAPES, format="turtle"))
+    seen = []
+
+    def function(data, node):
+        seen.append(_of(asked, names.pop())(data, node))
+        return seen[-1]
+
+    graph.add_shacl_function("http://e/f", function, (False,))
+    shapes = turbo.compile_shapes(graph, advanced=True)
+    run = shapes.shacl_rules if rules else shapes.validate
+    names = [DATASET_DEFAULT_GRAPH_ID]
+    run(DEFAULT, data_graph_format="trig")
+    assert seen == [Literal(True)]
+    names = [EX.approved]
+    with pytest.raises(turbo.ReportableRuntimeError, match="your own dataset in the function"):
+        run(DEFAULT, data_graph_format="trig")
 
 
 @pytest.mark.parametrize("asked", ["graph", "a new graph", "get_context"])
@@ -140,6 +255,20 @@ def test_ones_own_dataset_can_be_read(runner):
     run.shacl_graph.add_shacl_function("http://e/f", function, (False,))
     run.run()
     assert seen == [[5], [5]]
+
+
+@pytest.mark.parametrize("data", [_conjunctive(NAMED), KINDS["dataset"](DEFAULT)], ids=type)
+def test_a_function_of_the_shapes_that_names_the_only_graph(data):
+    shapes = (
+        SHAPES
+        + """ex:of a sh:SPARQLFunction ; sh:parameter [ sh:path ex:x ] ;
+        sh:ask "ASK FROM <urn:x-rdflib:default> { $x ?p ?o }" ."""
+    )
+
+    def function(data, node):
+        return Literal(bool(list(data.query("SELECT * { ?s a ?t FILTER(<http://e/of>(?s)) }"))))
+
+    assert _validate(data, function, shapes)[0]
 
 
 def test_a_function_of_the_shapes_that_names_a_graph():

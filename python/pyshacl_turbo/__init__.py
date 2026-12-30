@@ -39,6 +39,7 @@ from ._inferred import (
     without_literal_subjects,
 )
 from ._javascript import javascript_available
+from ._one_graph import Given
 from ._profiles import (
     _UNSET,
     ConformanceInfo,
@@ -604,9 +605,16 @@ class CompiledShapes:
         _ontology=None,
         _js=False,
         _exact_terms=False,
+        _given=None,
         conformance=_UNSET,
     ):
         select(conformance, data_graph, retained=self.conformance)
+        if _given is None:
+            _given = Given(
+                data_graph,
+                copied=self._advanced and not inplace,
+                added=_ontology is not None,
+            )
         runtime = _shared_runtime(data_graph)
         if _ontology is not None and runtime is None:
             raise TypeError("Native ontology inoculation requires a native source")
@@ -682,6 +690,9 @@ class CompiledShapes:
             isinstance(data_graph, (Graph, Input)) or is_oxigraph_store(data_graph)
         ):
             raise TypeError("inplace=True requires an RDFLib Graph or pyoxigraph Store")
+        if extensions is not None and _document_source(data_graph):
+            # A function can ask which graphs it has.
+            data_graph = load_from_source(data_graph, rdf_format=data_graph_format)
         dataset_factory = None
         if _prepare_dataset is None:
             _prepare_dataset = self._shared_spec is not None and not self._shared_spec[1]
@@ -705,7 +716,10 @@ class CompiledShapes:
         # Core validation cannot execute rules, so its input relation is unchanged.
         write_data = inplace and self._advanced
 
-        with native_failures(), _running(extensions, data_graph, data, advanced=self._advanced):
+        with (
+            native_failures(),
+            _running(extensions, _given, data_graph, data, advanced=self._advanced),
+        ):
             conforms, report, text, expanded, recursion_warnings = self._native.validate(
                 data.source,
                 data.format,
@@ -916,9 +930,12 @@ class CompiledShapes:
         _return_dataset=False,
         _ontology=None,
         _js=False,
+        _given=None,
         conformance=_UNSET,
     ):
         select(conformance, data_graph, retained=self.conformance)
+        if _given is None:
+            _given = Given(data_graph, copied=not inplace, added=_ontology is not None)
         runtime = _shared_runtime(data_graph)
         inference = inference_mode(inference)
         if _ontology is not None and runtime is None:
@@ -975,13 +992,16 @@ class CompiledShapes:
             isinstance(data_graph, (Graph, Input)) or is_oxigraph_store(data_graph)
         ):
             raise TypeError("inplace=True requires an RDFLib Graph or pyoxigraph Store")
+        if extensions is not None and _document_source(data_graph):
+            # A function can ask which graphs it has.
+            data_graph = load_from_source(data_graph, rdf_format=data_graph_format)
         if staged is not None:
             before, data = staged
         else:
             before = data = _input(data_graph, data_graph_format, direct=True)
         # Staged additions are not the rules' own, so they need the complete expansion.
         additions_only = inplace and isinstance(data_graph, Graph) and staged is None
-        with native_failures(), _running(extensions, data_graph, data, advanced=True):
+        with native_failures(), _running(extensions, _given, data_graph, data, advanced=True):
             expanded, recursion_warnings = self._native.expand(
                 data.source,
                 data.format,
@@ -1092,6 +1112,8 @@ def validate(
             )
         if isinstance(data_graph, str) and data_graph.startswith(("http:", "https:")):
             raise NotImplementedError("Remote SPARQL endpoint input")
+    adds = ont_graph is not None or inference not in (None, False, "", "none")
+    given = Given(data_graph, copied=(advanced or adds) and not inplace, added=adds)
     at_hand = _at_hand(data_graph)
     # Text has no graph of the caller that could change.
     inplace = inplace and (at_hand or _is_multi_data_graph_input(data_graph))
@@ -1136,7 +1158,9 @@ def validate(
             )
         combined = Graph()
         for source in data_graph:
-            source_graph = union(load_from_source(source, rdf_format=data_graph_format))
+            source_graph = load_from_source(source, rdf_format=data_graph_format)
+            given.note(source_graph)
+            source_graph = union(source_graph)
             combined += source_graph
             for prefix, namespace in source_graph.namespaces():
                 combined.bind(prefix, namespace)
@@ -1280,6 +1304,7 @@ def validate(
         _ontology=ontology,
         _js=js,
         _all_references=all_references,
+        _given=given,
     )
     after_callbacks(inference, program)
     borrowed_original = isinstance(data_graph, DataGraph) and data_graph.impl is original
@@ -1352,6 +1377,8 @@ def shacl_rules(
     if shacl_graph is None:
         shacl_graph, shacl_graph_format = data_graph, data_graph_format
     original = data_graph
+    adds = ont_graph is not None or inference not in (None, False, "", "none")
+    given = Given(original, copied=not inplace, added=adds)
     public_input_view = None
     if isinstance(original, DataGraph):
         public_input_view = original
@@ -1506,6 +1533,7 @@ def shacl_rules(
             inference=inference if native_rules else None,
             _ontology=ontology,
             _js=js,
+            _given=given,
             **({"_return_dataset": True} if document else {}),
         )
         after_callbacks(inference, program)
@@ -1582,13 +1610,11 @@ def _has_literal(nodes):
     return any(isinstance(node, Literal) for node in nodes or [])
 
 
-def _running(extensions, given, data, *, advanced):
+def _running(extensions, given, prepared, data, *, advanced):
     """The context of a run, in which code in Python can query the data as with pySHACL."""
     if extensions is None:
         return nullcontext()
-    from ._one_graph import OneGraph, has_named_graphs
-
-    extensions.one_graph = OneGraph(partial(has_named_graphs, given, data))
+    extensions.one_graph = given.one_graph(prepared)
     return extensions.running(data.namespaces, advanced=advanced)
 
 

@@ -154,7 +154,20 @@ class RdfLibDataGraph(DataGraph):
 
     @property  # type: ignore[misc]  # Same read-only reference contract as above.
     def default_graph(self):
-        return self.impl.default_graph if self.is_multi_graph else self.impl
+        if self.is_multi_graph:
+            return self.impl.default_graph
+        if self._one_graph is not None:
+            self._one_graph.default_graph()
+        return self.impl
+
+    @property
+    def default_context(self):
+        # RDFLib keeps a graph of its own for this old name, which the data is not in.
+        return super().default_context if self._one_graph is None else self.default_graph
+
+    @default_context.setter
+    def default_context(self, value):
+        Dataset.default_context.fset(self, value)
 
     @property
     def default_union(self):
@@ -198,8 +211,9 @@ class RdfLibDataGraph(DataGraph):
         if self.is_multi_graph:
             yield from self.impl.quads(quad)
         else:
-            if quad is not None and len(quad) > 3 and quad[3] is not None:
-                self._refuse_one_graph("quads() with a graph")
+            named = quad is not None and len(quad) > 3 and quad[3] is not None
+            if named and self._one_graph is not None:
+                self._one_graph.quads(quad[3], "quads() with a graph", self.impl.identifier)
             triple = (None, None, None) if quad is None else quad[:3]
             for s, p, o in self._view.triples(triple):
                 yield s, p, o, self._view.identifier
@@ -208,7 +222,8 @@ class RdfLibDataGraph(DataGraph):
         if self.is_multi_graph:
             yield from self.impl.graphs(triple)
         else:
-            self._refuse_one_graph("graphs() or contexts()")
+            if self._one_graph is not None:
+                self._one_graph.every_graph()
             yield self.impl
 
     contexts = graphs
@@ -270,21 +285,29 @@ class RdfLibDataGraph(DataGraph):
             query_object, processor, result, initNs, initBindings, use_store_provided, **kwargs
         )
 
-    def _refuse_one_graph(self, request):
-        """Raise an error if this is all graphs of a dataset, as a function in Python gets it."""
+    def update(self, *args, **kwargs):
+        # RDFLib asks a dataset for its default graph, but an update without a name is for all
+        # statements, and what it adds is in the default graph.
+        target = super() if self._one_graph is None else self.impl
+        return target.update(*args, **kwargs)
+
+    @property
+    def _one_graph(self):
+        """What guards requests for one graph, if a function in Python got this as a dataset."""
         queries = StoreQueries.of(self.impl)
-        if queries is not None and queries.one_graph is not None:
-            queries.one_graph.refuse(request)
+        return None if queries is None or self.is_multi_graph else queries.one_graph
 
     def graph(self, identifier=None, base=None):
-        if not self.is_multi_graph:
-            self._refuse_one_graph("graph()")
+        if self._one_graph is not None:
+            self._one_graph.graph(identifier, "graph()", self.impl.identifier)
+            return self.impl
         return super().graph(identifier, base)
 
     def get_context(self, identifier):
         if self.is_multi_graph:
             return self.impl.graph(URIRef(identifier))
-        self._refuse_one_graph("get_context()")
+        if self._one_graph is not None:
+            self._one_graph.graph(identifier, "get_context()", self.impl.identifier)
         return self.impl
 
     def with_locked_context(self, identifier):
