@@ -9,6 +9,8 @@ import copy
 
 from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, ConjunctiveGraph, Dataset, Graph
 
+from .rdf import _default_context
+
 _BOTH = ("query", "update")
 
 
@@ -26,7 +28,7 @@ class StoreQueries:
     @classmethod
     def add(cls, graph, functions):
         dataset = isinstance(graph, ConjunctiveGraph)
-        default = graph.default_context.identifier if dataset else DATASET_DEFAULT_GRAPH_ID
+        default = _default_context(graph).identifier if dataset else DATASET_DEFAULT_GRAPH_ID
         for kind in _BOTH:
             setattr(graph.store, kind, cls(graph.store, kind, functions, default))
         return graph

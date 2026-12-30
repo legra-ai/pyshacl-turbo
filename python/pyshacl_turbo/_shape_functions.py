@@ -171,19 +171,19 @@ class ShapeFunctions:
 
         def call(expression, context):
             # A SPARQLError means "no value" here, for this row only. In `run` it is a failure.
-            with _failures(name, besides=(SPARQLError,)):
+            with _failures(f"An argument of the function {name}", besides=(SPARQLError,)):
                 given = _arguments(function, expression)
-                with _failures(name):
-                    value = run(context.ctx.graph, given)
-                if value is None:
-                    raise SPARQLError(f"The function {name} has no value.")
-                return value
+            with _failures(f"The function {name} of the shapes graph"):
+                value = run(context.ctx.graph, given)
+            if value is None:
+                raise SPARQLError(f"The function {name} has no value.")
+            return value
 
         return call
 
 
 @contextmanager
-def _failures(name, besides=()):
+def _failures(what, besides=()):
     """Let a failure of the function reach the caller of the validation.
 
     RDFLib takes a SPARQLError in an expression for "no value" and can lose a KeyError. list() of
@@ -194,9 +194,7 @@ def _failures(name, besides=()):
     except (ReportableRuntimeError, *besides):
         raise
     except Exception as error:
-        raise ReportableRuntimeError(
-            f"The function {name} of the shapes graph failed: {error!r}"
-        ) from error
+        raise ReportableRuntimeError(f"{what} failed: {error!r}") from error
 
 
 def _arguments(function, expression):

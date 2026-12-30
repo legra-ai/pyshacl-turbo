@@ -21,6 +21,7 @@ from pyshacl.rule_expand_runner import RuleExpandRunner as ReferenceRunner
 from pyshacl_turbo.graph_abstraction import DataGraph
 from pyshacl_turbo.rule_expand_runner import RuleExpandRunner
 from rdflib import RDF, SH, SKOS, BNode, Dataset, Graph, Literal, URIRef, plugin
+from rdflib.graph import ReadOnlyGraphAggregate
 from rdflib.plugins.sparql import prepareQuery, prepareUpdate
 from rdflib.plugins.sparql.operators import (
     _CUSTOM_FUNCTIONS,
@@ -1018,7 +1019,7 @@ def test_what_a_function_of_the_program_gives_as_an_argument(given, inside, read
             assert validate()
             assert seen == [(URIRef("http://e/b"),)]
         else:
-            with pytest.raises(turbo.ReportableRuntimeError, match="of the shapes graph failed"):
+            with pytest.raises(turbo.ReportableRuntimeError, match="An argument of the function"):
                 validate()
     finally:
         unregister_custom_function(mine, of_the_program)
@@ -1414,3 +1415,77 @@ def test_an_unknown_option_gives_the_error_of_rdflib(call):
         return Literal(True)
 
     assert _run(function, CALLS["expression"] + ASK)[0]
+
+
+@pytest.mark.parametrize("error", [KeyError("k"), ValueError("v")])
+def test_the_error_names_the_argument_that_failed(error):
+    def fails(_):
+        raise error
+
+    own = URIRef("http://e/own")
+    register_custom_function(own, fails)
+    query = "SELECT * { ?s ?p ?o FILTER(<http://e/of>(<http://e/own>(?s))) }"
+    try:
+        with pytest.raises(turbo.ReportableRuntimeError) as caught:
+            _run(_rows(query), CALLS["expression"] + ASK)
+    finally:
+        unregister_custom_function(own)
+    assert "An argument of the function <http://e/of> failed" in str(caught.value)
+
+
+NOT_KEPT = {
+    "RDFLib's cbd": lambda data: data.impl.cbd(URIRef("http://e/a")),
+    "skolemize": lambda data: data.impl.skolemize(),
+    "pickled": lambda data: pickle.loads(pickle.dumps(data.impl)),
+    "aggregate": lambda data: ReadOnlyGraphAggregate([data.impl]),
+    "sum": lambda data: data.impl + Graph(),
+}
+
+
+@pytest.mark.parametrize("made", NOT_KEPT)
+def test_what_the_documentation_lists_has_no_functions(made):
+    """If one of these gets them, the list in docs/compatibility.md must change."""
+    found = []
+
+    def function(data, _):
+        graph = NOT_KEPT[made](data)
+        found.append(
+            (len(list(graph.query("SELECT * { ?s a ?t }"))), len(list(graph.query(QUERY))))
+        )
+        return Literal(True)
+
+    _run(function, CALLS["expression"] + ASK)
+    assert found[0][0] > 0
+    assert found[0][1] == 0
+
+
+def test_a_graph_that_is_kept_keeps_the_functions():
+    kept = []
+
+    def function(data, _):
+        kept.append(data)
+        return Literal(True)
+
+    _run(function, CALLS["expression"] + ASK)
+    assert len(list(kept[0].query(QUERY))) == 1
+
+
+def test_an_unusable_return_type_is_an_error_only_for_a_call():
+    wrong = ASK.replace("sh:ask", "sh:returnType xsd:integer ; sh:ask")
+    shapes = CALLS["expression"] + wrong
+    assert _run(_rows("SELECT * { ?s ?p ?o }"), shapes)
+    with pytest.raises(Exception, match="returnType"):
+        _run(_rows(QUERY), shapes)
+
+
+@pytest.mark.parametrize("make", [Graph, Dataset])
+def test_a_query_gives_no_deprecation_warning(make):
+    data = make().parse(data=DATA, format="turtle")
+    shapes = turbo.ShapesGraph(
+        Graph().parse(data=PREFIXES + CALLS["expression"] + ASK, format="turtle")
+    )
+    shapes.add_shacl_function(F, _rows(QUERY), (False,))
+    with warnings.catch_warnings(record=True) as found:
+        warnings.simplefilter("always")
+        turbo.validate(data, shacl_graph=shapes, advanced=True)
+    assert not [w for w in found if "pyshacl_turbo" in w.filename and "Dataset" in str(w.message)]

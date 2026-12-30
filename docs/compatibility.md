@@ -219,11 +219,18 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   ([ADR 0052](adr/0052-functions-of-shapes-in-rdflib-queries.md)). This needs
   `advanced=True`. The functions belong to the graph that your function gets. Other graphs
   over the same store have them too, such as those of `get_context()` and `graphs()`, and so
-  do copies by `clone()` and `cbd()`.
-  A graph that you make yourself does not have them: `Graph()`, `data.impl + other`, or
-  the shapes graph. RDFLib then takes the call for an error, so a `FILTER` finds nothing,
-  **without a message**. The same goes for `evalQuery(data, …)` of RDFLib, and for
-  `data.query(…, use_store_provided=False)`. In pySHACL these work.
+  do copies by `data.clone()` and `data.cbd()`. A graph that you keep after the validation
+  keeps them.
+  These do not have them:
+
+  - a graph that you make yourself, such as `Graph()`, `data.impl + other` or a
+    `ReadOnlyGraphAggregate`, and the shapes graph
+  - what RDFLib makes of `data.impl`: `cbd()` and `skolemize()`
+  - a graph that was pickled
+  - a query by `evalQuery(data, …)` or with `use_store_provided=False`
+
+  RDFLib then takes the call for an error, so a `FILTER` finds nothing, **without a
+  message**. In pySHACL these work.
   Query the graph that you got, or a clone of it with your own statements:
 
   ```python
@@ -253,7 +260,12 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   - A function that fails itself ends the validation. In pySHACL, RDFLib can take its error
     for "no value", or lose it.
 
-  A call with the wrong number of arguments gives no value, as in pySHACL. In a query of the
+  An argument that is an error, such as `1/0`, counts for its own row only: the call has no
+  value there, and the other rows stay. An argument that fails, such as a function of your
+  own that raises a `KeyError`, ends the validation. RDFLib itself takes a `TypeError` of
+  such a function for "no value".
+  A function with a `sh:returnType` that cannot be used is an error only when a query names
+  it. A call with the wrong number of arguments gives no value, as in pySHACL. In a query of the
   shapes, such as `sh:sparql`, it is a `RuntimeError` here, and no value in pySHACL.
 - `pyshacl_turbo.graph_abstraction` exposes live `DataGraph` and `RdfLibDataGraph`
   adapters for RDFLib Graph and Dataset inputs, preserving caller stores and
