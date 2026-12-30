@@ -310,6 +310,9 @@ class RdfLibDataGraph(DataGraph):
                     result.bind(prefix, namespace)
             else:
                 result = native.copy()
+                if self.is_multi_graph:
+                    # A copy has forgotten which graph is the default one.
+                    result.default_graph = result.graph(native.default_graph.identifier)
             return DataGraph.from_rdflib(result)
         if destination is not None:
             result = destination

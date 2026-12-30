@@ -10,7 +10,7 @@ and rules use it like the caller's own graph. Only facts that RDF allows are wri
 """
 
 from rdflib import BNode, Literal, URIRef
-from rdflib.graph import Dataset, Graph
+from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, Dataset, Graph
 from rdflib.namespace import XSD, NamespaceManager
 from rdflib_turbo import DirectionalLiteral, TripleTerm
 
@@ -126,9 +126,38 @@ class LiteralSubjects:
         graph = self._graph(result)
         for name, *triple in self._found(graph) - self._before:
             if isinstance(graph, Dataset):
-                graph.get_context(name or graph.default_graph.identifier).remove(tuple(triple))
+                graph.get_context(name or DATASET_DEFAULT_GRAPH_ID).remove(tuple(triple))
             else:
                 graph.remove(tuple(triple))
+
+
+class OwnDefaultGraph:
+    """Puts what rules add in the graph that the caller has made the default one of a dataset.
+
+    The engine adds it to the graph without a name.
+    """
+
+    def __init__(self, data):
+        graph = LiteralSubjects._graph(data)
+        self._name = graph.default_graph.identifier if isinstance(graph, Dataset) else None
+        if self._name == DATASET_DEFAULT_GRAPH_ID:
+            self._name = None
+        self._before = None if self._name is None else self._without_a_name(graph)
+
+    @staticmethod
+    def _without_a_name(graph):
+        return set(graph.get_context(DATASET_DEFAULT_GRAPH_ID))
+
+    def put_right(self, result):
+        """Do so for the result, or for the data that was changed itself."""
+        if self._name is None:
+            return
+        graph = LiteralSubjects._graph(result)
+        without_a_name, own = graph.get_context(DATASET_DEFAULT_GRAPH_ID), graph.graph(self._name)
+        for triple in self._without_a_name(graph) - self._before:
+            own.add(triple)
+            without_a_name.remove(triple)
+        graph.default_graph = own
 
 
 def refuses_literal_subject(error):

@@ -33,6 +33,7 @@ from ._inference import inference_mode
 from ._inferred import (
     InferredData,
     LiteralSubjects,
+    OwnDefaultGraph,
     first_literal_subject,
     refuses_literal_subject,
     without_literal_subjects,
@@ -189,11 +190,11 @@ def _on_selected_shapes(method):
                 raise inference_refused(inference, program)
             program, _js = plain, False
         rules = method.__name__ == "shacl_rules"
-        about_literals = None
-        written = rules or kwargs.get("inplace")
-        native = _shared_runtime(data_graph) is not None
-        if native and written and inference_mode(inference) is not None:
-            about_literals = LiteralSubjects(data_graph)
+        about_literals = own_default = None
+        if (rules or kwargs.get("inplace")) and _shared_runtime(data_graph) is not None:
+            own_default = OwnDefaultGraph(data_graph)
+            if inference_mode(inference) is not None:
+                about_literals = LiteralSubjects(data_graph)
         result = method(
             program,
             data_graph,
@@ -205,6 +206,8 @@ def _on_selected_shapes(method):
         )
         if about_literals is not None:
             about_literals.take_out(result if rules else data_graph)
+        if own_default is not None:
+            own_default.put_right(result if rules else data_graph)
         if program._hidden is not None and isinstance(result, tuple):
             return program._hidden.restore(*result)
         return result
