@@ -2,6 +2,7 @@
 
 from typing import Any, ClassVar
 
+from ._inference import inference_mode
 from ._report import ReportBuilder
 from ._results import NativeResults
 from ._runner import Runner
@@ -78,15 +79,18 @@ class Validator(Runner):
             options[option] = getattr(executor, attribute)
         native = _shared_runtime(target.impl) is not None
         options["conformance"] = self.conformance.requested
-        conforms, report, text = _validate_direct(
-            target.impl,
-            shacl_graph=self.shacl_graph,
-            # Inference on an inferred graph would add more axioms, so a second run adds nothing.
-            inplace=self.inplace if native else not (self._repeated and self._inference),
-            inference=self._inference,
-            _normalize_report_literals=None,
-            **options,
-        )
+        inferred = not native and self._repeated and self._inference
+        with self._functions_run(infers=inference_mode(self._inference) and not inferred):
+            conforms, report, text = _validate_direct(
+                target.impl,
+                shacl_graph=self.shacl_graph,
+                # Inference on an inferred graph would add more axioms, so a second run adds
+                # nothing.
+                inplace=self.inplace if native else not inferred,
+                inference=self._inference,
+                _normalize_report_literals=None,
+                **options,
+            )
         if self._builds_default_report():
             return conforms, report, text
         results = NativeResults(report, text, (self.shacl_graph.graph, target.impl)).results()

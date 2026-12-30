@@ -2,6 +2,7 @@
 
 from typing import Any, ClassVar
 
+from ._inference import inference_mode
 from ._runner import Runner
 from .pytypes import SHACLExecutor
 
@@ -40,12 +41,14 @@ class RuleExpandRunner(Runner):
         }
         options["max_validation_depth"] = self.make_executor().max_validation_depth
         options["conformance"] = self.conformance.requested
-        shacl_rules(
-            target.impl,
-            shacl_graph=self.shacl_graph,
-            inplace=True,
-            advanced=True,
-            inference=None if self._repeated else self._inference,
-            **options,
-        )
+        inference = None if self._repeated else self._inference
+        with self._functions_run(infers=inference_mode(inference)):
+            shacl_rules(
+                target.impl,
+                shacl_graph=self.shacl_graph,
+                inplace=True,
+                advanced=True,
+                inference=inference,
+                **options,
+            )
         return target

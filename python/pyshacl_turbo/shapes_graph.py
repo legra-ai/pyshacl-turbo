@@ -24,6 +24,8 @@ class ShapesGraph(ShapesGraphRegistries):
     ]
 
     _shares_graph = False
+    # Whether a runner has made a copy of the data, so that no caller has that graph.
+    _for_private_data = False
 
     def __init__(self, graph, debug=False, logger=None, *, conformance=_UNSET):
         self._conformance = select(conformance, graph)

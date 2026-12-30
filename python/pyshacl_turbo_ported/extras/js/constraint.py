@@ -14,6 +14,7 @@ from pyshacl_turbo_ported.consts import SH, SH_js, SH_message
 from pyshacl_turbo.compat.errors import ConstraintLoadError
 from pyshacl_turbo.compat.pytypes import GraphLike, SHACLExecutor
 
+from pyshacl_turbo._running import is_deactivated
 from pyshacl_turbo_ported.extras.js.js_executable import JSExecutable
 
 if typing.TYPE_CHECKING:
@@ -71,7 +72,12 @@ class JSConstraint(ConstraintComponent):
                 "JSConstraint must have at least one sh:js predicate.",
                 "https://www.w3.org/TR/shacl-js/#js-constraints",
             )
-        self.js_impls = [JSConstraintImpl(shape.sg, j) for j in js_decls]
+        # Changed in the port: pySHACL runs a deactivated constraint too. "There are no
+        # validation results if the JavaScript-based constraint has true as a value for the
+        # property sh:deactivated" (SHACL-JS, 6.2).
+        self.js_impls = [
+            JSConstraintImpl(shape.sg, j) for j in js_decls if not is_deactivated(shape.sg.graph, j)
+        ]
 
     @classmethod
     def constraint_parameters(cls) -> List[URIRef]:

@@ -2,12 +2,13 @@
 
 import importlib
 import logging
+from contextlib import contextmanager
 
 from rdflib import URIRef
 from rdflib.graph import Dataset, Graph
 from rdflib_turbo import InferenceOutput
 
-from ._callbacks import mentions_javascript
+from ._callbacks import mentions_javascript, warn_about_target_graph
 from ._extensions import javascript_available
 from ._inference import inference_mode
 from ._profiles import _UNSET, select
@@ -62,6 +63,8 @@ class Runner:
         # The inference that is left for validation or the rules themselves.
         self._inference = None
         self._repeated = False
+        # What tells that someone reads the target graph while validation or the rules run.
+        self._target_read = None
         self.ont_graph = ont_graph
         self.data_graph_is_multigraph = data_graph.is_multigraph()
         if isinstance(ont_graph, Dataset):
@@ -85,7 +88,22 @@ class Runner:
 
     @property
     def target_graph(self):
+        if self._target_read is not None:
+            self._target_read.append(True)
         return self._target_graph
+
+    @contextmanager
+    def _functions_run(self, *, infers):
+        """While a function in Python can run. Its caller's own graph has a warning of its own."""
+        self.shacl_graph._for_private_data = not self.inplace
+        self._target_read = read = []
+        try:
+            yield
+        finally:
+            self._target_read = None
+            self.shacl_graph._for_private_data = False
+        if read and infers and not self.inplace:
+            warn_about_target_graph(self._inference)
 
     def _prepare_focus_nodes(self, target):
         if self.options.get("focus_nodes"):

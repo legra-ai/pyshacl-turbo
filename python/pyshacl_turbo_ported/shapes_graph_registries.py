@@ -28,10 +28,11 @@ class ShapesGraphRegistries:
         # Added in the port: what the native engine would have to call back into.
         return bool(self._shacl_functions or self._shacl_target_types or self._use_js)
 
-    def _registered_in_use(self):
+    def _registered_in_use(self, graph=None):
         # Added in the port: the names of the functions and target types from Python that a
-        # shape uses. A node expression calls a function by its name as the predicate.
-        graph = self.graph
+        # shape uses, or that this part of the shapes graph uses. A node expression calls a
+        # function by its name as the predicate.
+        graph = self.graph if graph is None else graph
         return [
             name for name in self._shacl_functions if (None, rdflib.URIRef(name), None) in graph
         ] + [
