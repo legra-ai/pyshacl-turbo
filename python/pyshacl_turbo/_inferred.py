@@ -138,7 +138,10 @@ class OwnDefaultGraph:
     """
 
     def __init__(self, data):
-        graph = LiteralSubjects._graph(data)
+        graph = data
+        while isinstance(graph, DataGraph):
+            graph = graph.impl
+        # A store has no such choice.
         self._name = graph.default_graph.identifier if isinstance(graph, Dataset) else None
         if self._name == DATASET_DEFAULT_GRAPH_ID:
             self._name = None
