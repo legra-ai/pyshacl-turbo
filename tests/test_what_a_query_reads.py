@@ -92,6 +92,35 @@ def test_a_look_at_the_type_of_a_literal_is_seen_everywhere(place, look):
         assert not _sees(QUERIES[place].replace("CONDITION", HARMLESS[look]))
 
 
+# RDFLib has a part of its own for the condition of an OPTIONAL that has none.
+OPTIONALS = {
+    "no condition": ("", False),
+    "harmless": ("FILTER(isIRI(?v))", False),
+    "harmless EXISTS": ("FILTER EXISTS { ?s <http://e/p> ?v }", False),
+    "function": ("FILTER(<http://e/g>(?v))", True),
+    "EXISTS": ("FILTER EXISTS { ?v a ?t }", True),
+    "EXISTS in EXISTS": ("FILTER EXISTS { ?s <http://e/p> ?v FILTER EXISTS { ?v a ?t } }", True),
+    "function in EXISTS": ("FILTER EXISTS { ?s <http://e/p> ?v FILTER(<http://e/g>(?v)) }", True),
+}
+AROUND = {
+    "alone": "OPTIONAL { ?s <http://e/q> ?w CONDITION }",
+    "in EXISTS": "FILTER EXISTS { ?s <http://e/p> ?x OPTIONAL { ?s <http://e/q> ?w CONDITION } }",
+}
+
+
+@pytest.mark.parametrize("around", AROUND)
+@pytest.mark.parametrize("condition", OPTIONALS)
+def test_the_condition_of_an_optional(condition, around, monkeypatch):
+    text, sees = OPTIONALS[condition]
+    query = f"SELECT * {{ {BODY} {AROUND[around].replace('CONDITION', text)} }}"
+    assert _sees(query) == sees
+
+    # This test would notice if the condition were passed over.
+    monkeypatch.setitem(_algebra._FIELDS, "LeftJoin", ({"p1", "p2"}, ()))
+    monkeypatch.setattr(_algebra, "_NOTES", {*_algebra._NOTES, "expr"})
+    assert not _sees(query)
+
+
 @pytest.mark.parametrize("form", ["ASK { BODY }", "CONSTRUCT { ?s a ?v } { BODY }"])
 def test_other_forms_of_queries(form):
     assert not _sees(form.replace("BODY", BODY))
