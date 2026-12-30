@@ -15,6 +15,7 @@ language)``; native blank node identifiers are the RDFLib ones.
 import importlib
 import importlib.util
 import warnings
+from contextlib import nullcontext
 
 from pyshacl_turbo_ported.consts import SH
 from rdflib import BNode, Literal, URIRef
@@ -89,6 +90,8 @@ class ExtensionHost:
         self._functions = {}
         self._custom = None
         self._rules = {}
+        # The prefixes of the data, for the queries of a function in Python.
+        self.namespaces = {}
         # Notes what is read of the data, if statements about literals are missing there.
         self.watch = None
 
@@ -125,9 +128,22 @@ class ExtensionHost:
                 )
 
     # Data
+    def running(self, namespaces, *, advanced):
+        """The context for a validation or expansion with data that has these prefixes."""
+        self.namespaces = namespaces
+        kinds = [SH.SPARQLFunction, SH.JSFunction] if self.js else [SH.SPARQLFunction]
+        if not advanced or not any(_has(self.sg.graph.subjects(RDF.type, k)) for k in kinds):
+            return nullcontext()
+        # This loads RDFLib's SPARQL engine, which takes long.
+        from ._shape_functions import while_running
+
+        return while_running(self.sg, js=self.js)
+
     def data(self, converted):
         """The data graph a callback receives, as pySHACL passes it."""
         graph = decode(converted, {}, preserve_ids=True)
+        for prefix, namespace in self.namespaces.items():
+            graph.bind(prefix, namespace, replace=True)
         if self.watch is not None:
             return WatchedData(graph, self.watch)
         return DataGraph.from_rdflib(graph)

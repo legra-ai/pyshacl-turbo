@@ -213,6 +213,29 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   visible. Ordinary Graph calls continue to read fresh data. Top-level
   `shacl_rules()` results expose RDFLib objects rather than the reference's DataGraph wrapper, with observable
   interface differences. Typed shape/constraint/rule load errors still differ.
+- A function in Python can query the data with the functions of the shapes graph
+  (`sh:SPARQLFunction`, and `sh:JSFunction` with `js=True`) and with the prefixes of the
+  data, as in pySHACL
+  ([ADR 0052](adr/0052-functions-of-shapes-in-rdflib-queries.md)). The functions are in
+  RDFLib's table of functions during a call with `advanced=True` that needs code in Python
+  or JavaScript. In a thread of its own, a query gets the program's own function of
+  that name if there is one, else that of the only validation that runs, else an error.
+  Six differences from pySHACL 0.40.2 are on purpose:
+  - A function gets its parameters only. In pySHACL, a variable of the calling query has
+    its value in the function too, so `ASK { $x a ?t }` is false if the caller uses `?t` for
+    something else. SHACL-AF 5.4 pre-binds the parameters only.
+  - A `sh:select` without a row gives no value. pySHACL gives an empty Python list, which
+    `COALESCE` and `BIND` take for a value. A JavaScript function that returns an RDF term
+    gives that term.
+  - An optional parameter that is left out has no value, as in SHACL-AF 5.2. In pySHACL the
+    call is an error, so a `FILTER` is false.
+  - Afterwards RDFLib's table is as before, also after an error. pySHACL removes a function
+    of the program with the same name, and `RuleExpandRunner` leaves the functions of the
+    shapes there after an error.
+  - Validations that run at the same time each use their own functions. In pySHACL, the
+    last one that started decides what a name means for all.
+  - A function that fails itself ends the validation. In pySHACL, RDFLib can take its error
+    for "no value", or lose it.
 - `pyshacl_turbo.graph_abstraction` exposes live `DataGraph` and `RdfLibDataGraph`
   adapters for RDFLib Graph and Dataset inputs, preserving caller stores and
   graph scopes. `DataGraph(store)` over a pyoxigraph `Store` returns pySHACL's
