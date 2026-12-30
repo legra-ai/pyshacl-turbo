@@ -324,6 +324,16 @@ class RdfLibDataGraph(DataGraph):
             self._one_graph.graph(identifier, "get_context()", self.impl.identifier)
         return self.impl
 
+    def remove_graph(self, g):
+        if self._one_graph is not None:
+            self._one_graph.remove(g, self.impl.identifier)
+        return super().remove_graph(g)
+
+    def remove_context(self, context):
+        if self._one_graph is not None:
+            self._one_graph.remove(context, self.impl.identifier)
+        return super().remove_context(context)
+
     def with_locked_context(self, identifier):
         if not self.is_multi_graph:
             raise ValueError("Cannot create a locked context on a non-dataset graph")

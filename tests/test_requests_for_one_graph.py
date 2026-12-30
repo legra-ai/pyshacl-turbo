@@ -385,6 +385,100 @@ def _outcome_of_option(text):
         return _outcome(turbo, _dataset("default"), "update")
 
 
+def _less(data, *values):
+    other = Graph()
+    for subject, value in values:
+        other.add((subject, EX.p, Literal(value)))
+    data -= other
+
+
+REMOVING = {
+    "remove a pattern": lambda data: data.remove((None, EX.p, None)),
+    "remove from the default graph": lambda data: data.remove((EX.a, EX.p, Literal(5))),
+    "remove from a named graph": lambda data: data.remove((EX.b, EX.p, Literal(6))),
+    "remove all": lambda data: data.remove((None, None, None)),
+    "-=": lambda data: _less(data, (EX.a, 5), (EX.b, 6)),
+    "-= of a named graph": lambda data: _less(data, (EX.b, 6)),
+    "set": lambda data: data.set((EX.a, EX.p, Literal(9))),
+    "set in a named graph": lambda data: data.set((EX.b, EX.p, Literal(9))),
+}
+SITUATIONS = [
+    (kind, inplace)
+    for kind in KINDS
+    for inplace in (False, True)
+    if not (kind == "text" and inplace)
+]
+
+
+def _left(module, make, remove, how, **options):
+    """What a function has after it has removed something, and the kind of its error."""
+
+    def ask(data):
+        target = {"data": data, "impl": data.impl, "clone": data}[how]
+        target = data.clone() if how == "clone" else target
+        try:
+            remove(target)
+        except Exception as error:  # noqa: BLE001 - each error is compared
+            return _values(target), type(error).__name__
+        return _values(target), None
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(REQUESTS, "remove", ask)
+        return _outcome(module, make(), "remove", **options)
+
+
+@pytest.mark.parametrize("removing", REMOVING)
+@pytest.mark.parametrize("fill", FILLS)
+@pytest.mark.parametrize(("kind", "inplace"), SITUATIONS)
+@pytest.mark.parametrize("inference", ["none", "rdfs"])
+def test_what_is_removed_without_a_graph_is_removed_from_all(
+    inference, kind, inplace, fill, removing
+):
+    options = {"inference": inference, "inplace": inplace}
+    make = partial(KINDS[kind], fill)
+    for how in ("data", "impl", "clone"):
+        given = (make, REMOVING[removing], how)
+        assert _left(turbo, *given, **options) == _left(pyshacl, *given, **options)
+
+
+@pytest.mark.parametrize("name", [EX.ng, DEFAULT])
+@pytest.mark.parametrize("remove", ["remove_graph", "remove_context"])
+@pytest.mark.parametrize("fill", FILLS)
+@pytest.mark.parametrize(("kind", "inplace"), SITUATIONS)
+@pytest.mark.parametrize("inference", ["none", "rdfs"])
+def test_a_graph_is_never_removed_with_the_statements_of_others(
+    inference, kind, inplace, fill, remove, name
+):
+    def run(data):
+        graph = name if remove == "remove_graph" else data.get_context(name)
+        getattr(data, remove)(graph)
+
+    options = {"inference": inference, "inplace": inplace}
+    make = partial(KINDS[kind], fill)
+    for how in ("data", "clone"):
+        left = _left(turbo, make, run, how, **options)
+        if left[1] == "ReportableRuntimeError":
+            assert left[0] == _before(fill)
+        else:
+            assert left == _left(pyshacl, make, run, how, **options)
+
+
+@pytest.mark.parametrize("remove", ["remove_graph", "remove_context"])
+@pytest.mark.parametrize("fill", FILLS)
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_graph_with_all_statements_is_not_removed_for_one(kind, fill, remove):
+    """The function has it as `data.impl`, and in pySHACL that is the whole dataset."""
+
+    def run(data):
+        getattr(data, remove)(data.impl)
+
+    left = _left(turbo, partial(KINDS[kind], fill), run, "data", inplace=kind == "conjunctive")
+    if kind == "conjunctive" or fill in ("filled", "named only"):
+        assert left == (_before(fill), "ReportableRuntimeError")
+    else:
+        assert left == ([], None)
+
+
 @pytest.mark.parametrize("inference", ["none", "rdfs"])
 def test_a_description_is_a_graph_of_its_own(inference):
     def ask(data):

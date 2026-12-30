@@ -116,6 +116,10 @@ class OneGraph:
     # quads() with a graph is the same request; only a ConjunctiveGraph makes a difference.
     quads = graph
 
+    def remove(self, graph, same):
+        """Raise an error if a graph is removed, unless it has all statements."""
+        self.graph(graph, "remove_graph() or remove_context()", same)
+
     def default_graph(self):
         """Raise an error if the default graph does not have all statements."""
         self.graph(self._names()[0], "default_graph")
@@ -221,6 +225,10 @@ class ContextsOfOneGraph(OneGraph):
 
     def _is_all(self, name):
         return False
+
+    def remove(self, graph, same):
+        # In pySHACL this leaves all statements, whatever the graph is.
+        self._refuse("remove_graph() or remove_context()")
 
     def quads(self, name, request, same=None):
         self._refuse(request)
