@@ -36,6 +36,7 @@ from ._inferred import (
     LiteralSubjects,
     OwnDefaultGraph,
     first_literal_subject,
+    native_graph,
     refuses_literal_subject,
     without_literal_subjects,
 )
@@ -1200,12 +1201,6 @@ def validate(
                 + text
             )
     native_validation = _shared_runtime(data_graph) is not None
-    if (
-        native_validation
-        and check_dash
-        and (inference not in (None, "none") or ont_graph is not None)
-    ):
-        raise NotImplementedError("Native pre-inference with check_dash_result is not implemented")
     original = data_graph
     dataset_preparation = not advanced and ont_graph is None and inference in (None, "none")
     if caller_shapes:
@@ -1288,7 +1283,12 @@ def validate(
             inference,
             do_owl_imports,
         )
-    if check_dash and inferred is None:
+    if check_dash and native_validation:
+        # The check looks for what is inferred, also if the caller does not want it in the data.
+        data_graph = native_graph(data_graph)
+        if not inplace:
+            data_graph = DataGraph.from_rdflib(data_graph).clone().impl
+    elif check_dash and inferred is None:
         snapshot = _input(data_graph, data_graph_format)
         data_graph = Input(
             snapshot.source,
@@ -1308,6 +1308,10 @@ def validate(
             conformance=info.requested,
             use_shapes=None if all_references else use_shapes,
         )
+    if check_dash:
+        from .conformance import require_test_cases
+
+        require_test_cases(program.graph)
     result = program._validate(
         data_graph,
         data_graph_format=data_graph_format,

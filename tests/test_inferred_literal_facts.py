@@ -164,9 +164,8 @@ def test_prefixed_focus_nodes(kind, node, tmp_path):
     assert _results(outcome) == expected
 
 
-@pytest.mark.needs_original(reason="rdflib-turbo graphs do not support this yet")
 @pytest.mark.parametrize("value", ["x", "wrong"])
-@pytest.mark.parametrize("kind", [kind for kind in KINDS if not kind.startswith("native")])
+@pytest.mark.parametrize("kind", KINDS)
 def test_a_dash_test_case(kind, value, tmp_path):
     text = f"""@prefix dash: <http://datashapes.org/dash#> . {ONTOLOGY} {SHAPES["target"]}
       ex:a ex:p "x" .

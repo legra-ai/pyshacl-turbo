@@ -105,6 +105,14 @@ def _unwrapped(data):
     return data
 
 
+def native_graph(data):
+    """A graph or store of rdflib-turbo as a graph."""
+    from rdflib_turbo import Dataset as NativeDataset
+
+    data = _unwrapped(data)
+    return data if isinstance(data, Graph) else NativeDataset(store=data)
+
+
 class LiteralSubjects:
     """Takes what inference said about literals out of a graph or store of rdflib-turbo.
 
@@ -113,14 +121,7 @@ class LiteralSubjects:
     """
 
     def __init__(self, data):
-        self._before = set(self._patterns(self._graph(data)))
-
-    @staticmethod
-    def _graph(data):
-        from rdflib_turbo import Dataset as NativeDataset
-
-        data = _unwrapped(data)
-        return data if isinstance(data, Graph) else NativeDataset(store=data)
+        self._before = set(self._patterns(native_graph(data)))
 
     @staticmethod
     def _patterns(graph, names="?g ?s ?p ?o"):
@@ -141,7 +142,7 @@ class LiteralSubjects:
 
     def take_out(self, result):
         """Take out what is new in the result, or in the data that was changed itself."""
-        graph = self._graph(result)
+        graph = native_graph(result)
         if self._before:
             new = set(self._patterns(graph)) - self._before
         else:
@@ -172,7 +173,7 @@ class OwnDefaultGraph:
         """Do so for the result, or for the data that was changed itself."""
         if self._name is None:
             return
-        graph = LiteralSubjects._graph(result)
+        graph = native_graph(result)
         without_a_name, own = graph.get_context(DATASET_DEFAULT_GRAPH_ID), graph.graph(self._name)
         for triple in self._without_a_name(graph) - self._before:
             own.add(triple)
