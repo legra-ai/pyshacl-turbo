@@ -555,7 +555,7 @@ def test_the_watch_notes_what_could_show_a_missing_statement():
 )
 def test_a_query_that_can_see_the_class_of_a_literal(query, sees):
     readers = Readers(Graph(), {RDFS.Resource})
-    assert readers.matches(query, {"rdfs": str(RDFS)}, None) is sees
+    assert readers.look(query, {"rdfs": str(RDFS)})[0] is sees
 
 
 @pytest.mark.parametrize(

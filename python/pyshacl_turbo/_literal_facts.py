@@ -14,6 +14,7 @@ that before validation, and always on the safe side:
 
 import re
 from itertools import product
+from math import prod
 
 from rdflib import BNode, Literal, URIRef, Variable
 from rdflib.graph import Dataset
@@ -102,6 +103,10 @@ _NAMES_ONLY = {
 _SHAPES = {SH.NodeShape, SH.PropertyShape}
 _THIS = Variable("this")
 _PATH = re.compile(r"[$?]PATH\b")
+# Each combination of what the prefixes of a query can mean needs a look of its own.
+_MOST_MEANINGS = 16
+# How many queries of functions are remembered with what was found, in one validation.
+_MOST_REMEMBERED = 1024
 
 
 class Readers:
@@ -122,6 +127,8 @@ class Readers:
             for kind in (SH.SPARQLFunction, SH.JSFunction, SH.Function)
             for function in self._graph.subjects(RDF.type, kind)
         }
+        # What a query of a function can match, by its text and what its names mean.
+        self._looked_at = {}
         self._components = {}
         for component in self._graph.subjects(RDF.type, SH.ConstraintComponent):
             for parameter in self._graph.objects(component, SH.parameter):
@@ -216,43 +223,80 @@ class Readers:
             for prefix, namespaces in self._prefixes.items()
             if f"{prefix}:" in text
         ]
+        if prod(map(len, meanings)) > _MOST_MEANINGS:
+            return "a query cannot be read beforehand"
         found = [
-            self._judged(text, dict(prefixes), None, literal, waiting)
+            self._judged(_translated(text, dict(prefixes), None), literal, waiting)
             for prefixes in product(*meanings)
         ]
         return next(filter(None, found), None)
 
-    def _judged(self, text, prefixes, base, literal, waiting):
-        """What a query with these names can match, in words, or None."""
-        # Only this needs RDFLib's SPARQL parser, which takes long to load.
-        from rdflib.plugins.sparql.algebra import translateQuery
-        from rdflib.plugins.sparql.parser import parseQuery
+    def _judged(self, query, literal, waiting, known=frozenset()):
+        """What a translated query can match, in words, or None.
 
-        try:
-            algebra = translateQuery(parseQuery(text), base, prefixes).algebra
-        except Exception:  # noqa: BLE001 - whatever RDFLib cannot read, we cannot judge
+        `known` are variables that have no literal as their value.
+        """
+        if query is None:
             return "a query cannot be read beforehand"
-        found = None
         try:
-            for part in parts(algebra):
-                if part.name == "Function":
-                    if part.iri in self._functions:
-                        waiting.append((part.iri, True))
-                    elif _gets_the_data(part.iri):
-                        return "a query calls a function that can read the data"
-                elif part.name == "BGP" and self._matches(part.triples, literal):
-                    found = found or "a query can match the type of a literal"
+            # All of it has to be known before any of it is used.
+            found = list(parts(query.algebra, (known,)))
         except UnknownPart:
             return "a query cannot be judged beforehand"
-        return found
+        return self._judged_parts(found, literal, waiting)
 
-    def matches(self, text, prefixes, base):
+    def _judged_parts(self, found, literal, waiting):
+        reason = None
+        for part, beside in found:
+            if part.name == "Function":
+                if part.iri in self._functions:
+                    waiting.append((part.iri, True))
+                elif part.iri in _get_the_data():
+                    return "a query calls a function that can read the data"
+            elif reason or part.name != "BGP":
+                continue
+            elif self._matches(part.triples, literal, self._known(beside)):
+                reason = "a query can match the type of a literal"
+        return reason
+
+    def _known(self, beside):
+        """The variables that are no literal in all that stands beside a part."""
+        return frozenset().union(*map(self._bound, beside))
+
+    def look(self, text, prefixes, base=None, known=frozenset()):
         """Whether a query of a function in Python can match a missing statement.
 
-        Its names mean what the function says, whatever the shapes call them.
+        Its names mean what the function says, whatever the shapes call them. Also returns the
+        translated query if this was the first look at it, so that RDFLib need not read it again.
+        It can be used once only: RDFLib keeps values in it while it runs.
         """
-        called = []
-        return self._judged(text, prefixes, base, True, called) is not None or bool(called)
+        key = text, tuple(prefixes.items()), base, known, _get_the_data()
+        query = None
+        if key not in self._looked_at:
+            query, called = _translated(text, prefixes, base), []
+            if len(self._looked_at) >= _MOST_REMEMBERED:
+                self._looked_at.clear()
+            sees = self._judged(query, True, called, known) is not None or bool(called)
+            self._looked_at[key] = sees
+            return sees, query
+        return self._looked_at[key], None
+
+    def _bound(self, part):
+        """The variables that have a value in every row of this part, and never a literal."""
+        if isinstance(part, frozenset):
+            return part
+        if part.name == "BGP":
+            found = self._no_literals([self._simpler(*triple) for triple in part.triples])
+            return frozenset(name for name in found if isinstance(name, Variable))
+        if part.name == "Join":
+            return self._bound(part.p1) | self._bound(part.p2)
+        if part.name == "Union":
+            return self._bound(part.p1) & self._bound(part.p2)
+        if part.name in ("LeftJoin", "Minus"):
+            return self._bound(part.p1)
+        if part.name in ("Filter", "Extend", "Graph"):
+            return self._bound(part.p)
+        return frozenset()
 
     def follows(self, subject, path, value):
         """Whether this path of a function in Python can go by a missing statement."""
@@ -290,15 +334,19 @@ class Readers:
             path = steps[0] if len(steps) == 1 else SequencePath(*steps)
         return subject, path, value
 
-    def _matches(self, triples, literal):
+    def _no_literals(self, triples):
+        """The subjects that are no literal: inference would have said more about that one."""
+        return {
+            subject
+            for subject, predicate, value in triples
+            if (isinstance(predicate, URIRef) and predicate not in _ABOUT_LITERALS)
+            or (predicate == RDF.type and self._is_other_class(value))
+        }
+
+    def _matches(self, triples, literal, known=frozenset()):
         """Whether a basic graph pattern can match a statement about a literal."""
-        # Inference would have said more about a literal that has another class or property.
-        no_literal = set() if literal else {_THIS}
         triples = [self._simpler(*triple) for triple in triples]
-        for subject, predicate, value in triples:
-            other = isinstance(predicate, URIRef) and predicate not in _ABOUT_LITERALS
-            if other or (predicate == RDF.type and self._is_other_class(value)):
-                no_literal.add(subject)
+        no_literal = self._no_literals(triples) | known | (set() if literal else {_THIS})
         return any(
             not isinstance(subject, URIRef)
             and subject not in no_literal
@@ -356,12 +404,26 @@ def _names(path):
     return set(_ABOUT_LITERALS)
 
 
-def _gets_the_data(function):
-    """Whether a function that the program registered with RDFLib gets more than its arguments."""
+def _get_the_data():
+    """The functions that the program registered with RDFLib and that get more than arguments."""
     from rdflib.plugins.sparql.operators import _CUSTOM_FUNCTIONS
 
     # RDFLib registers its casts in the same way.
-    return function not in XSD and _CUSTOM_FUNCTIONS.get(function, (None, False))[1]
+    return frozenset(
+        name for name, (_, raw) in _CUSTOM_FUNCTIONS.items() if raw and name not in XSD
+    )
+
+
+def _translated(text, prefixes, base):
+    """The query as RDFLib runs it, or None if RDFLib cannot read it."""
+    # Only this needs RDFLib's SPARQL parser, which takes long to load.
+    from rdflib.plugins.sparql.algebra import translateQuery
+    from rdflib.plugins.sparql.parser import parseQuery
+
+    try:
+        return translateQuery(parseQuery(text), base, prefixes)
+    except Exception:  # noqa: BLE001 - whatever RDFLib cannot read, we cannot judge
+        return None
 
 
 class Watch:
@@ -388,15 +450,22 @@ class Watch:
         ):
             self._ask()
 
-    def query(self, text, prefixes, base, processor):
-        # Its initBindings need no look: a variable already counts as anything. A prepared query
-        # has names of its own, and another processor its own rules, so they can't be judged.
-        # The program can also give RDFLib its own evaluation of a pattern.
+    def query(self, query, prefixes, base, bindings, processor):
+        """Look at a query, and return what RDFLib has to run."""
         from rdflib.plugins.sparql import CUSTOM_EVALS
 
-        known = isinstance(text, str) and processor == "sparql" and not CUSTOM_EVALS
-        if not known or self._readers.matches(text, prefixes, base):
+        # A prepared query has names of its own, another processor its own rules, and the
+        # program can give RDFLib its own evaluation of a pattern. None of these can be judged.
+        if not isinstance(query, str) or processor != "sparql" or CUSTOM_EVALS:
             self._ask()
+            return query
+        no_literals = (n for n, v in (bindings or {}).items() if isinstance(v, (URIRef, BNode)))
+        sees, translated = self._readers.look(
+            query, prefixes, base, frozenset(map(Variable, no_literals))
+        )
+        if sees:
+            self._ask()
+        return translated or query
 
     def anything(self):
         self.seen = True
@@ -475,10 +544,19 @@ class WatchedData(RdfLibDataGraph):
         return own["impl"].subject_objects(predicate, unique=unique)
 
     def query(
-        self, query_object, processor="sparql", result="sparql", initNs=None, *args, **kwargs
+        self,
+        query_object,
+        processor="sparql",
+        result="sparql",
+        initNs=None,
+        initBindings=None,
+        *args,
+        **kwargs,
     ):
         own = object.__getattribute__(self, "__dict__")
         # As in RDFLib, initNs replaces the prefixes of the graph.
         prefixes = initNs or dict(own["impl"].namespaces())
-        own["_watch"].query(query_object, prefixes, kwargs.get("base"), processor)
-        return own["impl"].query(query_object, processor, result, initNs, *args, **kwargs)
+        query = own["_watch"].query(
+            query_object, prefixes, kwargs.get("base"), initBindings, processor
+        )
+        return own["impl"].query(query, processor, result, initNs, initBindings, *args, **kwargs)

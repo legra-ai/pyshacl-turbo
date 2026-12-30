@@ -80,7 +80,7 @@ QUERIES = {name: f"SELECT * {{ {BODY} {text} }}" for name, text in CONDITIONS.it
 
 def _sees(query, shapes=FUNCTION):
     readers = Readers(Graph().parse(data=PREFIXES + shapes, format="turtle"), {RDFS.Resource})
-    return readers.matches(query, {}, None)
+    return readers.look(query, {})[0]
 
 
 @pytest.mark.parametrize("look", LOOKS)
@@ -144,7 +144,7 @@ def _algebra_of(query="SELECT * { ?s <http://e/p> ?v FILTER EXISTS { ?s <http://
 
 
 def _part(algebra, name):
-    return next(part for part in _algebra.parts(algebra) if part.name == name)
+    return next(part for part, _ in _algebra.parts(algebra) if part.name == name)
 
 
 def _unknown_part(algebra):
