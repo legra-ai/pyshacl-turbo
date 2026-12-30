@@ -1,183 +1,286 @@
 """The functions of a shapes graph, for the queries of functions in Python.
 
 The engine runs a `sh:SPARQLFunction` itself. A function in Python queries a graph of RDFLib, which
-finds functions in one table for the whole process. Like pySHACL, a validation puts its functions
-there while it runs. Validations that run at the same time can give one name different meanings, so
-each entry of the table looks up the functions of the validation that is making the call.
+finds functions in one table for the whole process. pySHACL puts its functions there while it
+validates, where other threads, and the engine, find them too. Here that table stays as it is:
+RDFLib's translation of a query has an expression for each call, with the Python function that
+evaluates it, and the expressions that call a function of the shapes get another one.
 """
 
+import re
+from collections import OrderedDict
 from contextlib import contextmanager
-from contextvars import ContextVar
+from functools import cache, partial
 from threading import Lock
-from typing import ClassVar
+from types import MethodType
 
-from rdflib import RDF, SH
-from rdflib.plugins.sparql import operators
-from rdflib.plugins.sparql.sparql import SPARQLError
+import rdflib
+from rdflib import RDF, SH, URIRef
+from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, Dataset, Graph
+from rdflib.plugins.sparql.algebra import translateQuery, translateUpdate
+from rdflib.plugins.sparql.evaluate import evalQuery
+from rdflib.plugins.sparql.operators import Function
+from rdflib.plugins.sparql.parser import parseQuery, parseUpdate
+from rdflib.plugins.sparql.parserutils import CompValue
+from rdflib.plugins.sparql.processor import SPARQLResult
+from rdflib.plugins.sparql.sparql import Query, SPARQLError, Update
+from rdflib.plugins.sparql.update import evalUpdate
+from rdflib.term import Node
 
+from ._store_queries import StoreQueries
 from .errors import ReportableRuntimeError
 
-# The functions of the validations that are running here: of one that a function of another one
-# started, and of that other one, in this order.
-_CURRENT = ContextVar("functions of the running validations", default=())
+# pyparsing can fail if the first query of a kind runs in two threads at once.
 _LOCK = Lock()
+# These say "perhaps" too often, but never "no" if the parser finds a call. SPARQL has only these
+# four spaces, and RDFLib ends a keyword at any character that is not in `_KEYWORD`.
+_PREFIX = re.compile(r"PREFIX[ \t\r\n]+([^ \t\r\n:#]*):[ \t\r\n]*<([^<>]*)>", re.IGNORECASE)
+_IRI = re.compile(r"<([^<>]*)>")
+_NO_NAME = r""" \t\r\n<>(){}\[\],;|/^!+*=&"'#?$@~`"""
+_SHORT = re.compile(f"([^{_NO_NAME}:]*):([^{_NO_NAME}]*)")
+_KEYWORD = "[A-Za-z0-9_$]"
+_WORDS = re.compile(rf"(?<!{_KEYWORD})(?:PREFIX|BASE)(?!{_KEYWORD})|\\", re.IGNORECASE)
 
 
-class _Entry:
-    """What RDFLib's table has for one name, as long as a validation uses it."""
+class ShapeFunctions:
+    """The functions that the queries of one validation find, besides those of the program."""
 
-    in_table: ClassVar = {}
+    def __init__(self, shapes_graph, *, js, around=None):
+        with _LOCK:
+            _check_rdflib()
+        # Shapes can have many functions, and a query names few. So a function is prepared when a
+        # query names it. A validation that a function starts also finds those around it.
+        self._makers = dict(around._makers) if around else {}
+        self._prepared = {}
+        nodes = shapes_graph.graph.subjects
+        if js:
+            for node in nodes(RDF.type, SH.JSFunction):
+                self._makers[node] = partial(self._in_javascript, node, shapes_graph)
+        for node in nodes(RDF.type, SH.SPARQLFunction):
+            self._makers[node] = partial(self._in_sparql, node, shapes_graph)
 
-    def __init__(self, name):
-        self.name = name
-        self.users = []
-        self.of_the_program = None
+    def _named(self, name):
+        """What RDFLib has to call for this name, or None if it is not one of these functions."""
+        if name not in self._makers:
+            return None
+        if name not in self._prepared:
+            self._prepared[name] = self._makers[name]()
+        return self._prepared[name]
 
-    def __call__(self, expression, context):
-        for functions in _CURRENT.get():
-            if self.name in functions:
-                return functions[self.name](expression, context)
-        # Another thread, of the program or started by a function.
-        if self.of_the_program is not None:
-            return _as_rdflib(*self.of_the_program, expression, context)
-        users = self.users[:]
-        if len(users) == 1:
-            return users[0][self.name](expression, context)
-        raise ReportableRuntimeError(
-            f"A query in a thread of its own calls {self.name.n3()}, and several validations "
-            "with a function of that name are running. Run the query in the thread in which "
-            "your function was called, or in a copy of its context (contextvars.copy_context)."
-        )
+    def query(self, store, query, prefixes, bindings, graph, *, base=None, **options):
+        """The result of a query that calls one of these functions, for StoreQueries."""
+        if isinstance(query, str):
+            self._require_a_call(query, prefixes, base)
+            query = translateQuery(parseQuery(query), base, prefixes)
+        query = self._with_calls(query, Query)
+        with _answered_here():
+            return SPARQLResult(evalQuery(_graph(store, graph), query, bindings, base))
 
-    @classmethod
-    def add(cls, name, functions):
-        entry = cls.in_table.setdefault(name, cls(name))
-        entry.users.append(functions)
-        found = operators._CUSTOM_FUNCTIONS.get(name)
-        if found is None or found[0] is not entry:
-            # What the program has registered, also since an earlier validation started.
-            entry.of_the_program = found
-            operators._CUSTOM_FUNCTIONS[name] = (entry, True)
+    def update(self, store, update, prefixes, bindings, graph, **options):
+        """The same for an update."""
+        if isinstance(update, str):
+            self._require_a_call(update, prefixes)
+            update = translateUpdate(parseUpdate(update), initNs=prefixes)
+        update = self._with_calls(update, Update)
+        with _answered_here():
+            return evalUpdate(_graph(store, graph), update, bindings)
 
-    @classmethod
-    def remove(cls, name, functions):
-        entry = cls.in_table.get(name)
-        if entry is None:
+    def _require_a_call(self, text, prefixes, base=None):
+        """Leave a text to RDFLib if it cannot call one of the functions.
+
+        RDFLib would read it again if only its translation told so, which takes most of the time.
+        """
+        declared = _PREFIX.findall(text)
+        if base or len(_WORDS.findall(text)) != len(declared):
+            # A base, an escape, or a comment inside of a declaration: only the parser can tell.
             return
-        entry.users = [user for user in entry.users if user is not functions]
-        if entry.users:
+        if any(URIRef(name) in self._makers for name in _IRI.findall(text)):
             return
-        del cls.in_table[name]
-        found = operators._CUSTOM_FUNCTIONS.get(name)
-        if found is None or found[0] is not entry:
-            # The program has removed it or registered another one, and that stays.
-            return
-        if entry.of_the_program is None:
-            del operators._CUSTOM_FUNCTIONS[name]
-        else:
-            operators._CUSTOM_FUNCTIONS[name] = entry.of_the_program
+        known = [*((prefix or "", name) for prefix, name in prefixes.items()), *declared]
+        for before, local in set(_SHORT.findall(text)):
+            for prefix, namespace in known:
+                # What is before the colon can be more than the prefix, as in `?a-ex:f(?b)`.
+                if before.endswith(prefix) and URIRef(f"{namespace}{local}") in self._makers:
+                    return
+        raise NotImplementedError
 
+    def _with_calls(self, statement, kind):
+        """A copy of a query or update that calls these functions."""
+        found = []
+        if isinstance(statement, kind):
+            algebra = self._copy(statement.algebra, found)
+        if not found:
+            # RDFLib does it.
+            raise NotImplementedError
+        return kind(statement.prologue, algebra)
 
-def _as_rdflib(function, raw, expression, context):
-    """Call a function of the program as RDFLib does."""
-    if raw:
-        return function(expression, context)
-    try:
-        return function(*expression.expr)
-    except TypeError as error:
-        raise SPARQLError(*error.args) from error
+    def _copy(self, part, found):
+        # RDFLib keeps the current row in an expression, and a program can share a prepared query.
+        if isinstance(part, (list, tuple)):
+            return type(part)([self._copy(item, found) for item in part])
+        if not isinstance(part, CompValue):
+            return part
+        copy = type(part).__new__(type(part))
+        # RDFLib's own access looks up the value in the current row.
+        for name, value in dict.items(part):
+            OrderedDict.__setitem__(copy, name, self._copy(value, found))
+        for name, value in vars(part).items():
+            if isinstance(value, MethodType):
+                evaluate = value.__func__
+                if evaluate is Function and (call := self._named(dict.get(part, "iri"))):
+                    found.append(call)
+                    evaluate = call
+                value = MethodType(evaluate, copy)
+            vars(copy)[name] = None if name == "ctx" else self._copy(value, found)
+        return copy
 
+    def _in_sparql(self, node, shapes_graph):
+        from pyshacl_turbo_ported.functions.shacl_function import NoValueError, SPARQLFunction
 
-def while_running(shapes_graph, *, js):
-    """A context in which RDFLib's queries can call the functions of these shapes."""
-    functions = {
-        node: _in_sparql(node, shapes_graph)
-        for node in shapes_graph.graph.subjects(RDF.type, SH.SPARQLFunction)
-    }
-    if js:
-        for node in shapes_graph.graph.subjects(RDF.type, SH.JSFunction):
-            functions.setdefault(node, _in_javascript(node, shapes_graph))
-    return _callable(functions)
+        function = SPARQLFunction(node, shapes_graph)
+        query = function.execute_ask if function.ask else function.execute_select
+
+        def run(graph, given):
+            # Only the parameters are given. pySHACL 0.40.2 gives the variables of the calling query
+            # too, so that `?t` in the function is the `?t` of the caller.
+            try:
+                value = query(_Asked(graph, self), given)
+            except NoValueError:
+                return None
+            # pySHACL 0.40.2 gives an empty list if there is no row.
+            return None if isinstance(value, list) else value
+
+        return self._for_rdflib(function, run)
+
+    def _in_javascript(self, node, shapes_graph):
+        from pyshacl_turbo_ported.extras.js.function import JSFunction
+
+        function = JSFunction(node, shapes_graph)
+
+        def run(graph, given):
+            ordered = [given.get(p.localname) for p in function.get_params_in_order()]
+            value = function.execute(graph, *ordered)
+            return getattr(value, "inner", value)
+
+        return self._for_rdflib(function, run)
+
+    def _for_rdflib(self, function, run):
+        """What RDFLib calls with an expression: `run` gets the graph and the parameters by name."""
+        name = function.node.n3()
+
+        def call(expression, context):
+            # A SPARQLError means "no value" here, for this row only. In `run` it is a failure.
+            with _failures(name, besides=(SPARQLError,)):
+                given = _arguments(function, expression)
+                with _failures(name):
+                    value = run(context.ctx.graph, given)
+                if value is None:
+                    raise SPARQLError(f"The function {name} has no value.")
+                return value
+
+        return call
 
 
 @contextmanager
-def _callable(functions):
-    token = None
-    try:
-        with _LOCK:
-            for name in functions:
-                _Entry.add(name, functions)
-        token = _CURRENT.set((functions, *_CURRENT.get()))
-        yield
-    finally:
-        with _LOCK:
-            for name in functions:
-                _Entry.remove(name, functions)
-        if token is not None:
-            _CURRENT.reset(token)
+def _failures(name, besides=()):
+    """Let a failure of the function reach the caller of the validation.
 
-
-def _in_sparql(node, shapes_graph):
-    from pyshacl_turbo_ported.functions.shacl_function import SPARQLFunction
-
-    function = SPARQLFunction(node, shapes_graph)
-
-    def call(expression, context):
-        # Only the parameters are given. pySHACL 0.40.2 gives the variables of the calling query
-        # too, so that `?t` in the function is the `?t` of the caller.
-        given = _arguments(function, expression, context)
-        run = function.execute_ask if function.ask else function.execute_select
-        with _failures(node):
-            value = run(context.ctx.graph, given)
-        # pySHACL 0.40.2 gives an empty list if there is no row.
-        return _value(None if isinstance(value, list) else value)
-
-    return call
-
-
-def _in_javascript(node, shapes_graph):
-    from pyshacl_turbo_ported.extras.js.function import JSFunction
-
-    function = JSFunction(node, shapes_graph)
-
-    def call(expression, context):
-        given = _arguments(function, expression, context)
-        ordered = [given.get(p.localname) for p in function.get_params_in_order()]
-        with _failures(node):
-            value = function.execute(context.ctx.graph, *ordered)
-        return _value(getattr(value, "inner", value))
-
-    return call
-
-
-@contextmanager
-def _failures(name):
-    """Let a failure of the function itself reach the caller of the validation.
-
-    Within an expression, RDFLib takes a SPARQLError for "no value" and can lose a KeyError.
-    list() of a result loses a TypeError, because it asks for the length first.
+    RDFLib takes a SPARQLError in an expression for "no value" and can lose a KeyError. list() of
+    a result loses a TypeError, and all rows with it, because it asks for the length first.
     """
     try:
         yield
-    except (SPARQLError, KeyError, TypeError) as error:
+    except (ReportableRuntimeError, *besides):
+        raise
+    except Exception as error:
         raise ReportableRuntimeError(
-            f"The function {name.n3()} of the shapes graph failed: {error!r}"
+            f"The function {name} of the shapes graph failed: {error!r}"
         ) from error
 
 
-def _value(value):
-    if value is None:
-        raise SPARQLError("A function of the shapes graph has no value.")
-    return value
-
-
-def _arguments(function, expression, context):
+def _arguments(function, expression):
     """The parameters with a value. The last ones can be left out if they are optional."""
     parameters = function.get_params_in_order()
-    arguments = expression.expr or []
+    # RDFLib has evaluated them, and raises a SPARQLError for a variable without a value.
+    # `expression.expr` would turn a KeyError in one of them into "no arguments".
+    arguments = []
+    if "expr" in expression:
+        arguments = expression["expr"]
+    for argument in arguments:
+        # The error of an expression, such as 1/0, takes the place of its value.
+        if isinstance(argument, SPARQLError):
+            raise argument
+        if argument is None:
+            raise SPARQLError("An argument has no value.")
+        if not isinstance(argument, Node):
+            # From a function of the program.
+            raise TypeError(f"{argument!r} is no term of RDF")
     left_out = parameters[len(arguments) :]
     if len(arguments) > len(parameters) or not all(p.optional for p in left_out):
         raise SPARQLError(f"Wrong number of arguments for {function.node.n3()}.")
-    # RDFLib raises a SPARQLError for an argument without a value.
     pairs = zip(parameters, arguments, strict=False)
-    return {parameter.localname: context[argument] for parameter, argument in pairs}
+    return {parameter.localname: argument for parameter, argument in pairs}
+
+
+class _Asked:
+    """The graph for the query of a function of the shapes, which can call the others."""
+
+    def __init__(self, graph, functions):
+        self._graph, self._functions = graph, functions
+
+    def query(self, text, initBindings):
+        graph = self._graph
+        prefixes = dict(graph.namespaces())
+        try:
+            query = self._functions.query
+            return query(graph.store, text, prefixes, initBindings, graph)
+        except NotImplementedError:
+            return graph.query(text, initBindings=initBindings, use_store_provided=False)
+
+
+@contextmanager
+def _answered_here():
+    """RDFLib would answer again, without these functions, after a NotImplementedError."""
+    try:
+        yield
+    except NotImplementedError as error:
+        raise ReportableRuntimeError(
+            f"A query that calls a function of the shapes graph failed: {error!r}"
+        ) from error
+
+
+def _graph(store, name):
+    """The graph that asked its store. RDFLib gives the name of it, and _Asked itself."""
+    if isinstance(name, Graph):
+        return name
+    if name in ("__UNION__", DATASET_DEFAULT_GRAPH_ID):
+        return Dataset(store, default_union=name == "__UNION__")
+    return Graph(store, name)
+
+
+@cache
+def _check_rdflib():
+    """Fail if a new RDFLib has another form, because its queries would silently find nothing."""
+    name = URIRef("urn:pyshacl-turbo:check")
+    called = []
+
+    def call(expression, context):
+        called.append(expression["expr"])
+        return rdflib.Literal(True)
+
+    functions = object.__new__(ShapeFunctions)
+    functions._makers, functions._prepared = {name: None}, {name: call}
+    graph = StoreQueries.add(Graph().add((name, name, name)), lambda: functions)
+    text = """SELECT ?a { ?s ?p ?o BIND(CALL(1) AS ?a) FILTER(CALL(2) && EXISTS { ?s ?p ?o
+        FILTER(CALL(3)) }) OPTIONAL { ?s ?p ?o FILTER(CALL(4)) } }""".replace("CALL", name.n3())
+    try:
+        rows = [tuple(row) for row in graph.query(text)]
+    except Exception as error:  # noqa: BLE001 - whatever it is, the form is another one
+        rows = error
+    numbers = {argument.toPython() for (argument,) in called}
+    if rows != [(rdflib.Literal(True),)] or numbers != {1, 2, 3, 4}:
+        raise ReportableRuntimeError(
+            f"RDFLib {rdflib.__version__} evaluates queries in a way that this version of "
+            "pyshacl-turbo does not know, so a query of a function in Python cannot call the "
+            f"functions of the shapes graph. Use another version of RDFLib. ({rows!r}, {called!r})"
+        )

@@ -10,6 +10,8 @@ from importlib.util import find_spec
 from rdflib import URIRef
 from rdflib.graph import Dataset, Graph
 
+from ._store_queries import StoreQueries
+
 
 def _native_view(graph):
     while isinstance(graph, DataGraph):
@@ -299,7 +301,13 @@ class RdfLibDataGraph(DataGraph):
         result = merge_graph(result, self.impl)
         for prefix, namespace in self.impl.namespaces():
             result.bind(prefix, namespace)
+        if destination is None:
+            StoreQueries.pass_on(self, result)
         return DataGraph.from_rdflib(result)
+
+    def cbd(self, resource, *, target_graph=None, **options):
+        result = super().cbd(resource, target_graph=target_graph, **options)
+        return StoreQueries.pass_on(self, result) if target_graph is None else result
 
     def register_custom_function(
         self,

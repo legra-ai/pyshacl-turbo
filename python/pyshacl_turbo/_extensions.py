@@ -15,18 +15,23 @@ language)``; native blank node identifiers are the RDFLib ones.
 import importlib
 import importlib.util
 import warnings
-from contextlib import nullcontext
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import cache, partial
 
 from pyshacl_turbo_ported.consts import SH
 from rdflib import BNode, Literal, URIRef
 from rdflib.namespace import RDF, RDFS
 
 from ._literal_facts import WatchedData
+from ._store_queries import StoreQueries
 from .errors import RuleLoadError, ShapeLoadError
 from .graph_abstraction import DataGraph
 from .pytypes import SHACLExecutor
 from .rdf import decode
 
+# The functions of the shapes of the validation or expansion that runs here.
+_AROUND = ContextVar("functions of the running validation", default=None)
 _JS_TYPES = frozenset((SH.JSTarget,))
 
 
@@ -92,6 +97,8 @@ class ExtensionHost:
         self._rules = {}
         # The prefixes of the data, for the queries of a function in Python.
         self.namespaces = {}
+        # The functions of the shapes, for those queries.
+        self._shape_functions = None
         # Notes what is read of the data, if statements about literals are missing there.
         self.watch = None
 
@@ -128,22 +135,36 @@ class ExtensionHost:
                 )
 
     # Data
+    @contextmanager
     def running(self, namespaces, *, advanced):
         """The context for a validation or expansion with data that has these prefixes."""
         self.namespaces = namespaces
+        around = _AROUND.get()
+        # Only a query needs them, and RDFLib's SPARQL engine with them, which takes long to load.
+        find = partial(self._find_shape_functions, around, advanced=advanced)
+        self._shape_functions = cache(find)
+        token = _AROUND.set(self._shape_functions)
+        try:
+            yield
+        finally:
+            _AROUND.reset(token)
+
+    def _find_shape_functions(self, around, *, advanced):
+        """The functions of the shapes that a query can call, or None."""
+        around = around() if around else None
         kinds = [SH.SPARQLFunction, SH.JSFunction] if self.js else [SH.SPARQLFunction]
         if not advanced or not any(_has(self.sg.graph.subjects(RDF.type, k)) for k in kinds):
-            return nullcontext()
-        # This loads RDFLib's SPARQL engine, which takes long.
-        from ._shape_functions import while_running
+            return around
+        from ._shape_functions import ShapeFunctions
 
-        return while_running(self.sg, js=self.js)
+        return ShapeFunctions(self.sg, js=self.js, around=around)
 
     def data(self, converted):
         """The data graph a callback receives, as pySHACL passes it."""
         graph = decode(converted, {}, preserve_ids=True)
         for prefix, namespace in self.namespaces.items():
             graph.bind(prefix, namespace, replace=True)
+        StoreQueries.add(graph, self._shape_functions)
         if self.watch is not None:
             return WatchedData(graph, self.watch)
         return DataGraph.from_rdflib(graph)

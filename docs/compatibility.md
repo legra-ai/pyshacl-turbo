@@ -216,26 +216,44 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 - A function in Python can query the data with the functions of the shapes graph
   (`sh:SPARQLFunction`, and `sh:JSFunction` with `js=True`) and with the prefixes of the
   data, as in pySHACL
-  ([ADR 0052](adr/0052-functions-of-shapes-in-rdflib-queries.md)). The functions are in
-  RDFLib's table of functions during a call with `advanced=True` that needs code in Python
-  or JavaScript. In a thread of its own, a query gets the program's own function of
-  that name if there is one, else that of the only validation that runs, else an error.
-  Six differences from pySHACL 0.40.2 are on purpose:
+  ([ADR 0052](adr/0052-functions-of-shapes-in-rdflib-queries.md)). This needs
+  `advanced=True`. The functions belong to the graph that your function gets. Other graphs
+  over the same store have them too, such as those of `get_context()` and `graphs()`, and so
+  do copies by `clone()` and `cbd()`.
+  A graph that you make yourself does not have them: `Graph()`, `data.impl + other`, or
+  the shapes graph. RDFLib then takes the call for an error, so a `FILTER` finds nothing,
+  **without a message**. The same goes for `evalQuery(data, …)` of RDFLib. In pySHACL this works.
+  Query the graph that you got, or a clone of it with your own statements:
+
+  ```python
+  def is_known(data, node):
+      mine = data.clone()  # not Graph()
+      mine.add((node, RDF.type, EX.Candidate))
+      return Literal(bool(list(mine.query("SELECT * { ?s a ex:Candidate FILTER(ex:known(?s)) }"))))
+  ```
+
+  Seven differences from pySHACL 0.40.2 are on purpose:
   - A function gets its parameters only. In pySHACL, a variable of the calling query has
     its value in the function too, so `ASK { $x a ?t }` is false if the caller uses `?t` for
     something else. SHACL-AF 5.4 pre-binds the parameters only.
-  - A `sh:select` without a row gives no value. pySHACL gives an empty Python list, which
+  - A `sh:select` without a row, or whose result variable is unbound in that row, gives no
+    value. In pySHACL the second is a `KeyError`. Without a row, pySHACL gives an empty Python list, which
     `COALESCE` and `BIND` take for a value. A JavaScript function that returns an RDF term
     gives that term.
   - An optional parameter that is left out has no value, as in SHACL-AF 5.2. In pySHACL the
     call is an error, so a `FILTER` is false.
-  - Afterwards RDFLib's table is as before, also after an error. pySHACL removes a function
-    of the program with the same name, and `RuleExpandRunner` leaves the functions of the
-    shapes there after an error.
-  - Validations that run at the same time each use their own functions. In pySHACL, the
-    last one that started decides what a name means for all.
+  - A function without parameters can be called, as in `ex:now()`. SHACL-AF 5 allows it. In
+    pySHACL the call is an error, and the query can lose its rows.
+  - RDFLib's table of functions stays as it is. pySHACL puts the functions of the shapes
+    there. It removes a function of the program with the same name, and `RuleExpandRunner`
+    leaves the functions of the shapes there after an error.
+  - Validations that run at the same time each use their own functions, also in threads that
+    a function starts. In pySHACL, the last one that started decides what a name means for all.
   - A function that fails itself ends the validation. In pySHACL, RDFLib can take its error
     for "no value", or lose it.
+
+  A call with the wrong number of arguments gives no value, as in pySHACL. In a query of the
+  shapes, such as `sh:sparql`, it is a `RuntimeError` here, and no value in pySHACL.
 - `pyshacl_turbo.graph_abstraction` exposes live `DataGraph` and `RdfLibDataGraph`
   adapters for RDFLib Graph and Dataset inputs, preserving caller stores and
   graph scopes. `DataGraph(store)` over a pyoxigraph `Store` returns pySHACL's

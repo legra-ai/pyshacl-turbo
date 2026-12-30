@@ -3,30 +3,42 @@
 Status: Accepted
 
 The engine evaluates a `sh:SPARQLFunction` itself (ADR 0042). A function, target type
-or constraint component in Python gets the data as a graph of RDFLib, and its queries run in RDFLib. RDFLib looks up
-functions in one table for the whole process, and an unknown function makes a `FILTER` false
-without a message. So the functions of the shapes graph must be in that table while such code
-can run, as in pySHACL.
+or constraint component in Python gets the data as a graph of RDFLib, and its queries run in RDFLib. An unknown
+function makes a `FILTER` false there without a message. So these queries must find the functions
+of the shapes graph, as in pySHACL.
 
-The table has one entry for each name, whatever the number of validations that use it. The
-entry finds the function when it is called:
+pySHACL registers them in the one table of functions that RDFLib has for the whole process. This
+package never changes that table. It belongs to the program: other threads and other validations
+look there, and so does the engine, which refuses a function registered with `raw=True`.
 
-1. the function of the validation that runs in this context, innermost first, for a
-   validation that a function of another validation starts;
-2. the function that the program itself has registered under that name;
-3. the function of the only validation that is running;
-4. otherwise a `ReportableRuntimeError`. A guess could give a wrong answer without a message.
+Instead, the functions belong to the graph that the callback gets:
 
-A query in another thread has no context, so it starts at step 2. A program that uses its own
-function must not notice that a validation runs elsewhere.
+1. RDFLib asks the store of a graph to answer a query or update, and answers it itself after a
+   `NotImplementedError`. The store of that graph has a `query` and an `update` of its own
+   (`StoreQueries`), so each graph over the store has the functions. The classes of the graph and
+   the store stay RDFLib's.
+2. RDFLib's translation of a query has an `Expr` for each call, and its `_evalfn` looks in the
+   table. In a copy of the translation, the calls of the shapes' functions get another `_evalfn`.
+   All other calls keep theirs.
+3. A query that names none of them is left to RDFLib as it is. A function is prepared when a query
+   names it, because shapes can declare many and use few.
 
-The last validation that uses a name puts the program's function back. It leaves the table
-alone if the program has changed the entry in the meantime.
+`clone()` and `cbd()` of the data make a graph with another store, and pass the functions on.
+A graph that the program makes itself does not have them, and RDFLib gives no way to notice that
+without changing its table or its code. The documentation says so, with what to do instead.
+
+A validation that a function starts also finds the functions of the one around it. Its own
+come first.
+
+Step 2 depends on the form of RDFLib's translation. Another form must not lead to queries that
+find nothing, so the first use in a process evaluates a small query with a call in each kind of
+place, and stops with an error that names the version of RDFLib if one of them is missed. CI also
+runs the tests with the newest versions that the package allows.
 
 An error inside such a function must reach the caller. RDFLib treats a `SPARQLError` in an
-expression as "no value", can lose a `KeyError`, and `list()` of a result loses a `TypeError`,
-so those three become a `ReportableRuntimeError`. Only an argument or result without a value
-is an error of the expression.
+expression as "no value", can lose a `KeyError`, and `list()` of a result loses a `TypeError` with
+all rows. So whatever goes wrong between reading the arguments and returning the value becomes a
+`ReportableRuntimeError`. Only an argument or a result without a value is an error of the
+expression, which counts for its row only (SPARQL 1.1, 17.2).
 
-Nothing is registered without `advanced=True`, or if the engine needs no code in Python for
-the validation.
+Nothing of this happens without `advanced=True`. RDFLib's SPARQL engine is loaded only for a query.

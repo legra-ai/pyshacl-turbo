@@ -1,9 +1,16 @@
 """A query of a function in Python calls the functions of the shapes graph, as in pySHACL."""
 
-import contextvars
+import copy
 import importlib
 import importlib.util
+import os
+import pickle
+import random
+import subprocess
+import sys
 import threading
+import warnings
+from collections import Counter
 
 import pyshacl
 import pyshacl_turbo as turbo
@@ -11,16 +18,19 @@ import pytest
 import rdflib_turbo
 from pyshacl.graph_abstraction import DataGraph as ReferenceDataGraph
 from pyshacl.rule_expand_runner import RuleExpandRunner as ReferenceRunner
-from pyshacl_turbo._shape_functions import _Entry
 from pyshacl_turbo.graph_abstraction import DataGraph
 from pyshacl_turbo.rule_expand_runner import RuleExpandRunner
-from rdflib import RDF, SH, Dataset, Graph, Literal, URIRef
+from rdflib import RDF, SH, BNode, Dataset, Graph, Literal, URIRef
+from rdflib.plugins.sparql import prepareQuery, prepareUpdate
+from rdflib.plugins.sparql.algebra import translateQuery
 from rdflib.plugins.sparql.operators import (
     _CUSTOM_FUNCTIONS,
     register_custom_function,
     unregister_custom_function,
 )
-from rdflib.plugins.sparql.sparql import SPARQLError
+from rdflib.plugins.sparql.parser import parseQuery
+from rdflib.plugins.sparql.sparql import Query, SPARQLError
+from upstream_support.process_launch import Popen
 
 F, OF, OTHER = (URIRef(f"http://e/{name}") for name in ("f", "of", "other"))
 PREFIXES = """@prefix ex: <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -57,7 +67,6 @@ def _the_table_is_as_before():
     left = dict(_CUSTOM_FUNCTIONS)
     _CUSTOM_FUNCTIONS.clear()
     _CUSTOM_FUNCTIONS.update(before)
-    assert not _Entry.in_table
     assert set(left) - {OF, OTHER} == set(before)
 
 
@@ -212,17 +221,21 @@ def test_a_function_of_the_shapes_in_javascript(js, tmp_path):
     assert seen == ([[(URIRef("http://e/made"),)]] if js else [[]])
 
 
-def test_without_advanced_nothing_is_registered():
-    names = []
+def test_the_table_of_rdflib_stays_as_it_is():
+    before, seen = dict(_CUSTOM_FUNCTIONS), []
 
     def function(data, _):
-        names.append(OF in _CUSTOM_FUNCTIONS)
+        seen.append(_value(data))
+        assert before == _CUSTOM_FUNCTIONS
         return Literal(True)
 
-    for engine in (pyshacl, turbo):
-        _run(function, CALLS["expression"] + ASK, engine=engine, advanced=False)
     _run(function, CALLS["expression"] + ASK)
-    assert names == [True]
+    assert seen == [Literal(True)]
+
+
+def test_without_advanced_nothing_runs_in_python():
+    for engine in (pyshacl, turbo):
+        _run(pytest.fail, CALLS["expression"] + ASK, engine=engine, advanced=False)
 
 
 def test_a_function_sees_what_rules_have_added():
@@ -302,11 +315,9 @@ def test_an_error_inside_of_a_function_is_not_lost(place, error, monkeypatch):
         raise error
 
     monkeypatch.setattr(SPARQLFunction, "execute_ask", fails)
-    lost = not isinstance(error, OSError)
-    expected = turbo.ReportableRuntimeError if lost else type(error)
-    with pytest.raises(expected) as caught:
+    with pytest.raises(turbo.ReportableRuntimeError) as caught:
         _run(_rows(PLACES[place]), CALLS["expression"] + ASK)
-    assert (caught.value.__cause__ if lost else caught.value) is error
+    assert caught.value.__cause__ is error
 
 
 @pytest.mark.parametrize("error", [ValueError, KeyboardInterrupt, TimeoutError])
@@ -321,23 +332,6 @@ def test_nothing_is_left_after_an_error(error):
         assert OF not in _CUSTOM_FUNCTIONS
 
 
-def test_nothing_is_left_after_an_interruption_at_the_start(monkeypatch):
-    add, added = _Entry.add, []
-
-    def interrupted(name, functions):
-        if added:
-            raise KeyboardInterrupt
-        added.append(name)
-        add(name, functions)
-
-    monkeypatch.setattr(_Entry, "add", interrupted)
-    with pytest.raises(KeyboardInterrupt):
-        _run(_rows(), CALLS["expression"] + FUNCTIONS["calls another"])
-    assert added and not {OF, OTHER} & set(_CUSTOM_FUNCTIONS)
-    monkeypatch.undo()
-    assert _run(_rows(), CALLS["expression"] + ASK)[0]
-
-
 # The function of the program itself, under the same name.
 def _own(*_):
     return Literal("own")
@@ -347,7 +341,7 @@ def _of_raw(expression, context):
     return Literal(len(expression.expr))
 
 
-def _in_a_thread(function, context=None):
+def _in_a_thread(function):
     """Run it in another thread; return its result or error."""
     outcome = []
 
@@ -357,7 +351,7 @@ def _in_a_thread(function, context=None):
         except Exception as error:  # noqa: BLE001 - the test looks at it
             outcome.append(error)
 
-    thread = threading.Thread(target=target if context is None else lambda: context.run(target))
+    thread = threading.Thread(target=target)
     thread.start()
     thread.join(30)
     return outcome[0]
@@ -446,14 +440,8 @@ def test_two_validations_at_the_same_time():
     def validate(name, functions):
         def function(data, _):
             both.wait()
-            own = _value(data)
+            seen[name] = _value(data), _in_a_thread(lambda: _value(data)), _value()
             both.wait()
-            threads = [
-                _in_a_thread(lambda: _value(data)),
-                _in_a_thread(lambda: _value(data), contextvars.copy_context()),
-            ]
-            both.wait()
-            seen[name] = own, *threads
             return Literal(True)
 
         return lambda: _run(function, CALLS["expression"] + functions)
@@ -466,38 +454,250 @@ def test_two_validations_at_the_same_time():
         thread.start()
     for thread in threads:
         thread.join(60)
-    for name, value in (("ask", True), ("never", False)):
-        own, without_context, with_context = seen[name]
-        assert own == with_context == Literal(value)
-        assert isinstance(without_context, turbo.ReportableRuntimeError)
-        assert "several validations" in str(without_context)
+    assert seen == {
+        name: (Literal(value), Literal(value), None)
+        for name, value in (("ask", True), ("never", False))
+    }
 
 
-@pytest.mark.parametrize("place", PLACES)
-def test_the_error_of_a_thread_is_not_lost(place):
-    seen = []
-
-    def inner(data, _):
-        seen.append(_in_a_thread(lambda: list(data.query(PLACES[place]))))
-        return Literal(True)
-
-    def outer(data, _):
-        _run(inner, CALLS["expression"] + NEVER)
-        return Literal(True)
-
-    _run(outer, CALLS["expression"] + ASK)
-    assert isinstance(seen[0], turbo.ReportableRuntimeError)
+OWN_IN_SHAPES = """ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:sparql [
+    sh:select "SELECT $this WHERE { $this ex:p ?v FILTER(<http://e/of>(?v) = 'own') }" ;
+    sh:prefixes ex:O ] . ex:O sh:declare [ sh:prefix "ex" ;
+    sh:namespace "http://e/"^^xsd:anyURI ] ."""
 
 
-def test_a_thread_of_the_only_validation():
+@pytest.mark.parametrize("where", ["inside", "thread"])
+def test_the_function_of_the_program_in_shapes_beside_another_validation(where):
+    """Another validation, that has a function with this name, changes nothing for them."""
+    register_custom_function(OF, _own)
+
+    def own():
+        data, shapes = (Graph().parse(data=PREFIXES + text, format="turtle") for text in OWN)
+        return turbo.validate(data, shacl_graph=shapes, advanced=True)[0]
+
+    OWN = "ex:a ex:p 5 .", OWN_IN_SHAPES
+    with warnings.catch_warnings():
+        # rdflib-turbo before 0.2.76 does not call it. The result has to be the same then too.
+        warnings.simplefilter("ignore")
+        alone, seen = own(), []
+
+        def function(data, _):
+            seen.extend([_value(data), own() if where == "inside" else _in_a_thread(own)])
+            return Literal(True)
+
+        _run(function, CALLS["expression"] + ASK)
+    assert seen == [Literal(True), alone]
+
+
+ALL = "SELECT DISTINCT ?s { ?s <http://e/p> ?o FILTER(<http://e/of>(?s)) }"
+DERIVED = {
+    "data": lambda data: data,
+    "impl": lambda data: data.impl,
+    # Copies of the data itself do not work, as in pySHACL. clone() does.
+    "copy of impl": lambda data: copy.copy(data.impl),
+    "deepcopy of impl": lambda data: copy.deepcopy(data.impl),
+    "clone": lambda data: data.clone(),
+    "cbd": lambda data: data.cbd(URIRef("http://e/a")),
+    "graphs": lambda data: next(iter(data.graphs())),
+    "get_context": lambda data: data.get_context("http://e/any"),
+    "resource": lambda data: data.resource("http://e/a").graph,
+    "same store": lambda data: Graph(data.store, data.impl.identifier),
+    "dataset": lambda data: Dataset(data.store, default_union=True),
+    "graph of a dataset": lambda data: Dataset(data.store).graph(data.impl.identifier),
+    "graphs of a dataset": lambda data: max(Dataset(data.store).graphs(), key=len),
+}
+A_ONLY = [(URIRef("http://e/a"),)]
+
+
+@pytest.mark.parametrize("options", [{}, {"inference": "rdfs"}], ids=["none", "rdfs"])
+@pytest.mark.parametrize("kind", DERIVED)
+def test_graphs_that_come_from_the_data(kind, options):
     seen = []
 
     def function(data, _):
-        seen.append(_in_a_thread(lambda: _value(data)))
+        graph = DERIVED[kind](data)
+        prepared = prepareQuery(ALL)
+        for query in (ALL, prepared, prepared):
+            seen.append(sorted(set(graph.query(query))))
+        seen.append(sorted(set(graph.query(ALL, processor="sparql", result="sparql"))))
+        return Literal(True)
+
+    # Without a literal, which inference with a function in Python can refuse.
+    data = PREFIXES + "ex:a a ex:C ; ex:p ex:b . ex:b ex:p ex:c ."
+    # With inference, everything has a type.
+    functions = ASK.replace("$x a ?t", "$x a <http://e/C>")
+    _run(function, CALLS["expression"] + functions, data=data, **options)
+    assert seen == [A_ONLY] * 4
+
+
+def test_a_graph_of_ones_own_does_not_have_the_functions():
+    """This is documented. RDFLib alone does not tell that a query calls an unknown function."""
+    seen = []
+
+    def function(data, _):
+        own = Graph()
+        for triple in data.impl:
+            own.add(triple)
+        received = data.clone()
+        received.add((URIRef("http://e/c"), URIRef("http://e/p"), Literal(1)))
+        received.add((URIRef("http://e/c"), RDF.type, URIRef("http://e/C")))
+        seen.extend(len(list(graph.query(ALL))) for graph in (own, data.impl + Graph(), received))
         return Literal(True)
 
     _run(function, CALLS["expression"] + ASK)
-    assert seen == [Literal(True)]
+    assert seen == [0, 0, 2]
+
+
+def test_the_graph_looks_as_it_does_without_the_functions():
+    kept = []
+
+    def function(data, _):
+        kept.append(data)
+        return Literal(True)
+
+    for functions in (ASK, ""):
+        _run(function, CALLS["expression"] + functions)
+    with_functions, without = kept
+    assert type(with_functions) is type(without)
+    assert type(with_functions.impl) is Graph
+    assert type(with_functions.store) is type(Graph().store)
+    assert repr(with_functions.impl).replace(with_functions.impl.identifier, "") == repr(
+        without.impl
+    ).replace(without.impl.identifier, "")
+    assert with_functions.impl == Graph(identifier=with_functions.impl.identifier)
+    again = pickle.loads(pickle.dumps(with_functions.impl))
+    assert set(again) == set(with_functions.impl)
+    assert _value(with_functions) == Literal(True)
+    # It has left the validation, so its functions are only those of the program.
+    assert _value(again) is _value(without) is None
+
+
+def test_a_result_that_is_read_later():
+    kept = []
+
+    def function(data, _):
+        kept.extend([data.query(ALL), data])
+        return Literal(True)
+
+    _run(function, CALLS["expression"] + ASK)
+    result, data = kept
+    assert list(result) == list(data.query(ALL)) == A_ONLY
+
+
+def test_an_update_that_calls_a_function():
+    seen = []
+    where = "WHERE { ?s <http://e/p> ?o FILTER(<http://e/of>(?s)) }"
+    update = f"INSERT {{ ?s <http://e/new> 1 }} {where}"
+
+    def function(data, _):
+        for text in (update, prepareUpdate(update.replace("new", "newer"))):
+            data.impl.update(text)
+        data.impl.update("INSERT DATA { <http://e/a> <http://e/newest> 1 }")
+        seen.extend(sorted(p[len("http://e/") :] for p in data.predicates() if "new" in p))
+        return Literal(True)
+
+    _run(function, CALLS["expression"] + ASK)
+    assert seen == ["new", "newer", "newest"]
+
+
+@pytest.mark.parametrize(
+    ("text", "options"),
+    [
+        ("PREFIX x: <http://e/> SELECT DISTINCT ?s { ?s x:p ?o FILTER(x:of(?s)) }", {}),
+        ("prefix : <http://e/> SELECT DISTINCT ?s { ?s :p ?o FILTER(:of(?s)) }", {}),
+        ("PREFIX x: <http://e/o> SELECT DISTINCT ?s { ?s ex:p ?o FILTER(x:f(?s)) }", {}),
+        ("PREFIX x: # here\n <http://e/> SELECT DISTINCT ?s { ?s x:p ?o FILTER(x:of(?s)) }", {}),
+        ("BASE <http://e/> SELECT DISTINCT ?s { ?s <p> ?o FILTER(<of>(?s)) }", {}),
+        ("SELECT DISTINCT ?s { ?s <p> ?o FILTER(<of>(?s)) }", {"base": "http://e/"}),
+        ("SELECT DISTINCT ?s { ?s <http://e/p> ?o FILTER(<http://e/\\u006ff>(?s)) }", {}),
+        ("SELECT DISTINCT ?s { ?s ex:p ?o FILTER(?o=?o&&ex:of(?s)) }", {}),
+        ("SELECT DISTINCT ?s { ?s ex:p ?o FILTER(?o=?o && ex:of\n(?s)) }", {}),
+        ("SELECT DISTINCT ?s { ?s y:p ?o FILTER(y:of(?s)) }", {"initNs": {"y": "http://e/"}}),
+    ],
+    ids=[
+        "prefix",
+        "empty",
+        "in the name",
+        "comment",
+        "base",
+        "option",
+        "escape",
+        "after a sign",
+        "on two lines",
+        "initNs",
+    ],
+)
+def test_each_way_to_write_the_name(text, options):
+    seen = []
+
+    def function(data, _):
+        seen.extend(data.query(text, **options))
+        return Literal(True)
+
+    _run(function, CALLS["expression"] + ASK)
+    assert seen == A_ONLY
+
+
+def test_a_query_without_a_call_is_left_to_rdflib():
+    seen = []
+
+    def function(data, _):
+        for text in ("ASK { ?s ?p <http://e/of> }", "ASK { ?s ?p '<http://e/of>(1)' }", "ASK {}"):
+            seen.append(data.query(text).askAnswer)
+        # What RDFLib refuses stays an error of RDFLib.
+        with pytest.raises(AttributeError):
+            data.query(5)
+        return Literal(True)
+
+    _run(function, CALLS["expression"] + ASK)
+    assert seen == [False, False, True]
+
+
+JS = "sh:parameter [ sh:path ex:x ] ; sh:jsFunctionName"
+BIG = f"""ex:big a sh:JSFunction ; {JS} "jsBig" ; sh:jsLibrary [ sh:jsLibraryURL "big.js" ] ;
+    sh:returnType xsd:boolean ."""
+IN_SPARQL = """ex:S a sh:NodeShape ; sh:targetNode ex:a , ex:b ; sh:sparql [
+    sh:select "SELECT $this ?value WHERE { $this <http://e/p> ?value FILTER(CALL(?value)) }" ] ."""
+THROUGH = f"""ex:of a sh:SPARQLFunction ; {X}
+    sh:select "SELECT (<http://e/big>($x) AS ?r) {{ }}" ."""
+
+
+@pytest.mark.parametrize("engine", [pyshacl, turbo])
+@pytest.mark.parametrize("beside", [False, True], ids=["alone", "beside Python"])
+@pytest.mark.parametrize("called", ["big", "of"])
+def test_shapes_in_sparql_that_call_a_function_in_javascript(called, beside, engine, tmp_path):
+    pytest.importorskip("pyduktape2")
+    (tmp_path / "big.js").write_text("function jsBig($x) { return Number($x.lex) > 6; }")
+    seen = []
+    shapes = IN_SPARQL.replace("CALL", f"<http://e/{called}>") + BIG + THROUGH
+    shapes = shapes.replace('"big.js"', f'"{(tmp_path / "big.js").as_uri()}"^^xsd:anyURI')
+    if beside:
+        shapes += CALLS["expression"].replace("ex:S", "ex:T")
+    query = "SELECT ?o { ?s <http://e/p> ?o FILTER(<http://e/of>(?o)) }"
+    data = PREFIXES + "ex:a ex:p 5 . ex:b ex:p 7 ."
+    _, report, _ = _run(_rows(query, seen), shapes, data=data, engine=engine, use_js=True)
+    assert set(report.objects(None, SH.value)) == {Literal(7)}
+    assert len(list(report.subjects(RDF.type, SH.ValidationResult))) == 1
+    assert seen == ([[(Literal(7),)]] if beside else [])
+
+
+@pytest.mark.parametrize("change", ["Function", "translateQuery", "evalQuery", "store"])
+def test_another_form_in_a_new_rdflib_is_an_error(change, monkeypatch):
+    """This package depends on how RDFLib translates a query. If this test passes and those above
+    fail with an error about the version of RDFLib, adapt ShapeFunctions to the new form."""
+    from pyshacl_turbo import _shape_functions
+
+    if change == "store":
+        # RDFLib does not ask the store of a graph.
+        monkeypatch.setattr("pyshacl_turbo._store_queries._BOTH", ())
+    else:
+        monkeypatch.setattr(_shape_functions, change, lambda *_, **__: None)
+    _shape_functions._check_rdflib.cache_clear()
+    try:
+        with pytest.raises(turbo.ReportableRuntimeError, match="Use another version of RDFLib"):
+            _shape_functions._check_rdflib()
+    finally:
+        _shape_functions._check_rdflib.cache_clear()
 
 
 @pytest.mark.parametrize("inference", [None, "rdfs"])
@@ -531,3 +731,522 @@ def test_a_rule_that_queries_with_the_prefixes_of_the_data():
     query = "SELECT * { ?s ex:p ?o FILTER(ex:of(?s)) }"
     result = _run(_rows(query), CALLS["rule"] + ASK, runner=RuleExpandRunner)
     assert (URIRef("http://e/a"), URIRef("http://e/made"), Literal(True)) in result
+
+
+TWO = (
+    PREFIXES
+    + """ex:a ex:p 5 ; ex:q ex:b , 7 ; ex:r 'x' . ex:b ex:p ex:a ; ex:q 'x' . ex:c ex:r 7 .
+[] ex:blank 1 ; ex:p 7 ; ex:q ex:a ."""
+)
+NODES = (
+    "<http://e/a>",
+    "<http://e/b>",
+    "<http://e/c>",
+    "<http://e/none>",
+    "7",
+    '"x"',
+    "1/0",
+    "?blank",
+)
+NO_VALUE = "no value"
+BLANK = BNode("each parse gives another label")
+
+
+def _both(functions, calls):
+    """What each call gives in a query of a function in Python, and in sh:sparql.
+
+    In the place of the values, it can be the class of the error that ends the validation.
+    """
+    binds = " ".join(
+        f'BIND(COALESCE({call}, "{NO_VALUE}") AS ?v{n})' for n, call in enumerate(calls)
+    )
+    names = " ".join(f"?v{n}" for n in range(len(calls)))
+    # One result for each call, with its number, because a result has one value.
+    unions = " UNION ".join(
+        f'{{ ?blank <http://e/blank> 1 BIND({call} AS ?found) BIND(COALESCE(?found, "{NO_VALUE}") AS ?value) BIND({n} AS ?n) }}'
+        for n, call in enumerate(calls)
+    )
+    found = []
+
+    def function(data, _):
+        query = f"SELECT {names} {{ ?blank <http://e/blank> 1 {binds} }}"
+        found.extend(tuple(row) for row in data.query(query))
+        return Literal(True)
+
+    python = CALLS["expression"] + functions
+    shape = f"""ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:sparql [ sh:message "{{?n}}" ;
+        sh:select \"\"\"SELECT $this ?value ?n {{ {unions} }}\"\"\" ] . {functions}"""
+    try:
+        _run(function, python, data=TWO)
+        in_python = list(found[0])
+    except Exception as error:  # noqa: BLE001 - both have to stop, whatever the class is
+        in_python = type(error).__name__
+    try:
+        report = _run(function, shape, data=TWO)[1]
+        values = {
+            int(str(report.value(result, SH.resultMessage))): report.value(result, SH.value)
+            for result in report.subjects(RDF.type, SH.ValidationResult)
+        }
+        in_sparql = [values[n] for n in range(len(calls))]
+    except Exception as error:  # noqa: BLE001
+        in_sparql = type(error).__name__
+    return tuple(
+        found if isinstance(found, str) else [BLANK if isinstance(v, BNode) else v for v in found]
+        for found in (in_python, in_sparql)
+    )
+
+
+@pytest.mark.parametrize(
+    "select",
+    [
+        "SELECT ?r { OPTIONAL { $x <http://e/none> ?r } }",
+        "SELECT ?r { BIND(1/0 AS ?r) }",
+        "SELECT (1/0 AS ?r) { }",
+    ],
+    ids=["OPTIONAL", "1/0 in BIND", "1/0 in SELECT"],
+)
+def test_a_result_variable_without_a_value(select):
+    function = f'ex:of a sh:SPARQLFunction ; {X}sh:select "{select}" .'
+    call = "<http://e/of>(<http://e/a>)"
+    calls = [call, f"COALESCE({call}, 3)", f"IF(!{call}, 1, 2)", f"{call} || true"]
+    none = Literal(NO_VALUE)
+    in_python, in_sparql = _both(function, calls)
+    assert in_python == in_sparql == [none, Literal(3), none, Literal(True)]
+
+    for query, rows in (
+        (f"SELECT ?s ?v {{ ?s <http://e/p> ?o BIND({call} AS ?v) FILTER(!bound(?v)) }}", 3),
+        (f"SELECT ?s {{ ?s <http://e/p> ?o FILTER(!{call}) }}", 0),
+        (f"SELECT ?s {{ ?s <http://e/p> ?o FILTER({call}) }}", 0),
+    ):
+        seen = []
+        _run(_rows(query, seen), CALLS["expression"] + function, data=TWO)
+        assert len(seen[0]) == rows
+
+
+def test_the_ported_function_keeps_the_error_of_pyshacl():
+    from pyshacl.functions.shacl_function import SPARQLFunction as ReferenceFunction
+    from pyshacl.shapes_graph import ShapesGraph as ReferenceShapes
+    from pyshacl_turbo_ported.functions.shacl_function import SPARQLFunction
+
+    text = f'{PREFIXES}ex:of a sh:SPARQLFunction ; {X}sh:select "SELECT (1/0 AS ?r) {{ }}" .'
+    graph = Graph().parse(data=text, format="turtle")
+    for function, shapes in (
+        (ReferenceFunction, ReferenceShapes),
+        (SPARQLFunction, turbo.ShapesGraph),
+    ):
+        with pytest.raises(KeyError):
+            function(OF, shapes(graph)).execute_select(graph, {})
+
+
+class _Functions:
+    """Functions of the shapes with random queries, of which some call each other."""
+
+    def __init__(self, seed):
+        self._random = random.Random(seed)
+
+    def _pick(self, *choices):
+        return self._random.choice(choices)
+
+    def make(self):
+        self._optional = self._random.random() < 0.3
+        second = "sh:parameter [ sh:path ex:y ; sh:order 2 ; sh:optional true ] ; "
+        text = ""
+        for name, inner in ((OTHER, None), (OF, OTHER)):
+            head = f"{name.n3()} a sh:SPARQLFunction ; {X}{second if self._optional else ''}"
+            kind = self._pick("sh:select", "sh:select", "sh:ask")
+            query = self._select(inner) if kind == "sh:select" else self._ask(inner)
+            text += f'{head}{kind} """{query}""" .\n'
+        arguments = [(node,) for node in NODES]
+        if self._optional:
+            arguments += [(self._pick(*NODES), self._pick(*NODES)) for _ in range(4)]
+        calls = [f"{OF.n3()}({', '.join(each)})" for each in arguments]
+        # One of them as the argument of another one.
+        calls += [f"{OF.n3()}({call})" for call in calls]
+        return text, calls + [f"({call}) = 7" for call in calls[:3]]
+
+    def _ask(self, inner):
+        return f"ASK {{ {self._pattern(inner)} }}"
+
+    def _select(self, inner):
+        expression = self._expression(inner)
+        body = self._pattern(inner)
+        end = self._pick("ORDER BY ?r", "ORDER BY DESC(?r)", "ORDER BY ?r LIMIT 1")
+        return self._pick(
+            f"SELECT ?r {{ {body} }} {end}",
+            f"SELECT ?r {{ {body} }} {end}",
+            f"SELECT ?r ?v {{ {body} OPTIONAL {{ ?r <http://e/q> ?v }} }} ORDER BY ?r ?v",
+            f"SELECT ({expression} AS ?r) {{ }}",
+            f"SELECT ?r {{ BIND({expression} AS ?r) }}",
+            f"SELECT ?r {{ {body} FILTER({expression}) }} {end}",
+            f"SELECT (COUNT(?r) AS ?n) {{ {body} }}",
+            f"SELECT (MAX(?r) AS ?n) {{ {body} FILTER(isNUMERIC(?r)) }}",
+            "SELECT $x { }",
+            "SELECT ?other { }",
+        )
+
+    def _pattern(self, inner):
+        path = self._pick("<http://e/p>", "<http://e/q>", "<http://e/r>", "<http://e/none>")
+        return self._pick(
+            f"$x {path} ?r",
+            f"$x {path} ?r",
+            f"?r {path} $x",
+            f"OPTIONAL {{ $x {path} ?r }}",
+            f"VALUES ?z {{ 1 }} OPTIONAL {{ $x {path} ?r }}",
+            f"$x {path} ?z BIND({self._expression(inner)} AS ?r)",
+            f"$x {path} ?r FILTER(!({self._expression(inner)}))",
+            f"$x {path} ?r FILTER NOT EXISTS {{ $x <http://e/r> ?z FILTER(bound($x)) }}",
+            f"{{ $x {path} ?r }} UNION {{ BIND({self._expression(inner)} AS ?r) }}",
+        )
+
+    def _expression(self, inner):
+        plain = self._pick(
+            "$x",
+            "1/0",
+            "?free",
+            "bound($x)",
+            "isIRI($x)",
+            "DATATYPE($x)",
+            "$x = 7",
+            "COALESCE($y, 3)",
+        )
+        if inner is None:
+            return plain
+        call = f"{inner.n3()}({self._pick('$x', '$x', '?free', '1/0', '7')})"
+        return self._pick(
+            call, call, f"COALESCE({call}, {plain})", f"!({call})", f"IF({call}, 1, {plain})", plain
+        )
+
+
+def _compare(seed, count):
+    """The functions that give something else in the two places, and what was compared."""
+    made, different, seen = _Functions(seed), [], Counter()
+    for _ in range(count):
+        functions, calls = made.make()
+        in_python, in_sparql = _both(functions, calls)
+        for value in in_python if isinstance(in_python, list) else [in_python]:
+            seen["none" if value == Literal(NO_VALUE) else type(value).__name__] += 1
+        if in_python != in_sparql:
+            different.append((functions, calls, in_python, in_sparql))
+    return different, seen
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_random_functions_give_the_same_as_in_sh_sparql(seed):
+    different, seen = _compare(seed, 12)
+    assert not different
+    assert min(seen["none"], seen["Literal"], seen["URIRef"]) > 1
+
+
+# ex:a and ex:c have a value that is bad. ex:b and the others have no next one.
+CHAIN = (
+    PREFIXES
+    + """ex:a ex:p 5 ; ex:q ex:b . ex:b ex:p 7 . ex:c ex:p 9 ; ex:q ex:b .
+[] ex:p 11 ; ex:q ex:b ."""
+)
+BAD = f"""ex:of a sh:SPARQLFunction ; {X}sh:ask "ASK {{ $x <http://e/p> 7 }}" .
+ex:other a sh:SPARQLFunction ; {X}sh:select "SELECT ?r {{ $x <http://e/q> ?r }}" ."""
+NEXT, DIVIDED = "<http://e/of>(<http://e/other>(?s))", "<http://e/of>(IF(?v = 7, 1/0, ?next))"
+ROWS = "?s <http://e/p> ?v"
+
+
+@pytest.mark.parametrize("read", [list, lambda rows: [row for row in rows]], ids=["list", "for"])
+@pytest.mark.parametrize("call", [NEXT, DIVIDED], ids=["no row", "1/0"])
+@pytest.mark.parametrize(
+    ("query", "found"),
+    [
+        ("SELECT ?v { ROWS FILTER(CALL) }", {5, 9, 11}),
+        ("SELECT ?v { ROWS FILTER(!CALL) }", set()),
+        ("SELECT ?v { ROWS BIND(CALL AS ?r) FILTER(bound(?r)) }", {5, 9, 11}),
+        ("SELECT ?v { ROWS BIND(CALL AS ?r) }", {5, 7, 9, 11}),
+        ("SELECT ?v { ROWS FILTER(COALESCE(CALL, true)) }", {5, 7, 9, 11}),
+        ("SELECT ?v { ROWS FILTER(IF(CALL, true, false)) }", {5, 9, 11}),
+        ("SELECT ?v { ROWS FILTER(IF(?v = 7, true, CALL)) }", {5, 7, 9, 11}),
+        ("SELECT ?v { ROWS FILTER(STR(CALL) = 'true') }", {5, 9, 11}),
+        ("SELECT ?v { ROWS FILTER(CALL || ?v = 7) }", {5, 7, 9, 11}),
+        ("SELECT ?v { ROWS FILTER EXISTS { ROWS FILTER(CALL) } }", {5, 9, 11}),
+        ("SELECT ?v { ROWS FILTER NOT EXISTS { ROWS FILTER(CALL) } }", {7}),
+    ],
+)
+def test_an_argument_without_a_value_counts_for_its_row_only(query, found, call, read):
+    rows = ROWS + (" OPTIONAL { ?s <http://e/q> ?next }" if call is DIVIDED else "")
+    query = query.replace("ROWS", rows).replace("CALL", call)
+    seen = []
+
+    def function(data, _):
+        seen.extend(read(data.query(query)))
+        return Literal(not seen)
+
+    conforms = _run(function, CALLS["expression"] + BAD, data=CHAIN)[0]
+    assert {row[0].value for row in seen} == found
+    assert conforms is not bool(found)
+
+
+@pytest.mark.parametrize("read", [list, lambda rows: [row for row in rows]], ids=["list", "for"])
+@pytest.mark.parametrize(
+    "given", [None, True, 5, "text", TypeError("t"), OSError("o"), KeyError("k")]
+)
+@pytest.mark.parametrize("inside", [False, True], ids=["directly", "in IF"])
+def test_what_a_function_of_the_program_gives_as_an_argument(given, inside, read):
+    def of_the_program(node):
+        if node != URIRef("http://e/a"):
+            return node
+        if isinstance(given, Exception):
+            raise given
+        return given
+
+    call = "<http://e/mine>(?s)"
+    argument = f"IF(?v = 5, {call}, ?s)" if inside else call
+    query = f"SELECT ?s {{ ?s <http://e/p> ?v FILTER(<http://e/of>({argument})) }}"
+    seen = []
+
+    def function(data, _):
+        seen.extend(read(data.query(query)))
+        return Literal(True)
+
+    def validate():
+        return _run(function, CALLS["expression"] + BAD, data=CHAIN)[0]
+
+    mine = URIRef("http://e/mine")
+    register_custom_function(mine, of_the_program)
+    try:
+        if (
+            given is None
+            or isinstance(given, TypeError)
+            or (inside and isinstance(given, KeyError))
+        ):
+            # RDFLib takes these for "no value".
+            assert validate()
+            assert seen == [(URIRef("http://e/b"),)]
+        else:
+            with pytest.raises(turbo.ReportableRuntimeError, match="of the shapes graph failed"):
+                validate()
+    finally:
+        unregister_custom_function(mine, of_the_program)
+
+
+def test_an_interruption_goes_through(monkeypatch):
+    from pyshacl_turbo_ported.functions.shacl_function import SPARQLFunction
+
+    def interrupted(*_):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(SPARQLFunction, "execute_ask", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        _run(_rows(), CALLS["expression"] + ASK)
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "ASK { ?s <http://e/p> ?o FILTER(<http://e/of>(?s) && <http://e/mine>(?s)) }",
+        ALL.replace("<http://e/of>(?s)", "<http://e/of>(?s) && <http://e/mine>(?s)"),
+        """INSERT { ?s <http://e/new> 1 } WHERE { ?s <http://e/p> ?o
+            FILTER(<http://e/of>(?s) && <http://e/mine>(?s)) }""",
+    ],
+    ids=["ASK", "SELECT", "INSERT"],
+)
+def test_a_function_that_is_not_implemented_does_not_restart_the_query(statement):
+    """RDFLib takes this error from a store for "answer it yourself", without the functions."""
+    called = []
+
+    def not_implemented(node):
+        called.append(node)
+        raise NotImplementedError("mine")
+
+    def function(data, _):
+        run = data.impl.update if "INSERT" in statement else data.query
+        return Literal(bool(list(run(statement))))
+
+    register_custom_function(OTHER, not_implemented)
+    statement = statement.replace("http://e/mine", OTHER)
+    with pytest.raises((turbo.ReportableRuntimeError, NotImplementedError), match="mine"):
+        _run(function, CALLS["expression"] + ASK)
+    assert len(called) == 1
+
+
+def test_a_name_directly_after_a_minus():
+    number = f"""ex:of a sh:SPARQLFunction ; {X}sh:select "SELECT (2 AS ?r) {{ }}" ."""
+    seen = []
+    query = "SELECT ?v { VALUES ?a { 5 } BIND(?a-ex:of(1) AS ?v) }"
+    _run(_rows(query, seen), CALLS["expression"] + number)
+    assert seen == [[(Literal(3),)]]
+
+
+@pytest.mark.parametrize("name", ["é", "a.b", "a-b", "a%20b", "a:b", "1", "e\u0301"])
+def test_a_name_with_special_characters(name):
+    function = ASK.replace("ex:of", f"<http://e/{name}>")
+    seen = []
+    query = f"SELECT ?v {{ BIND(ex:{name}(<http://e/a>) AS ?v) }}"
+    _run(_rows(query, seen), CALLS["expression"] + function)
+    assert seen == [[(Literal(True),)]]
+
+
+@pytest.mark.parametrize(
+    "form", ["sh:ask 'ASK { ?s ?p ?t }'", "sh:select 'SELECT (true AS ?r) {}'"]
+)
+def test_a_function_without_parameters(form):
+    """SHACL-AF 5 lets a function have none. In pySHACL the query loses its rows."""
+    seen = {}
+    for engine in (pyshacl, turbo):
+        rows = []
+        _run(
+            _rows("SELECT ?v { BIND(<http://e/of>() AS ?v) }", rows),
+            CALLS["expression"] + f"ex:of a sh:SPARQLFunction ; {form} .",
+            engine=engine,
+        )
+        seen[engine] = rows
+    assert seen == {pyshacl: [[]], turbo: [[(Literal(True),)]]}
+    calls = ["<http://e/of>()"]
+    in_python, in_sparql = _both(f"ex:of a sh:SPARQLFunction ; {form} .", calls)
+    assert in_python == in_sparql == [Literal(True)]
+
+
+def test_only_the_functions_that_a_query_names_are_prepared(monkeypatch):
+    from pyshacl_turbo._shape_functions import ShapeFunctions
+
+    prepare, prepared = ShapeFunctions._in_sparql, []
+
+    def noted(self, node, shapes_graph):
+        prepared.append(node)
+        return prepare(self, node, shapes_graph)
+
+    monkeypatch.setattr(ShapeFunctions, "_in_sparql", noted)
+
+    def function(data, _):
+        data.query("ASK { ?s ?p ?o }")
+        assert prepared == []
+        return Literal([_value(data), _value(data)] == [Literal(True)] * 2)
+
+    others = "".join(ASK.replace("ex:of", f"ex:g{n}") for n in range(5))
+    assert _run(function, CALLS["expression"] + ASK + others)[0]
+    assert prepared == [OF]
+
+
+WITH_THE_ALIASES = f'''
+import rdflib, rdflib_turbo, pyshacl_turbo as turbo
+from pyshacl_turbo.graph_abstraction import DataGraph
+from pyshacl_turbo.rule_expand_runner import RuleExpandRunner
+
+DATA, QUERY = {DATA!r}, {QUERY!r}
+SHAPES, RULE = {[PREFIXES + call + FUNCTIONS["calls another"] for call in CALLS.values()]!r}
+assert type(rdflib.Graph()) is rdflib_turbo.Graph
+seen = []
+
+def function(data, _):
+    copied = data.clone()
+    copied.impl.update("""INSERT {{ <http://e/n> <http://e/p> 1 }}
+        WHERE {{ FILTER(<http://e/of>(<http://e/a>)) }}""")
+    rows = [len(list(graph.query(QUERY))) for graph in (data, copied)]
+    seen.append([*rows, len(copied) - len(data)])
+    return rdflib.Literal(True)
+
+def run(runner, kind, shapes):
+    data = kind()
+    data.parse(data=DATA, format="turtle")
+    made = runner(DataGraph.from_rdflib(data), options={{"advanced": True}},
+        shacl_graph=rdflib.Graph().parse(data=shapes, format="turtle"))
+    made.shacl_graph.add_shacl_function("{F}", function, (False,))
+    return made.run()
+
+for kind in (rdflib.Graph, rdflib.Dataset, rdflib.graph.Graph, rdflib.graph.Dataset):
+    assert run(turbo.Validator, kind, SHAPES)[0]
+    assert run(turbo.Validator, kind, RULE)[0]
+    run(RuleExpandRunner, kind, RULE)
+print(seen)
+'''
+
+
+def test_with_the_start_up_aliases():
+    # A new installation has them, and rdflib.Graph is a graph of the engine then. This process
+    # runs without them: see conftest.py.
+    env = {name: value for name, value in os.environ.items() if not name.endswith("TURBO_ALIAS")}
+    with Popen(
+        [sys.executable, "-c", WITH_THE_ALIASES],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    ) as process:
+        out, err = process.communicate(timeout=120)
+    assert process.returncode == 0, err
+    assert out.strip() == str([[1, 1, 1]] * 12)
+
+
+def _checked(text, functions, prefixes):
+    """What the look at the text says, and whether the parser finds a call."""
+    from pyshacl_turbo._shape_functions import ShapeFunctions
+
+    looks = ShapeFunctions.__new__(ShapeFunctions)
+    looks._makers = {URIRef(function): lambda: pytest.fail for function in functions}
+    looks._prepared = {}
+    answers = []
+    query = translateQuery(parseQuery(text), None, prefixes)
+    for look in (
+        lambda: looks._require_a_call(text, prefixes),
+        lambda: looks._with_calls(query, Query),
+    ):
+        try:
+            look()
+            answers.append(True)
+        except NotImplementedError:
+            answers.append(False)
+    return answers
+
+
+@pytest.mark.parametrize(
+    ("name", "function", "declared", "prefixes"),
+    [
+        ("ex:a:b", "a:b", "", {"ex": "http://e/"}),
+        (":a:b", "a:b", "", {"": "http://e/"}),
+        (":f", "f", "", {None: "http://e/"}),
+        ("ex:a\u1680b", "a\u1680b", "", {"ex": "http://e/"}),
+        ("z:f", "f", "PREFIX #a: <http://u/>\n z: <http://e/>", {}),
+        ("\u00e9:f", "f", "PREFIX\u00e9: <http://e/>", {}),
+        (":f", "f", "PREFIX: <http://e/>", {}),
+        ("ba\u017fe:f", "f", "PREFIX ba\u017fe: <http://e/>", {}),
+    ],
+)
+def test_a_name_that_is_hard_to_see_in_the_text(name, function, declared, prefixes):
+    text = f"{declared} SELECT * {{ ?s ?p ?o FILTER({name}(?o)) }}"
+    assert _checked(text, ["http://e/" + function], prefixes) == [True, True]
+
+
+def _a_name(choose, first, inside, last):
+    size = choose.randrange(4)
+    middle = "".join(choose.choice(inside) for _ in range(size))
+    return choose.choice(first) + middle + (choose.choice(last) if size else "")
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_the_look_at_the_text_never_misses_a_call_random(seed):
+    choose = random.Random(seed)
+    base = [*"aZ\u00e9\u017f\u1680\u200c\u3042\ufdf0", "\U00010400", "prefix", "base"]
+    letters = [*base, *"_-09\u00b7\u0300\u203f"]
+    local = [*letters, ":", "%20", "%e9"]
+    first = [letter for letter in local if letter not in "-\u00b7\u0300\u203f"]
+    seen = Counter()
+    for _ in range(250):
+        prefix = choose.choice(["", _a_name(choose, base, [*letters, "."], letters)])
+        name = choose.choice(["", _a_name(choose, first, [*local, "."], local)])
+        space = choose.choice(["http://e/", "http://e/x#", "urn:x:", "http://\u00e9/"])
+        gap = choose.choice([" ", "\n", "\t", " # PREFIX q: <urn:q>\n", "#:\n"])
+        case = choose.choice(["PREFIX", "prefix", "Prefix"])
+        declared, prefixes = choose.choice(
+            [
+                (f"{case}{gap}{prefix}:{choose.choice(['', gap])}<{space}>", {}),
+                ("", {prefix: space}),
+            ]
+        )
+        # What stands before and after the name, and other names in the same query.
+        before = choose.choice(["", "?o=", "!", "1+", "?o-", "true&&", "<urn:y>=", "?o<1||", "("])
+        after = choose.choice(["", " ", "\n", " #)\n"])
+        close = ")" if before == "(" else ""
+        call = f"{before}{prefix}:{name}{after}(?o){close}"
+        text = f"{declared}\nSELECT * {{ ?s <urn:p> ?o . FILTER({call}) ?s ?q 'a:b' }}"
+        looked, parsed = _checked(text, [space + name], prefixes)
+        assert parsed and looked, text
+        # Without a call of it, "perhaps" is allowed but costs time.
+        looked, parsed = _checked(text, ["http://other/f"], prefixes)
+        assert not parsed
+        seen[looked] += 1
+    assert seen[False] > 50
