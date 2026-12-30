@@ -3,15 +3,15 @@
   "reference_version": "0.40.2",
   "turbo_version": "0.10.53",
   "provider_version": "0.2.65",
-  "measured_at": "2026-12-30T03:13:26.497321+00:00",
+  "measured_at": "2026-12-30T05:46:21.517107+00:00",
   "build_kind": "installed shared native provider and pure Python facade",
   "performance_eligible": false,
   "measurement_scope": "finite direct-contract diagnostics; not an optimized pipeline benchmark",
   "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
   "python": "3.13.18",
-  "source_sha256": "684dfcfd9e80d08a1a7a0b97454c6a598a4361b9bff22783401508bef6c14625",
+  "source_sha256": "fb0f2458421eba58ebde6bebef5c84325b76d17fdb095e89b39587704e16be1c",
   "source_scope": "pure Python, tests, scripts, vendor fixtures, pyproject.toml and uv.lock",
-  "facade_sha256": "887ea8c141beaf0cf6213d8b74fc313da437da5dbedc3457e7bbbc43b7a58b72",
+  "facade_sha256": "4c8399ff2e4b27b88788e940c0eec3d5c6a44a9b525ff15b69266f1cf1c7c2ee",
   "native_binary_sha256": "4320a7096f7164b825b244af14c1aba619576fb9bb4f199cfa91a2827de48561",
   "runtime_authority": {
     "native_binary": "/home/runner/work/_temp/compatibility-validation/project/.venv/lib/python3.13/site-packages/rdflib_turbo/_native.abi3.so",
@@ -20,7 +20,7 @@
     "provider_version": "0.2.65",
     "facade_version": "0.10.53",
     "artifact_verified": true,
-    "installed_pair_sha256": "5c168fff0333b0b654db9e5d9847245bd62a82a4df991896c5dcceca91ae7d91"
+    "installed_pair_sha256": "6099b793d8cd6b3fb5b36ac07fc1e59e1f8e11248ee631a0ead646914e74b7c7"
   },
   "repeats": 1,
   "timeout_seconds": 10,
@@ -44,7 +44,7 @@
       "id": "validate/graph/violation",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.7751620613753092,
+      "speedup": 0.6921280181560623,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -62,7 +62,7 @@
           "warnings": []
         },
         "samples_ns": [
-          819830
+          741683
         ]
       },
       "pyshacl_turbo": {
@@ -82,7 +82,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1057624
+          1071598
         ]
       }
     },
@@ -90,7 +90,7 @@
       "id": "validate/graph/conforming",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6435151025170008,
+      "speedup": 0.6118096703191644,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -108,7 +108,7 @@
           "warnings": []
         },
         "samples_ns": [
-          628814
+          563150
         ]
       },
       "pyshacl_turbo": {
@@ -128,7 +128,7 @@
           "warnings": []
         },
         "samples_ns": [
-          977155
+          920466
         ]
       }
     },
@@ -136,7 +136,7 @@
       "id": "validate/dataset/violation",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.72139819156514,
+      "speedup": 0.7083611337068485,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -154,7 +154,7 @@
           "warnings": []
         },
         "samples_ns": [
-          801086
+          775025
         ]
       },
       "pyshacl_turbo": {
@@ -174,7 +174,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1110463
+          1094110
         ]
       }
     },
@@ -182,7 +182,7 @@
       "id": "validate/dataset/conforming",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6750272903908321,
+      "speedup": 0.6299650312599343,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -200,7 +200,7 @@
           "warnings": []
         },
         "samples_ns": [
-          640636
+          594498
         ]
       },
       "pyshacl_turbo": {
@@ -220,7 +220,7 @@
           "warnings": []
         },
         "samples_ns": [
-          949052
+          943700
         ]
       }
     },
@@ -228,7 +228,7 @@
       "id": "validate/store/violation",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6826712454421485,
+      "speedup": 0.6988197811236653,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -246,7 +246,7 @@
           "warnings": []
         },
         "samples_ns": [
-          807497
+          819007
         ]
       },
       "pyshacl_turbo": {
@@ -266,7 +266,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1182849
+          1171986
         ]
       }
     },
@@ -274,7 +274,7 @@
       "id": "validate/store/conforming",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.7712408436079731,
+      "speedup": 0.7453086482718757,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -292,7 +292,7 @@
           "warnings": []
         },
         "samples_ns": [
-          881215
+          882315
         ]
       },
       "pyshacl": {
@@ -312,7 +312,7 @@
           "warnings": []
         },
         "samples_ns": [
-          679629
+          657597
         ]
       }
     },
@@ -320,7 +320,7 @@
       "id": "validate/text/violation",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.7771544886433783,
+      "speedup": 0.7588374911291399,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -335,7 +335,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1611879
+          1513382
         ]
       },
       "pyshacl": {
@@ -352,7 +352,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1252679
+          1148411
         ]
       }
     },
@@ -360,7 +360,7 @@
       "id": "validate/text/conforming",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6359542085554943,
+      "speedup": 0.579376285346109,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -375,7 +375,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1068936
+          995887
         ]
       },
       "pyshacl_turbo": {
@@ -392,7 +392,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1680838
+          1718895
         ]
       }
     },
@@ -400,7 +400,7 @@
       "id": "validate/bytes/violation",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.8144515320414103,
+      "speedup": 0.7686672841153063,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -415,7 +415,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1250245
+          1161085
         ]
       },
       "pyshacl_turbo": {
@@ -432,7 +432,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1535076
+          1510517
         ]
       }
     },
@@ -440,7 +440,7 @@
       "id": "validate/bytes/conforming",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6495673796435405,
+      "speedup": 0.6218694040280248,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -455,7 +455,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1727265
+          1627845
         ]
       },
       "pyshacl": {
@@ -472,7 +472,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1121975
+          1012307
         ]
       }
     },
@@ -480,7 +480,7 @@
       "id": "validate/list",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6501775687537702,
+      "speedup": 0.6035364395945982,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -524,7 +524,7 @@
           "warnings": []
         },
         "samples_ns": [
-          2043997
+          2022882
         ]
       },
       "pyshacl": {
@@ -570,7 +570,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1328961
+          1220883
         ]
       }
     },
@@ -578,7 +578,7 @@
       "id": "validate_each/list",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6927177457675949,
+      "speedup": 0.6548747282773503,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -622,7 +622,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1295980
+          1230951
         ]
       },
       "pyshacl_turbo": {
@@ -668,7 +668,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1870863
+          1879674
         ]
       }
     },
@@ -676,7 +676,7 @@
       "id": "validate/tuple",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6087020014643515,
+      "speedup": 0.6231564423753325,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -720,7 +720,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1992691
+          1987326
         ]
       },
       "pyshacl": {
@@ -766,7 +766,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1212955
+          1238415
         ]
       }
     },
@@ -774,7 +774,7 @@
       "id": "validate_each/tuple",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.7430329607769803,
+      "speedup": 0.6599480057047827,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -818,7 +818,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1868979
+          1891746
         ]
       },
       "pyshacl": {
@@ -864,7 +864,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1388713
+          1248454
         ]
       }
     },
@@ -872,7 +872,7 @@
       "id": "validate/user-list",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6421119210380469,
+      "speedup": 0.6293728475620809,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -916,7 +916,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1337017
+          1236121
         ]
       },
       "pyshacl_turbo": {
@@ -962,7 +962,7 @@
           "warnings": []
         },
         "samples_ns": [
-          2082218
+          1964052
         ]
       }
     },
@@ -970,7 +970,7 @@
       "id": "validate_each/user-list",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6718478628815945,
+      "speedup": 0.655895877366966,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1014,7 +1014,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1899497
+          1843288
         ]
       },
       "pyshacl": {
@@ -1060,7 +1060,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1276173
+          1209005
         ]
       }
     },
@@ -1089,7 +1089,7 @@
           "warnings": []
         },
         "samples_ns": [
-          20408
+          20409
         ]
       },
       "pyshacl": {
@@ -1113,7 +1113,7 @@
           "warnings": []
         },
         "samples_ns": [
-          8636
+          8586
         ]
       }
     },
@@ -1145,7 +1145,7 @@
           "warnings": []
         },
         "samples_ns": [
-          49573
+          47840
         ]
       },
       "pyshacl": {
@@ -1172,7 +1172,7 @@
           "warnings": []
         },
         "samples_ns": [
-          7895
+          7434
         ]
       }
     },
@@ -1201,7 +1201,7 @@
           "warnings": []
         },
         "samples_ns": [
-          83917
+          48982
         ]
       },
       "pyshacl": {
@@ -1225,7 +1225,7 @@
           "warnings": []
         },
         "samples_ns": [
-          6221
+          5771
         ]
       }
     },
@@ -1233,7 +1233,7 @@
       "id": "validate/legacy-positional",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.7756557541219641,
+      "speedup": 0.7198145599556597,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1251,7 +1251,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1058476
+          1064495
         ]
       },
       "pyshacl": {
@@ -1271,7 +1271,7 @@
           "warnings": []
         },
         "samples_ns": [
-          821013
+          766239
         ]
       }
     },
@@ -1279,7 +1279,7 @@
       "id": "validate_each/legacy-positional",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6662114608999122,
+      "speedup": 0.6426783154835637,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1323,7 +1323,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1963947
+          1870519
         ]
       },
       "pyshacl": {
@@ -1369,7 +1369,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1308404
+          1202142
         ]
       }
     },
@@ -1377,7 +1377,7 @@
       "id": "shacl_rules/legacy-positional",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.4260549104236764,
+      "speedup": 0.37730411944944314,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1396,7 +1396,7 @@
           "warnings": []
         },
         "samples_ns": [
-          527525
+          496496
         ]
       },
       "pyshacl_turbo": {
@@ -1417,7 +1417,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1238162
+          1315904
         ]
       }
     },
@@ -1425,7 +1425,7 @@
       "id": "validate/rules-focus",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.7483177038332666,
+      "speedup": 0.6685010499594636,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1443,7 +1443,7 @@
           "warnings": []
         },
         "samples_ns": [
-          887748
+          804779
         ]
       },
       "pyshacl_turbo": {
@@ -1463,7 +1463,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1186325
+          1203856
         ]
       }
     },
@@ -1471,7 +1471,7 @@
       "id": "shacl_rules/rules-focus",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.602156435084425,
+      "speedup": 0.5174823034785699,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1490,7 +1490,7 @@
           "warnings": []
         },
         "samples_ns": [
-          518208
+          439654
         ]
       },
       "pyshacl_turbo": {
@@ -1511,7 +1511,7 @@
           "warnings": []
         },
         "samples_ns": [
-          860587
+          849602
         ]
       }
     },
@@ -1519,7 +1519,7 @@
       "id": "validate/rules-shape",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6738366135181176,
+      "speedup": 0.6279573952184985,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1537,7 +1537,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1213956
+          1191885
         ]
       },
       "pyshacl": {
@@ -1557,7 +1557,7 @@
           "warnings": []
         },
         "samples_ns": [
-          818008
+          748453
         ]
       }
     },
@@ -1565,7 +1565,7 @@
       "id": "shacl_rules/rules-shape",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.5188666353361531,
+      "speedup": 0.47793360016004977,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1584,7 +1584,7 @@
           "warnings": []
         },
         "samples_ns": [
-          900081
+          864731
         ]
       },
       "pyshacl": {
@@ -1605,7 +1605,7 @@
           "warnings": []
         },
         "samples_ns": [
-          467022
+          413284
         ]
       }
     },
@@ -1613,7 +1613,7 @@
       "id": "validate/rules-untargeted",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6063222950974049,
+      "speedup": 0.5568003261062703,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1631,7 +1631,7 @@
           "warnings": []
         },
         "samples_ns": [
-          695368
+          639258
         ]
       },
       "pyshacl_turbo": {
@@ -1651,7 +1651,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1146862
+          1148092
         ]
       }
     },
@@ -1659,7 +1659,7 @@
       "id": "shacl_rules/rules-untargeted",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.4238385890258637,
+      "speedup": 0.4239448869358235,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1678,7 +1678,7 @@
           "warnings": []
         },
         "samples_ns": [
-          352198
+          351937
         ]
       },
       "pyshacl_turbo": {
@@ -1699,7 +1699,7 @@
           "warnings": []
         },
         "samples_ns": [
-          830972
+          830148
         ]
       }
     },
@@ -1707,7 +1707,7 @@
       "id": "validate/rules-override-target",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6285198783029622,
+      "speedup": 0.5770226351694,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1725,7 +1725,7 @@
           "warnings": []
         },
         "samples_ns": [
-          729452
+          654260
         ]
       },
       "pyshacl_turbo": {
@@ -1745,7 +1745,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1160587
+          1133855
         ]
       }
     },
@@ -1753,7 +1753,7 @@
       "id": "shacl_rules/rules-override-target",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.41983431392289666,
+      "speedup": 0.43980130193081335,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1772,7 +1772,7 @@
           "warnings": []
         },
         "samples_ns": [
-          903878
+          833224
         ]
       },
       "pyshacl": {
@@ -1793,7 +1793,7 @@
           "warnings": []
         },
         "samples_ns": [
-          379479
+          366453
         ]
       }
     },
@@ -1801,7 +1801,7 @@
       "id": "shacl_rules/serialize-trig",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.8230463322885886,
+      "speedup": 0.7246458394775396,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1817,7 +1817,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1377331
+          1211339
         ]
       },
       "pyshacl_turbo": {
@@ -1835,7 +1835,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1673455
+          1671629
         ]
       }
     },
@@ -1843,7 +1843,7 @@
       "id": "shacl_rules/serialize-turtle",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.7339028899725769,
+      "speedup": 0.6580166115240358,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1859,7 +1859,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1611780
+          1614903
         ]
       },
       "pyshacl": {
@@ -1877,7 +1877,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1182890
+          1062633
         ]
       }
     },
@@ -1885,7 +1885,7 @@
       "id": "shacl_rules/serialize-nt",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6478904292434982,
+      "speedup": 0.5955509935354101,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -1901,7 +1901,7 @@
           "warnings": []
         },
         "samples_ns": [
-          869824
+          804160
         ]
       },
       "pyshacl_turbo": {
@@ -1919,7 +1919,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1342548
+          1350279
         ]
       }
     },
@@ -1927,7 +1927,7 @@
       "id": "shacl_rules/serialize-json-ld",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.6813080384273529,
+      "speedup": 0.6623371249342633,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -1943,7 +1943,7 @@
           "warnings": []
         },
         "samples_ns": [
-          2020644
+          1909132
         ]
       },
       "pyshacl": {
@@ -1961,7 +1961,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1376681
+          1264489
         ]
       }
     },
@@ -1985,7 +1985,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1439007
+          1440948
         ]
       },
       "pyshacl": {
@@ -2029,7 +2029,7 @@
           "warnings": []
         },
         "samples_ns": [
-          2521429
+          2294975
         ]
       },
       "pyshacl_turbo": {
@@ -2049,7 +2049,7 @@
           "warnings": []
         },
         "samples_ns": [
-          2849502
+          2693560
         ]
       }
     },
@@ -2077,7 +2077,7 @@
           "warnings": []
         },
         "samples_ns": [
-          6480393
+          6570881
         ]
       },
       "pyshacl": {
@@ -2097,7 +2097,7 @@
           "warnings": []
         },
         "samples_ns": [
-          28595093
+          27189526
         ]
       }
     },
@@ -2125,7 +2125,7 @@
           "warnings": []
         },
         "samples_ns": [
-          188035405
+          180719767
         ]
       },
       "pyshacl_turbo": {
@@ -2145,7 +2145,7 @@
           "warnings": []
         },
         "samples_ns": [
-          15935380
+          15184447
         ]
       }
     },
@@ -2179,7 +2179,7 @@
           "warnings": []
         },
         "samples_ns": [
-          474015
+          414865
         ]
       },
       "pyshacl_turbo": {
@@ -2208,7 +2208,7 @@
           "warnings": []
         },
         "samples_ns": [
-          384067
+          373898
         ]
       }
     },
@@ -2242,7 +2242,7 @@
           "warnings": []
         },
         "samples_ns": [
-          726276
+          657909
         ]
       },
       "pyshacl_turbo": {
@@ -2271,7 +2271,7 @@
           "warnings": []
         },
         "samples_ns": [
-          404966
+          385881
         ]
       }
     },
@@ -2302,7 +2302,7 @@
           "warnings": []
         },
         "samples_ns": [
-          509281
+          532084
         ]
       },
       "pyshacl_turbo": {
@@ -2328,7 +2328,7 @@
           "warnings": []
         },
         "samples_ns": [
-          403353
+          406249
         ]
       }
     },
@@ -2355,7 +2355,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1500336
+          1472958
         ]
       }
     },
@@ -2363,7 +2363,7 @@
       "id": "report-text/typed-literal-values",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.8941323507108472,
+      "speedup": 0.8862805669660393,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -2381,7 +2381,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1591797
+          1464342
         ]
       },
       "pyshacl_turbo": {
@@ -2401,7 +2401,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1780270
+          1652233
         ]
       }
     },
@@ -2409,7 +2409,7 @@
       "id": "report-text/logical-and-membership-messages",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 1.625482495104699,
+      "speedup": 1.642130951217233,
       "pyshacl": {
         "state": "ok",
         "observation": {
@@ -2427,7 +2427,7 @@
           "warnings": []
         },
         "samples_ns": [
-          3899092
+          3813345
         ]
       },
       "pyshacl_turbo": {
@@ -2447,7 +2447,7 @@
           "warnings": []
         },
         "samples_ns": [
-          2398729
+          2322193
         ]
       }
     },
@@ -2455,7 +2455,7 @@
       "id": "report-text/invalid-html-literal",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 0.40279352205553487,
+      "speedup": 0.36853234577214655,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -2473,7 +2473,7 @@
           "warnings": []
         },
         "samples_ns": [
-          2103939
+          2099718
         ]
       },
       "pyshacl": {
@@ -2493,7 +2493,7 @@
           "warnings": []
         },
         "samples_ns": [
-          847453
+          773814
         ]
       }
     },
@@ -2501,7 +2501,7 @@
       "id": "report-text/several-logical-lists",
       "origin": "first-party",
       "status": "equal",
-      "speedup": 1.2873531531832965,
+      "speedup": 1.2491523731038412,
       "pyshacl_turbo": {
         "state": "ok",
         "observation": {
@@ -2519,7 +2519,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1374817
+          1391827
         ]
       },
       "pyshacl": {
@@ -2539,7 +2539,7 @@
           "warnings": []
         },
         "samples_ns": [
-          1769875
+          1738604
         ]
       }
     },
