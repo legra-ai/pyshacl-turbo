@@ -444,8 +444,9 @@ class Input:
 
 
 def is_oxigraph_store(source):
-    module = sys.modules.get("pyoxigraph")
-    return module is not None and isinstance(source, module.Store)
+    # Another thread can be importing it, and then it has no Store yet.
+    store = getattr(sys.modules.get("pyoxigraph"), "Store", None)
+    return store is not None and isinstance(source, store)
 
 
 def commit_serialized(target, source, nodes=None, *, before=None):
