@@ -12,6 +12,7 @@ from functools import cache, partial
 
 from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, Dataset, Graph
 
+from ._loading import load
 from ._store_queries import READING_SPARQL
 from .errors import ReportableRuntimeError
 
@@ -146,6 +147,7 @@ class OneGraph:
             if not _MAY_NAME_GRAPHS.search(query):
                 return
             # A validation that needs no SPARQL must not wait until this is loaded.
+            load("rdflib.plugins.sparql")
             from rdflib.plugins.sparql.algebra import translateQuery
             from rdflib.plugins.sparql.parser import parseQuery
 
@@ -168,6 +170,7 @@ class OneGraph:
         if isinstance(update, str):
             if not _MAY_DELETE_OR_NAME.search(update):
                 return update
+            load("rdflib.plugins.sparql")
             from rdflib.plugins.sparql.algebra import translateUpdate
             from rdflib.plugins.sparql.parser import parseUpdate
 
@@ -273,6 +276,7 @@ def for_one_graph(update, prefixes):
     if isinstance(update, str):
         if not _MAY_NAME_OR_CLEAR.search(update):
             return update
+        load("rdflib.plugins.sparql")
         from rdflib.plugins.sparql.algebra import translateUpdate
         from rdflib.plugins.sparql.parser import parseUpdate
 

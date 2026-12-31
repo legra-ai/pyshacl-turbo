@@ -9,6 +9,9 @@ from typing import TYPE_CHECKING, Any, Dict, List, Sequence, Tuple, Type, Union
 from rdflib import BNode, URIRef
 
 from pyshacl_turbo_ported.consts import RDF_type, SH_rule, SH_SPARQLRule, SH_TripleRule
+
+# Changed in the port: load() keeps a fork, and other threads, from a module that is half loaded.
+from pyshacl_turbo._loading import load
 from pyshacl_turbo.compat.errors import ReportableRuntimeError, RuleLoadError
 from pyshacl_turbo.compat.pytypes import RDFNode, SHACLExecutor
 from pyshacl_turbo_ported.rules.sparql import SPARQLRule
@@ -37,6 +40,7 @@ def gather_rules(
     triple_rule_nodes = set(shacl_graph.subjects(RDF_type, SH_TripleRule))
     sparql_rule_nodes = set(shacl_graph.subjects(RDF_type, SH_SPARQLRule))
     if shacl_graph.js_enabled:
+        load("pyshacl_turbo_ported.extras.js.rules")
         from pyshacl_turbo_ported.extras.js.rules import JSRule, SH_JSRule
 
         js_rule_nodes = set(shacl_graph.subjects(RDF_type, SH_JSRule))

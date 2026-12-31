@@ -12,7 +12,6 @@ Terms cross the boundary as exact term records ``(kind, value, datatype,
 language)``; native blank node identifiers are the RDFLib ones.
 """
 
-import importlib
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cache, partial
@@ -24,6 +23,7 @@ from rdflib.namespace import RDF, RDFS
 from ._changes import Changes
 from ._javascript import javascript_needs
 from ._literal_facts import WatchedData
+from ._loading import load
 from ._store_queries import StoreQueries
 from .errors import ReportableRuntimeError, RuleLoadError, ShapeLoadError
 from .graph_abstraction import DataGraph
@@ -79,7 +79,7 @@ class ExtensionHost:
         if self.js:
             # pySHACL imports its SHACL-JS constraint (and so pyduktape2) as soon as
             # a shape validates with JavaScript enabled; a missing pyduktape2 fails here.
-            importlib.import_module("pyshacl_turbo_ported.extras.js.constraint")
+            load("pyshacl_turbo_ported.extras.js.constraint")
         self.executor = SHACLExecutor(advanced_mode=True)
         self._functions = {}
         self._custom = None
@@ -148,6 +148,7 @@ class ExtensionHost:
         around = around() if around else None
         kinds = [SH.SPARQLFunction, SH.JSFunction] if self.js else [SH.SPARQLFunction]
         own = advanced and any(_has(self.sg.graph.subjects(RDF.type, k)) for k in kinds)
+        load("pyshacl_turbo._shape_functions")
         from ._shape_functions import ShapeFunctions
 
         # Without any, queries are still read one at a time there.
@@ -174,6 +175,7 @@ class ExtensionHost:
         if registered is not None:
             found = registered
         elif self.js and (node, RDF.type, SH.JSFunction) in self.sg.graph:
+            load("pyshacl_turbo_ported.extras.js.function")
             from pyshacl_turbo_ported.extras.js.function import JSFunction
 
             function = JSFunction(node, self.sg)
@@ -205,6 +207,7 @@ class ExtensionHost:
                     f"The target {declaration.n3()} of the shape {shape.n3()} is in JavaScript. "
                     f"{javascript_needs()}."
                 )
+            load("pyshacl_turbo_ported.extras.js.target")
             from pyshacl_turbo_ported.extras.js.target import JSTarget
 
             found = JSTarget(self.sg, declaration).find_targets(data)
@@ -220,6 +223,7 @@ class ExtensionHost:
             if SH.SPARQLTargetType in declared:
                 return None
             if self.js and SH.JSTargetType in declared:
+                load("pyshacl_turbo_ported.extras.js.target")
                 from pyshacl_turbo_ported.extras.js.target import JSTargetType
 
                 return self._bound_targets(
@@ -301,6 +305,7 @@ class ExtensionHost:
         }
         reports = []
         if self.js and _has(self.sg.objects(node, SH.js)):
+            load("pyshacl_turbo_ported.extras.js.constraint")
             from pyshacl_turbo_ported.extras.js.constraint import JSConstraint
 
             constraint = JSConstraint(shape)
@@ -329,6 +334,7 @@ class ExtensionHost:
         node = term(rule)
         executable = self._rules.get(node)
         if executable is None:
+            load("pyshacl_turbo_ported.extras.js.js_executable")
             from pyshacl_turbo_ported.extras.js.js_executable import JSExecutable
 
             executable = self._rules[node] = JSExecutable(self.sg, node)
@@ -355,6 +361,7 @@ def _python_components(components):
 
 def _in_javascript(component):
     """The same component with its validators in JavaScript only."""
+    load("pyshacl_turbo_ported.extras.js.constraint_component")
     from pyshacl_turbo_ported.extras.js.constraint_component import JSConstraintComponent
 
     graph = component.sg.graph

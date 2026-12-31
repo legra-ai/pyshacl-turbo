@@ -17,6 +17,9 @@ from pyshacl_turbo_ported.consts import (
     SH_SHACLFunction,
     SH_SPARQLFunction,
 )
+
+# Changed in the port: load() keeps a fork, and other threads, from a module that is half loaded.
+from pyshacl_turbo._loading import load
 from pyshacl_turbo.compat.pytypes import RDFNode, SHACLExecutor
 
 if TYPE_CHECKING:
@@ -78,6 +81,7 @@ def gather_functions(
         SPQ = getattr(module, "SPARQLFunction", None)
         if not SPQ:
             # Lazy-import SPARQLFunction to prevent rdflib import error
+            load("pyshacl_turbo_ported.functions.shacl_function")
             from pyshacl_turbo_ported.functions.shacl_function import SPARQLFunction
 
             setattr(module, "SPARQLFunction", SPARQLFunction)
@@ -88,6 +92,7 @@ def gather_functions(
         SCL = getattr(module, "SHACLFunction", None)
         if not SCL:
             # Lazy-import SHACLFunction to prevent rdflib import error
+            load("pyshacl_turbo_ported.functions.shacl_function")
             from pyshacl_turbo_ported.functions.shacl_function import SHACLFunction
 
             setattr(module, "SHACLFunction", SHACLFunction)
@@ -98,6 +103,7 @@ def gather_functions(
         JSF = getattr(module, "JSFunction", None)
         if not JSF:
             # Lazy-import JSFunction to prevent rdflib import error
+            load("pyshacl_turbo_ported.extras.js.function")
             from pyshacl_turbo_ported.extras.js.function import JSFunction  # noqa F401
 
             setattr(module, "JSFunction", JSFunction)

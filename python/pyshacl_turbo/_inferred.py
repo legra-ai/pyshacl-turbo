@@ -16,6 +16,7 @@ from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, Dataset, Graph
 from rdflib.namespace import XSD, NamespaceManager
 from rdflib_turbo import DirectionalLiteral, TripleTerm
 
+from ._loading import load
 from .graph_abstraction import DataGraph
 from .rdf import _decoded_dataset, _default_context, is_oxigraph_store, merge_graph
 
@@ -114,6 +115,7 @@ def add_to_oxigraph(store, graph, name):
 
 def native_graph(data):
     """A graph or store of rdflib-turbo as a graph."""
+    load("rdflib_turbo.graph")
     from rdflib_turbo import Dataset as NativeDataset
 
     data = _unwrapped(data)
@@ -219,6 +221,7 @@ class InferredData:
     """A private native copy of the caller's data, for inference, validation and rules."""
 
     def __init__(self, source, ontology=None, *, inplace=False):
+        load("rdflib_turbo.graph")
         from rdflib_turbo import Dataset as NativeDataset
         from rdflib_turbo import Graph as NativeGraph
 

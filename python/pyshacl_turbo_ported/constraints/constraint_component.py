@@ -36,6 +36,9 @@ from pyshacl_turbo_ported.consts import (
     SH_value,
     SH_Violation,
 )
+
+# Changed in the port: load() keeps a fork, and other threads, from a module that is half loaded.
+from pyshacl_turbo._loading import load
 from pyshacl_turbo.compat.errors import ConstraintLoadError
 from pyshacl_turbo_ported.parameter import SHACLParameter
 from pyshacl_turbo.compat.pytypes import GraphLike, SHACLExecutor
@@ -425,12 +428,14 @@ class CustomConstraintComponentFactory(object):
                         "https://www.w3.org/TR/shacl/#constraint-components-validators",
                     )
         if is_sparql_constraint_component:
+            load("pyshacl_turbo_ported.constraints.sparql.sparql_based_constraint_components")
             from pyshacl_turbo_ported.constraints.sparql.sparql_based_constraint_components import (
                 SPARQLConstraintComponent,
             )
 
             return SPARQLConstraintComponent(*self)
         elif is_js_constraint_component and shacl_graph.js_enabled:
+            load("pyshacl_turbo_ported.extras.js.constraint_component")
             from pyshacl_turbo_ported.extras.js.constraint_component import JSConstraintComponent
 
             return JSConstraintComponent(*self)

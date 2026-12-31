@@ -43,6 +43,7 @@ from ._inferred import (
 )
 from ._javascript import javascript_available
 from ._later_readers import Readers
+from ._loading import load
 from ._one_graph import Given
 from ._profiles import (
     _UNSET,
@@ -90,6 +91,8 @@ SHARED_DATASET_PROTOCOL = 1
 
 def _shared_runtime(data):
     runtime = sys.modules.get("rdflib_turbo")
+    # rdflib-turbo loads its graphs when something asks for them.
+    load("rdflib_turbo.graph")
     if runtime is not None and (
         isinstance(data, runtime.Dataset)
         or callable(getattr(data, "_validate_shared_shapes", None))
@@ -123,6 +126,7 @@ def _check_rule_output(runtime, source, result, inplace):
 
 def _facts_of(data):
     """The facts of a graph that rdflib-turbo moved to RDFLib's Memory for its N3 formulas."""
+    load("rdflib_turbo._facts")
     from rdflib_turbo._facts import facts_of
 
     while isinstance(data, DataGraph):
@@ -181,6 +185,7 @@ def _rules_of_facts(function):
                     raise
                 facts, kwargs = _facts_of_rdflib(data_graph, kwargs)
                 if facts is not None:
+                    load("rdflib_turbo._formulas")
                     from rdflib_turbo._formulas import FormulaGraphError
 
                     raise FormulaGraphError("shacl_rules") from error
@@ -193,6 +198,7 @@ def _rules_of_facts(function):
 
 def _says_no_term(error):
     """Whether a graph of RDFLib has a term that RDF does not have."""
+    load("rdflib_turbo._formulas")
     from rdflib_turbo._formulas import FormulaGraphError
 
     if isinstance(error, _native.SelectedSourceInterruption):
@@ -202,6 +208,7 @@ def _says_no_term(error):
 
 def _facts_of_rdflib(data, options):
     """The facts of the data, and options with those of the ontology; None twice without formulas."""
+    load("pyshacl_turbo._formulas")
     from ._formulas import facts_of
 
     facts, ontology = facts_of(data), facts_of(options.get("ont_graph"))
@@ -1906,6 +1913,7 @@ class _Ontology:
 
     def inoculation(self):
         """The pySHACL inoculation staged on a native owner."""
+        load("rdflib_turbo._inoculation")
         from rdflib_turbo._inoculation import OntologyInoculation
 
         return OntologyInoculation(self.source, self.namespaces)

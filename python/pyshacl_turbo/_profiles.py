@@ -3,6 +3,7 @@
 import rdflib_turbo as runtime
 from rdflib_turbo import ConformanceInfo, inspect_conformance, resolve_conformance
 
+from ._loading import load
 from .graph_abstraction import DataGraph
 
 _UNSET = object()
@@ -16,6 +17,7 @@ def _owner(value):
         value = value.graph
     while isinstance(value, DataGraph):
         value = value.impl
+    load("rdflib_turbo.graph")
     if isinstance(value, (runtime.Graph, runtime.Dataset)):
         return value.store.backend
     if isinstance(value, (runtime.Store, runtime.Transaction)):

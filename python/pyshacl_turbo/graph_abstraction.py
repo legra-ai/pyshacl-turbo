@@ -10,6 +10,7 @@ from importlib.util import find_spec
 from rdflib import URIRef
 from rdflib.graph import Dataset, Graph
 
+from ._loading import load
 from ._store_queries import StoreQueries, asking
 
 
@@ -17,6 +18,7 @@ def _native_view(graph):
     while isinstance(graph, DataGraph):
         graph = graph.impl
     runtime = sys.modules.get("rdflib_turbo")
+    load("rdflib_turbo.graph")
     if runtime is not None and isinstance(graph, (runtime.Graph, runtime.StoreDataset)):
         return graph
     return None
@@ -415,11 +417,13 @@ class RdfLibDataGraph(DataGraph):
         raw=False,
         is_aggregate=False,
     ):
+        load("rdflib.plugins.sparql")
         from rdflib.plugins.sparql.operators import register_custom_function
 
         register_custom_function(function_name, rdflib_fn, override, raw)
 
     def unregister_custom_function(self, function_name, rdflib_fn, oxigraph_fn=None):
+        load("rdflib.plugins.sparql")
         from rdflib.plugins.sparql.operators import unregister_custom_function
 
         unregister_custom_function(function_name, rdflib_fn)
