@@ -434,12 +434,26 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   `INSERT DATA` and `DROP DEFAULT`. In pySHACL `data` is then a dataset with an empty default
   graph. The first two and `DROP DEFAULT` silently change nothing there, and `INSERT DATA` is
   a `ValueError`. An update that names a graph does the same as in pySHACL.
-- What a function in Python adds to its data or removes from it is also in your own data
-  after `inplace=True`, and in the result of `shacl_rules()`, as in pySHACL. It gets there
-  when validation or the rules have ended. Constraints and rules that are no function in
-  Python don't see it, and after an error your data is as it was. Without `inplace=True`
-  your data never changes. One thing is missing: if a graph of rdflib-turbo has a formula
-  of N3, what the function removes is still in your graph afterwards.
+- What a function in Python adds to its data is also in your own data after
+  `inplace=True`, and in the result of `shacl_rules()`, as in pySHACL. It gets there when
+  validation or the rules have ended. Functions that run later in the same call get it too.
+  Constraints and rules that are no function in Python don't see it.
+- What such a function removes is removed there too, as in pySHACL, but only if no rule can
+  run in the call. If the shapes have rules, the statement stays, whether it was in your data
+  before, a rule made it, or both. A later rule can make it again, and Turbo doesn't know
+  yet in which order that happened. If the last thing that functions did with a statement was
+  to remove it, and it is still in the result, you get a `RemovedStatementWarning` with the
+  number of these statements. The result may differ from that of pySHACL then. It is the same
+  if a rule made the statement after the removal. As with each warning of Python, you can turn
+  it into an error: `warnings.simplefilter("error", pyshacl_turbo.errors.RemovedStatementWarning)`.
+  With `inplace=True` the results of the rules are already in your data when it comes.
+- Rules and constraints that run after a function in Python still see what it removed. A later
+  function sees it again once a rule has made something new. What only functions had added is
+  gone at once.
+- After an error in validation or the rules, your data is as it was, with one exception, as
+  in pySHACL: with `ont_graph` and `inplace=True`, the statements of the ontology can be in it
+  already. Without `inplace=True` your data never changes. If a graph of rdflib-turbo has a
+  formula of N3, what a function removes is still in your graph afterwards, without a warning.
 - An `INSERT` of a function in Python adds to the default graph that you have chosen for
   your dataset, so that you find the facts there. In pySHACL they go to the graph
   `urn:x-rdflib:default`. `addN()` with the whole dataset as the graph adds to your

@@ -4,11 +4,17 @@ The function gets a copy of RDFLib, so without this its changes would never reac
 the caller lets validation or rules change.
 """
 
+import sys
+import warnings
+
 from rdflib.store import Store
 
 from ._inferred import _unwrapped as unwrapped
+from .errors import RemovedStatementWarning
 from .graph_abstraction import DataGraph
 from .rdf import is_oxigraph_store
+
+_PACKAGE = __name__.partition(".")[0]
 
 
 class _Noting:
@@ -24,12 +30,12 @@ class _Noting:
         store = self._store
         # Another graph over this store is no part of the data.
         if context is None or getattr(context, "identifier", context) == self._name:
-            if self._kind == "add":
-                self._changes.append(("add", tuple(triple)))
+            # A pattern to remove can fit other statements of the caller.
+            found = [statement for statement, _ in store.triples(triple, context)]
+            if self._kind == "remove":
+                self._changes.remove(found)
             else:
-                # The same pattern can fit other statements of the caller.
-                found = [statement for statement, _ in store.triples(triple, context)]
-                self._changes.extend(("remove", statement) for statement in found)
+                self._changes.add(tuple(triple), new=not found)
         return getattr(type(store), self._kind)(store, triple, context, **options)
 
     def __reduce__(self):
@@ -51,23 +57,45 @@ class _AddingEach:
 
 
 class Changes:
-    """The statements that functions add and remove, in their order."""
+    """The statements that functions add and remove, each with the last thing done to it."""
 
     def __init__(self):
         # bounded: what the functions of the caller change themselves.
-        self._changes = []
+        self._added, self._removed = {}, {}
+        # What the engine does not know, because only functions have added it.
+        self._own = {}
 
     def note(self, graph):
-        """Note from now on what changes in the copy that functions get."""
+        """Note from now on what changes in the copy that functions get.
+
+        After a rule they get a new copy, without what functions have added before.
+        """
+        for triple in self._own:
+            graph.add(triple)
         for kind in ("add", "remove"):
-            setattr(graph.store, kind, _Noting(graph, kind, self._changes))
+            setattr(graph.store, kind, _Noting(graph, kind, self))
         # A store can have one of its own that does not call its add().
         graph.store.addN = _AddingEach(graph.store)
 
-    def write(self, *targets):
-        """Do the same in each graph, dataset or pyoxigraph store; one can be there twice."""
-        if not self._changes:
-            return
+    def add(self, triple, *, new):
+        self._added[triple] = None
+        if new:
+            self._own[triple] = None
+
+    def remove(self, triples):
+        for triple in triples:
+            self._added.pop(triple, None)
+            self._own.pop(triple, None)
+            self._removed[triple] = None
+
+    def write(self, *targets, has_rules):
+        """Do the same in each graph, dataset or pyoxigraph store; one can be there twice.
+
+        The engine does not say when a rule has made a statement, nor that it has made one that
+        is there already. So if rules run, nobody knows whether one made it after the removal.
+        """
+        keeps = bool(self._removed) and has_rules()
+        kept = set()
         for target in {id(each): each for each in map(unwrapped, targets)}.values():
             if is_oxigraph_store(target):
                 wrapper = DataGraph(target)
@@ -75,5 +103,20 @@ class Changes:
                 wrapper.default_union = True
             else:
                 wrapper = DataGraph.from_rdflib(target)
-            for kind, triple in self._changes:
-                getattr(wrapper, kind)(triple)
+            for triple in self._removed:
+                if not keeps:
+                    wrapper.remove(triple)
+                elif triple not in self._added and any(True for _ in wrapper.triples(triple)):
+                    kept.add(triple)
+            for triple in self._added:
+                wrapper.add(triple)
+        if kept:
+            warnings.warn(RemovedStatementWarning(len(kept)), stacklevel=_level_of_caller())
+
+
+def _level_of_caller():
+    """The `stacklevel` for the code that called this package."""
+    level, frame = 1, sys._getframe(1)
+    while frame.f_back and frame.f_globals.get("__name__", "").startswith(_PACKAGE):
+        level, frame = level + 1, frame.f_back
+    return level

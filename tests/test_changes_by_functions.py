@@ -1,6 +1,7 @@
 """What a function in Python changes in its data reaches the data that the caller lets change."""
 
 import copy
+import itertools
 import pickle
 import warnings
 
@@ -17,6 +18,7 @@ import pytest
 import rdflib
 import rdflib.graph
 import rdflib_turbo
+from pyshacl_turbo.errors import RemovedStatementWarning
 from pyshacl_turbo_ported.constraints.constraint_component import CustomConstraintComponent
 from rdflib import BNode, Dataset, Graph, Literal, Namespace, URIRef
 from rdflib.compare import to_canonical_graph
@@ -148,7 +150,9 @@ def _run(engine, call, data, change, monkeypatch, **options):
     if options.pop("ontology", False):
         options["ont_graph"] = Graph().parse(data=ONTOLOGY, format="turtle")
     with warnings.catch_warnings():
+        # Only what this file is about.
         warnings.simplefilter("ignore")
+        warnings.simplefilter("always", RemovedStatementWarning)
         if call in ("validate", "shacl_rules"):
             if engine is turbo:
                 shapes = with_function(shapes)
@@ -180,13 +184,22 @@ def _run(engine, call, data, change, monkeypatch, **options):
 def test_a_change_is_where_pyshacl_has_it(kind, call, change, inplace, options, monkeypatch):
     if kind == "pyoxigraph" and change == "INSERT":
         pytest.skip("pySHACL has an error of its own")
-    found = []
-    for engine, rdf in ((pyshacl, rdflib), (turbo, rdflib), (turbo, rdflib_turbo)):
+    data = KINDS[kind](rdflib)
+    result = _run(pyshacl, call, data, change, monkeypatch, inplace=inplace, **options)
+    expected = result, _statements(data)
+    for rdf in (rdflib, rdflib_turbo):
         data = KINDS[kind](rdf)
-        result = _run(engine, call, data, change, monkeypatch, inplace=inplace, **options)
-        found.append((result, _statements(data)))
-    assert found[1] == found[0]
-    assert found[2] == found[0]
+        with warnings.catch_warnings(record=True) as caught:
+            result = _run(turbo, call, data, change, monkeypatch, inplace=inplace, **options)
+        found = result, _statements(data)
+        if caught:
+            # With rules, what a function removes is still there, and the warning says so.
+            assert call in ("shacl_rules", "RuleExpandRunner")
+            assert [each.category for each in caught] == [RemovedStatementWarning]
+            assert found[0] > expected[0]
+            assert found[1] >= expected[1]
+        else:
+            assert found == expected
 
 
 @pytest.mark.needs_original(reason="compares with pySHACL itself")
@@ -381,9 +394,12 @@ def test_each_way_to_write(kind, rdf, way, call, monkeypatch):
     data = getattr(rdf, kind.__name__)()
     (data if kind is Graph else data.default_graph).parse(data=FACTS, format="turtle")
     before = {row[:3] for row in data.triples((None, None, None))}
-    _run(turbo, call, data, "way", monkeypatch, inplace=True)
+    with warnings.catch_warnings(record=True) as caught:
+        _run(turbo, call, data, "way", monkeypatch, inplace=True)
     after = {row[:3] for row in data.triples((None, None, None)) if row[1] != EX.made}
-    assert before ^ after == changed
+    kept = {OLD} & changed if call in ("shacl_rules", "RuleExpandRunner") else set()
+    assert before ^ after == changed - kept
+    assert [each.message.count for each in caught] == [len(kept)] * bool(kept)
 
 
 @pytest.mark.needs_original(reason="compares with pySHACL itself")
@@ -426,3 +442,168 @@ def test_a_store_with_an_addn_of_its_own(monkeypatch):
 def test_a_validator_says_nothing_about_options(monkeypatch, caplog):
     _run(turbo, "Validator", KINDS["graph"](rdflib), "add", monkeypatch, inplace=True)
     assert not caplog.records
+
+
+NODE = "ex:S{0} a sh:NodeShape ; sh:targetNode ex:a ; sh:order {0} ; sh:rule [ a sh:TripleRule ; "
+NODE += "sh:order {0} ; sh:subject sh:this ; {1} ] . "
+# What makes the statement `ex:a ex:q ex:z` or takes it away.
+STEPS = {
+    "rule": "sh:predicate ex:q ; sh:object ex:z",
+    "add": "sh:predicate ex:called ; sh:object [ ex:add ( sh:this ) ]",
+    "remove": "sh:predicate ex:called ; sh:object [ ex:remove ( sh:this ) ]",
+    "again": "sh:predicate ex:called ; sh:object [ ex:again ( sh:this ) ]",
+    "not": "sh:predicate ex:called ; sh:object [ ex:not ( sh:this ) ]",
+}
+IT = (EX.a, EX.q, EX.z)
+CALLED = {
+    "add": lambda data: data.add(IT),
+    "remove": lambda data: data.remove(IT),
+    "again": lambda data: (data.remove(IT), data.add(IT)),
+    "not": lambda data: (data.add(IT), data.remove(IT)),
+}
+LAST = {"rule": True, "add": True, "remove": False, "again": True, "not": False}
+ORDERS = [order for n in (1, 2, 3) for order in itertools.product(STEPS, repeat=n)]
+
+
+def _in_order(engine, call, order, there, kind, inplace, iterate=False):
+    data = kind()
+    default, other = (data, data) if kind is Graph else (data.default_graph, data.graph(EX.ng))
+    default.add((EX.a, EX.p, EX.v))
+    if there:
+        other.add(IT)
+    text = PREFIXES + "".join(NODE.format(n, STEPS[step]) for n, step in enumerate(order))
+    run = engine.rule_expand_runner.RuleExpandRunner
+    runner = (engine.validator.Validator if call == "validate" else run)(
+        engine.graph_abstraction.DataGraph.from_rdflib(data),
+        shacl_graph=Graph().parse(data=text, format="turtle"),
+        options={"advanced": True, "inplace": inplace, "iterate_rules": iterate},
+    )
+    seen = []
+
+    def called(name):
+        def function(graph, node):
+            seen.append((name, IT in graph))
+            CALLED[name](graph)
+            return Literal(True)
+
+        return function
+
+    for name in CALLED:
+        runner.shacl_graph.add_shacl_function(EX[name], called(name), (False,))
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("ignore")
+        warnings.simplefilter("always", RemovedStatementWarning)
+        runner.run()
+    has = any(True for _ in runner.target_graph.triples(IT))
+    return has, any(True for _ in data.triples(IT)), len(caught), seen
+
+
+@pytest.mark.parametrize("inplace", [False, True])
+@pytest.mark.parametrize(
+    "kind", [Graph, lambda: Dataset(default_union=True)], ids=["graph", "dataset"]
+)
+@pytest.mark.parametrize("call", ["validate", "rules"])
+def test_a_statement_is_there_as_in_pyshacl_or_a_warning_says_so(call, kind, inplace):
+    """Rules and functions make and remove one statement, in each order of up to three steps."""
+    for order, there in itertools.product(ORDERS, (False, True)):
+        has, in_data, warned, _ = _in_order(turbo, call, order, there, kind, inplace)
+        functions = [step for step in order if step != "rule"]
+        assert in_data == (has if inplace else there), (order, there)
+        removed = bool(functions) and not LAST[functions[-1]]
+        if warned:
+            assert (warned, removed, has) == (1, True, True), (order, there)
+        else:
+            assert has == LAST[order[-1]], (order, there)
+
+
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
+@pytest.mark.parametrize("order", [order for order in ORDERS if len(order) < 3], ids="-".join)
+@pytest.mark.parametrize("there", [False, True])
+def test_the_last_step_decides_in_pyshacl(order, there):
+    has, _, _, _ = _in_order(pyshacl, "rules", order, there, Graph, True)
+    assert has == LAST[order[-1]]
+
+
+def test_a_later_function_gets_what_an_earlier_one_added():
+    # The rule of the first step adds a statement, after which functions get a new copy.
+    for order, sees in {
+        ("add", "remove"): True,
+        ("add", "again", "remove"): True,
+        ("not", "remove"): False,
+        ("add", "remove", "remove"): False,
+        ("again", "remove"): True,
+    }.items():
+        for engine in (turbo, pyshacl):
+            seen = _in_order(engine, "rules", order, False, Graph, True)[-1]
+            assert seen[-1] == ("remove", sees), (order, engine)
+
+
+def test_a_rule_does_not_read_what_a_function_added():
+    text = NODE.format(1, STEPS["add"]) + NODE.format(
+        2, "sh:predicate ex:read ; sh:object [ sh:path ex:q ]"
+    )
+    shapes = turbo.ShapesGraph(Graph().parse(data=PREFIXES + text, format="turtle"))
+    shapes.add_shacl_function(
+        EX.add, lambda data, _: [CALLED["add"](data), Literal(1)][1], (False,)
+    )
+    result = turbo.shacl_rules(KINDS["graph"](rdflib), shacl_graph=shapes)
+    assert IT in result and (EX.a, EX.read, EX.z) not in result
+
+
+def _removes(shapes, inplace=True, **options):
+    data = KINDS["graph"](rdflib)
+    graph = turbo.ShapesGraph(Graph().parse(data=PREFIXES + shapes, format="turtle"))
+
+    def function(data, _):
+        data.remove(OLD)
+        return Literal(True)
+
+    graph.add_shacl_function(EX.f, function, (False,))
+    turbo.validate(data, shacl_graph=graph, inplace=inplace, **options)
+    return OLD in data
+
+
+RULE = "sh:rule [ a sh:TripleRule {0} ; sh:subject sh:this ; sh:predicate ex:n ; sh:object ex:v ] ."
+NO_RULES = {
+    "no rule": ("", {}),
+    "deactivated": (" ex:S " + RULE.format("; sh:deactivated true"), {}),
+    "not selected": (
+        " ex:T a sh:NodeShape ; sh:targetNode ex:a ; " + RULE.format(""),
+        {"use_shapes": [EX.S]},
+    ),
+    "inference": ("", {"inference": "rdfs"}),
+    "ontology that says it": ("", {"ont_graph": Graph().add(OLD)}),
+}
+
+
+@pytest.mark.parametrize("case", NO_RULES)
+def test_a_removal_is_kept_if_no_rule_runs(case):
+    """Inference and the ontology come before functions, so they make nothing again."""
+    text, options = NO_RULES[case]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        warnings.simplefilter("error", RemovedStatementWarning)
+        assert _removes(SHAPES.removeprefix(PREFIXES) + text, advanced=True, **options) is False
+
+
+@pytest.mark.parametrize("options", [{}, {"use_shapes": [EX.S]}, {"iterate_rules": True}], ids=str)
+def test_a_rule_that_runs_keeps_what_a_function_removes(options):
+    text = SHAPES.removeprefix(PREFIXES) + " ex:S " + RULE.format("")
+    with pytest.warns(RemovedStatementWarning, match="still in the data: 1. .* may differ") as seen:
+        assert _removes(text, advanced=True, **options) is True
+    # The warning is about the line of the caller, so Python shows it.
+    assert [each.filename for each in seen] == [__file__]
+
+
+def test_without_inplace_there_is_nothing_to_warn_about():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RemovedStatementWarning)
+        text = SHAPES.removeprefix(PREFIXES) + " ex:S " + RULE.format("")
+        assert _removes(text, inplace=False, advanced=True) is True
+
+
+def test_the_warning_can_be_an_error():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RemovedStatementWarning)
+        with pytest.raises(RemovedStatementWarning):
+            _removes(SHAPES.removeprefix(PREFIXES) + " ex:S " + RULE.format(""), advanced=True)

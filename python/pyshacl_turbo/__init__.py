@@ -14,6 +14,7 @@ from pathlib import Path, PurePath
 
 from rdflib import BNode, Literal, URIRef
 from rdflib.graph import Dataset, Graph
+from rdflib.namespace import SH
 from rdflib.util import from_n3
 
 from . import _native, _shape_warnings
@@ -50,7 +51,7 @@ from ._profiles import (
     result_policy,
     select,
 )
-from ._running import running_part, without_constraints
+from ._running import is_deactivated, running_part, without_constraints
 from ._sources import Source, reads_once
 from ._writing import write_graph
 from .errors import ConstraintLoadError as ConstraintLoadError
@@ -824,7 +825,7 @@ class CompiledShapes:
         if inplace and staged is not None:
             _bind_missing(data_graph, _ontology)
         if changes is not None:
-            changes.write(data_graph)
+            changes.write(data_graph, has_rules=partial(self._has_rules, use_shapes))
         return conforms, result_policy(report_graph, self.conformance), text
 
     _validate = validate
@@ -926,6 +927,16 @@ class CompiledShapes:
     def _selected_names(self):
         """The IRIs of the shapes that this program is limited to, if it is."""
         return _expand_names(dict(self._shape_namespaces), self._use_shapes)
+
+    def _has_rules(self, use_shapes):
+        """Whether a rule can run in a call with these shapes."""
+        if not self._advanced:
+            return False
+        selected = _expand_names(dict(self._shape_namespaces), use_shapes or self._use_shapes)
+        return any(
+            (not selected or str(shape) in selected) and not is_deactivated(self.graph, rule)
+            for shape, _, rule in self.graph.triples((None, SH.rule, None))
+        )
 
     def _needs_callbacks(self, rules):
         """Whether the engine refuses to run this program by itself.
@@ -1097,7 +1108,7 @@ class CompiledShapes:
             )
             _bind_missing(data_graph, _ontology)
             if changes is not None:
-                changes.write(data_graph)
+                changes.write(data_graph, has_rules=partial(self._has_rules, use_shapes))
             return result_policy(data_graph, self.conformance)
         result = _graph(
             expanded,
@@ -1112,7 +1123,8 @@ class CompiledShapes:
         if inplace:
             commit_serialized(data_graph, expanded, data.blank_nodes, before=before)
         if changes is not None:
-            changes.write(result, *([data_graph] if inplace else []))
+            targets = [result, data_graph] if inplace else [result]
+            changes.write(*targets, has_rules=partial(self._has_rules, use_shapes))
         return result_policy(result, self.conformance)
 
 
@@ -1410,7 +1422,7 @@ def validate(
         snapshot = _input(data_graph)
         commit_serialized(original, snapshot.source, before=original_snapshot)
     if changes is not None:
-        changes.write(original)
+        changes.write(original, has_rules=partial(program._has_rules, use_shapes))
     if check_dash:
         from .conformance import check_dash_result
 
@@ -1642,7 +1654,8 @@ def shacl_rules(
             inferred.write_back(original)
         else:
             commit_serialized(original, _input(data_graph).source, before=original_snapshot)
-    changes.write(result, *([original] if inplace else []))
+    targets = [result, original] if inplace else [result]
+    changes.write(*targets, has_rules=partial(program._has_rules, use_shapes))
     if document:
         result = DataGraph.from_rdflib(result)
     if serialize_expanded_graph:
