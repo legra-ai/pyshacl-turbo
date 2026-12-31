@@ -15,6 +15,7 @@ _ANNOTATIONS = {
     *(RDFS.comment, RDFS.isDefinedBy, RDFS.label, RDFS.seeAlso),
     *(SH.description, SH.message, SH.name),
 }
+_RULES = {SH.JSRule, SH.TripleRule, SH.SPARQLRule}
 _SHAPES = {SH.NodeShape, SH.PropertyShape}
 _TARGETS = {
     *(SH.target, SH.targetNode, SH.targetClass, SH.targetSubjectsOf, SH.targetObjectsOf),
@@ -37,12 +38,11 @@ def is_deactivated(graph, node):
     return any(value.toPython() is True for value in graph.objects(node, SH.deactivated))
 
 
-def is_idle_rule(graph, rule):
-    """Whether a rule in JavaScript is deactivated."""
-    types = set(graph.objects(rule, RDF.type))
+def is_idle_rule(graph, rule, kinds=frozenset({SH.JSRule})):
+    """Whether a rule of these kinds, normally one in JavaScript, is deactivated."""
+    types = set(graph.objects(rule, RDF.type)) & _RULES
     # A rule of two kinds is an error, also when it is deactivated.
-    one_kind = SH.JSRule in types and not types & {SH.TripleRule, SH.SPARQLRule}
-    return one_kind and is_deactivated(graph, rule)
+    return len(types) == 1 and types <= kinds and is_deactivated(graph, rule)
 
 
 def running_part(graph, selected=(), *, rules=False):
@@ -108,7 +108,7 @@ def _copy(graph, node, only, result, whole):
             continue
         if predicate == SH.js and is_deactivated(graph, value):
             continue
-        if predicate == SH.rule and is_idle_rule(graph, value):
+        if predicate == SH.rule and is_idle_rule(graph, value, _RULES):
             continue
         result.add((node, predicate, value))
         if not isinstance(value, Literal):
