@@ -42,13 +42,16 @@ class ShapeFunctions:
     """The functions that the queries of one validation find, besides those of the program."""
 
     def __init__(self, shapes_graph, *, js, around=None):
-        with READING_SPARQL:
-            _check_rdflib()
+        if shapes_graph is not None:
+            with READING_SPARQL:
+                _check_rdflib()
         # Shapes can have many functions, and a query names few. So a function is prepared when a
         # query names it. A validation that a function starts also finds those around it.
         self._makers = dict(around._makers) if around else {}
         self._prepared = {}
         self._translated = {}
+        if shapes_graph is None:
+            return
         nodes = shapes_graph.graph.subjects
         if js:
             for node in nodes(RDF.type, SH.JSFunction):
