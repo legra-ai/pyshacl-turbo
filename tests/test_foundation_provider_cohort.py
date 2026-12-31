@@ -5,14 +5,14 @@ import tomllib
 from packaging.requirements import Requirement
 from packaging.version import Version
 
-PROVIDER = Version("0.2.79")
+PROVIDER = Version("0.2.85")
 # Exact original published registry artifacts; candidate overrides are excluded.
-SDIST = "sha256:cf5c70f098214f84a09522029039db57e1bb04afe9989a2a3cf8c921e9bdaf35"
+SDIST = "sha256:606d87373261994f4335aa0b4ecbbe6bd78bedad5d6b416a15b23b2ce247a945"
 WHEELS = {
-    "sha256:4179a8a46ba3fa0e67c10ce0729ba119a44a3025f698a0667d57e86fc10b606a",
-    "sha256:88f9914f03f3b7d33852b72f6121286489ce2e3eba96526db5b4aff6a000eeae",
-    "sha256:5fe8c5bdb743c5be701eefee76dba2c8caa978fef7070b5da8c15d1206b4a84e",
-    "sha256:43bcde35679e02d9451007957d93bb02a219a504697b6ab5175d18b14e3d4426",
+    "sha256:8030138d3b4ee58c21080266981155575a1c045e8705198603053ed1f301b5ec",
+    "sha256:85e2b58a198c3f2a4d9ffb15b8540fe43fb5f563ab7d0538d92767d082ee85d3",
+    "sha256:9910ef9f93e70f6194792d05f1f19c718c2d0aeb7da418230446253238569b74",
+    "sha256:4b0bf1cfecc176e3425326a8e0e9aba3944b59cb00fee1836ebda610007078fa",
 }
 
 
@@ -33,7 +33,7 @@ def test_runtime_and_test_consumers_admit_the_verified_provider(canonical_releas
         assert PROVIDER in requirement.specifier, (
             f"{role} consumer cannot resolve with verified shared foundation {PROVIDER}: {requirement}"
         )
-        assert str(requirement.specifier) == "<0.3,>=0.2.69", role
+        assert str(requirement.specifier) == "<0.3,>=0.2.85", role
         assert requirement.url is None, "Original release consumers require registry provenance"
 
 

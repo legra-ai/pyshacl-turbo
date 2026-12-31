@@ -3,6 +3,7 @@
 import copy
 import itertools
 import pickle
+import re
 import warnings
 
 import pyoxigraph
@@ -424,6 +425,21 @@ def test_each_way_to_write_does_what_it_does_in_pyshacl(kind, way, monkeypatch):
     assert found[0] == found[1]
 
 
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
+@pytest.mark.parametrize("call", ["Validator", "RuleExpandRunner"])
+@pytest.mark.parametrize("kind", ["graph", "dataset", "own default graph", "conjunctive graph"])
+def test_adding_to_the_data_itself_by_its_name_as_the_graph(kind, call, monkeypatch):
+    monkeypatch.setitem(CHANGES, "way", lambda data, node: data.addN([(*NEW, data)]))
+    found = []
+    for engine in (pyshacl, turbo):
+        data = KINDS[kind](rdflib)
+        _run(engine, call, data, "way", monkeypatch, inplace=True)
+        found.append({(s, p.partition("#")[0], o) for s, p, o in _statements(data)})
+    # With a graph that is no dataset, RDFLib adds it to another graph of the same store.
+    assert any(str(EX.new) == p for _, p, _ in found[0]) == (kind != "graph")
+    assert found[0] == found[1]
+
+
 def test_a_store_with_an_addn_of_its_own(monkeypatch):
     """What it adds would be lost without a word."""
     from rdflib.plugins.stores.memory import Memory
@@ -510,6 +526,8 @@ def test_a_statement_is_there_as_in_pyshacl_or_a_warning_says_so(call, kind, inp
         functions = [step for step in order if step != "rule"]
         assert in_data == (has if inplace else there), (order, there)
         removed = bool(functions) and not LAST[functions[-1]]
+        # A function that runs after the rule does not know that the rule made it again.
+        removed |= bool(re.search("(remove|not).*rule-.", "-".join(order)))
         if warned:
             assert (warned, removed, has) == (1, True, True), (order, there)
         else:
@@ -538,7 +556,7 @@ def test_a_later_function_gets_what_an_earlier_one_added():
             assert seen[-1] == ("remove", sees), (order, engine)
 
 
-def test_a_rule_does_not_read_what_a_function_added():
+def test_a_later_rule_reads_what_a_function_added():
     text = NODE.format(1, STEPS["add"]) + NODE.format(
         2, "sh:predicate ex:read ; sh:object [ sh:path ex:q ]"
     )
@@ -547,7 +565,7 @@ def test_a_rule_does_not_read_what_a_function_added():
         EX.add, lambda data, _: [CALLED["add"](data), Literal(1)][1], (False,)
     )
     result = turbo.shacl_rules(KINDS["graph"](rdflib), shacl_graph=shapes)
-    assert IT in result and (EX.a, EX.read, EX.z) not in result
+    assert IT in result and (EX.a, EX.read, EX.z) in result
 
 
 def _removes(shapes, inplace=True, **options):

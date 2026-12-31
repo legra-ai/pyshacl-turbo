@@ -21,6 +21,7 @@ from pyshacl_turbo_ported.consts import SH
 from rdflib import BNode, Literal, URIRef
 from rdflib.namespace import RDF, RDFS
 
+from ._changes import Changes
 from ._javascript import javascript_needs
 from ._literal_facts import WatchedData
 from ._store_queries import StoreQueries
@@ -90,7 +91,7 @@ class ExtensionHost:
         # Refuses to look for one graph of a dataset.
         self.one_graph = None
         # Notes what functions change in the data, if that has to reach the caller.
-        self.changes = None
+        self.changes = Changes(writes=False)
         # Notes what is read of the data, if statements about literals are missing there.
         self.watch = None
         self._suitable = {}
@@ -158,8 +159,7 @@ class ExtensionHost:
         for prefix, namespace in self.namespaces.items():
             graph.bind(prefix, namespace, replace=True)
         StoreQueries.add(graph, self._shape_functions, self.one_graph)
-        if self.changes is not None:
-            self.changes.note(graph)
+        self.changes.note(graph)
         if self.watch is not None:
             return WatchedData(graph, self.watch)
         return DataGraph.from_rdflib(graph)
@@ -188,6 +188,7 @@ class ExtensionHost:
     def call_function(self, data, name, arguments):
         function, _ = self._function(name)
         value = function(data, *(_optional_term(a) for a in arguments))
+        self.changes.ended(URIRef(name))
         # A SHACL-JS function that returns an RDF term gives the object that stands for the term
         # in JavaScript. pySHACL uses that object itself, and so an IRI made from its repr().
         return _optional_record(getattr(value, "inner", value))
@@ -206,7 +207,9 @@ class ExtensionHost:
                 )
             from pyshacl_turbo_ported.extras.js.target import JSTarget
 
-            return [record(node) for node in JSTarget(self.sg, declaration).find_targets(data)]
+            found = JSTarget(self.sg, declaration).find_targets(data)
+            self.changes.ended(declaration)
+            return [record(node) for node in found]
         for target_type in types:
             registered = self.sg._shacl_target_types.get(str(target_type))
             if registered is not None:
@@ -232,9 +235,10 @@ class ExtensionHost:
 
     def _bound_targets(self, target_type, shape, declaration, data):
         bound = target_type.bind(self._shape(shape), declaration)
-        if bound.shacl_constraint_class() == SH.JSTargetType:
-            return [record(node) for node in bound.find_targets(data)]
         results = bound.find_targets(data)
+        self.changes.ended(declaration)
+        if bound.shacl_constraint_class() == SH.JSTargetType:
+            return [record(node) for node in results]
         if not results or len(results.bindings) < 1:
             return []
         return [record(row["this"]) for row in results]
@@ -308,7 +312,17 @@ class ExtensionHost:
             reports.extend(
                 validator.evaluate(self.executor, data, focus_value_nodes, [shape, validator])[1]
             )
+        self.changes.ended(node)
         return [_result(report) for report in reports]
+
+    def take_changes(self):
+        """What functions have added, and removed of that, since the last rule.
+
+        rdflib-turbo asks for it after each rule.
+        """
+        return tuple(
+            [tuple(map(record, triple)) for triple in triples] for triples in self.changes.take()
+        )
 
     # Rules
     def rule(self, data, shape, rule, focus):
@@ -319,6 +333,7 @@ class ExtensionHost:
 
             executable = self._rules[node] = JSExecutable(self.sg, node)
         triples = executable.execute(data, {"this": term(focus)}, mode="construct")["_result"]
+        self.changes.ended(node)
         if triples is None or not isinstance(triples, (list, tuple)):
             return []
         return [tuple(record(t) for t in triple[:3]) for triple in triples]

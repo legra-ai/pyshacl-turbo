@@ -437,7 +437,27 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
 - What a function in Python adds to its data is also in your own data after
   `inplace=True`, and in the result of `shacl_rules()`, as in pySHACL. It gets there when
   validation or the rules have ended. Functions that run later in the same call get it too.
-  Constraints and rules that are no function in Python don't see it.
+- Rules, targets and constraints that run after a rule see what the functions in it added, as
+  in pySHACL. Three things are missed:
+  - The rest of the same rule misses what a function in it changed, for example if a condition
+    calls the function and `sh:object` reads the statement.
+  - What runs later misses what a function removed, if that was in your data or a rule made it.
+  - Constraints miss what a function changed that another constraint calls. This has no fixed
+    result in pySHACL either, because it validates shapes in an arbitrary order.
+
+  Which rule runs after which: all rules of a shape run before those of a shape with a higher
+  `sh:order`, and the `sh:order` of a rule counts only among the rules of its own shape. If shapes
+  have the same `sh:order` or none, or rules of one shape do, don't rely on any order between them.
+  pySHACL and Turbo can choose different ones, and then the result can differ without a warning.
+
+  In these cases data can conform where pySHACL reports a violation. So if something can read
+  such a statement after the change, you get an `UnseenStatementWarning` with the number of these
+  statements, also if the result turns out to be the same. To avoid it, change the data before you
+  call `validate()` or `shacl_rules()`.
+- pySHACL can call a function in Python more often than Turbo with `iterate_rules=True`, and it
+  tests the conditions of a rule for all nodes before it makes the first statement; Turbo does
+  one node after the other. So if what a function does depends on earlier calls, such as one that
+  adds a statement and removes it the next time, the result can differ without a warning.
 - What such a function removes is removed there too, as in pySHACL, but only if no rule can
   run in the call. If the shapes have rules, the statement stays, whether it was in your data
   before, a rule made it, or both. A later rule can make it again, and Turbo doesn't know
@@ -445,14 +465,16 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   to remove it, and it is still in the result, you get a `RemovedStatementWarning` with the
   number of these statements. The result may differ from that of pySHACL then. It is the same
   if a rule made the statement after the removal. As with each warning of Python, you can turn
-  it into an error: `warnings.simplefilter("error", pyshacl_turbo.errors.RemovedStatementWarning)`.
+  it into an error: `warnings.simplefilter("error", pyshacl_turbo.errors.ChangeByFunctionWarning)`
+  does so for this one and for `UnseenStatementWarning`.
   With `inplace=True` the results of the rules are already in your data when it comes.
   If a function removes a statement from a named graph and adds it again, it is in the default
   graph afterwards, and if a rule can run also still in the named graph, without a warning. In
   pySHACL it is only in the default graph then.
-- Rules and constraints that run after a function in Python still see what it removed. A later
-  function sees it again once a rule has made something new. What only functions had added is
-  gone at once.
+- Rules, targets and constraints that run after a function in Python still see what it removed.
+  A later function doesn't, as in pySHACL. It also misses that a rule made the statement again in
+  between. If a rule can have done so, you get the `RemovedStatementWarning` too. What only
+  functions had added is gone for all that runs later, once the rule has ended.
 - After an error in validation or the rules, your data is as it was, with one exception, as
   in pySHACL: with `ont_graph` and `inplace=True`, the statements of the ontology can be in it
   already. Without `inplace=True` your data never changes. If a graph of rdflib-turbo has a

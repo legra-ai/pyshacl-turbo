@@ -101,16 +101,41 @@ class ShapeRecursionWarning(ValidationWarning):
         return warning
 
 
-class RemovedStatementWarning(RuntimeWarning):
+class ChangeByFunctionWarning(RuntimeWarning):
+    """The result may differ from that of pySHACL because a function in Python changes its data.
+
+    `count` is the number of statements.
+    """
+
+    def __init__(self, count, message):
+        self.count = count
+        super().__init__(message)
+
+
+class UnseenStatementWarning(ChangeByFunctionWarning):
+    """Something that runs with or after a function in Python can miss what the function changed."""
+
+    def __init__(self, count):
+        super().__init__(
+            count,
+            f"Statements that a function in Python added or removed while validation ran: {count}. "
+            "The rest of the rule that called the function, or rules, targets and constraints that run "
+            "later, use the data without these changes. pySHACL uses the changed data, so the result may differ: "
+            "the data can conform here where pySHACL reports a violation. To get the same result, "
+            "change the data before you call validate() or shacl_rules().",
+        )
+
+
+class RemovedStatementWarning(ChangeByFunctionWarning):
     """A function in Python removed statements that are still in the result of the rules."""
 
     def __init__(self, count):
-        self.count = count
         super().__init__(
+            count,
             f"Statements that a function in Python removed and that are still in the data: {count}. "
             "If rules run too, what a function removes stays in the result, and with inplace=True "
             "in your data, because a later rule can have made it again. The result may differ from "
-            "that of pySHACL."
+            "that of pySHACL.",
         )
 
 
