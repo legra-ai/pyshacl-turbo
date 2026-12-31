@@ -447,6 +447,9 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   if a rule made the statement after the removal. As with each warning of Python, you can turn
   it into an error: `warnings.simplefilter("error", pyshacl_turbo.errors.RemovedStatementWarning)`.
   With `inplace=True` the results of the rules are already in your data when it comes.
+  If a function removes a statement from a named graph and adds it again, it is in the default
+  graph afterwards, and if a rule can run also still in the named graph, without a warning. In
+  pySHACL it is only in the default graph then.
 - Rules and constraints that run after a function in Python still see what it removed. A later
   function sees it again once a rule has made something new. What only functions had added is
   gone at once.
@@ -470,6 +473,10 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   that calls a function does give the error, because that is known only afterwards. If a query
   calls a function in JavaScript, the error is a `RuntimeError` without the reason.
   `shacl_rules()` on a pyoxigraph store gives the error too, unless there is inference.
+  Two cases have an error of another class. If a result of the report has such a term, it is an
+  `UnrepresentableTermError` with inference, or if the shapes have no JavaScript and no
+  registered function. If an ontology has such a term, there is inference and a shape calls a
+  function in Python or JavaScript, it is RDFLib's `ParserError: Invalid line`.
 - A function in Python that counts blank nodes can get another number if the ontology has
   lists, such as in `owl:unionOf ( ex:A ex:B )`, and inference is on. pySHACL adds the
   blank nodes of these lists twice, Turbo once.
