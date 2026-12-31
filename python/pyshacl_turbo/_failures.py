@@ -47,10 +47,10 @@ def native_failures():
     except (_native.ValidationFailure, runtime.SharedValidationFailure) as error:
         # pySHACL reports unsupported SPARQL constraints as a ValidationFailure.
         raise ValidationFailure(str(error)) from error
+    except tuple(MALFORMED) as error:
+        raise MALFORMED[type(error)](str(error)) from error
     except NotImplementedError as error:
         if "results cannot carry RDF 1.2" not in str(error):
             raise
         # A function gets the data only now, so data that no function reads is no error.
         raise no_term_in_rdflib(TRIPLE_TERM if "triple" in str(error) else DIRECTION) from error
-    except tuple(MALFORMED) as error:
-        raise MALFORMED[type(error)](str(error)) from error
