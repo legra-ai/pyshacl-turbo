@@ -181,6 +181,9 @@ class OwnDefaultGraph:
         if self._name is None:
             return
         graph = native_graph(result)
+        if not isinstance(graph, Dataset):
+            # No statement has a graph name, and the rules ran with a function: one graph.
+            return
         without_a_name, own = graph.get_context(DATASET_DEFAULT_GRAPH_ID), graph.graph(self._name)
         for triple in self._without_a_name(graph) - self._before:
             own.add(triple)
