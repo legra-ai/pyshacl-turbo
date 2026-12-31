@@ -469,6 +469,7 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   `sh:SPARQLFunction`, which Turbo runs itself. With inference, a shape without focus nodes
   that calls a function does give the error, because that is known only afterwards. If a query
   calls a function in JavaScript, the error is a `RuntimeError` without the reason.
+  `shacl_rules()` on a pyoxigraph store gives the error too, unless there is inference.
 - A function in Python that counts blank nodes can get another number if the ontology has
   lists, such as in `owl:unionOf ( ex:A ex:B )`, and inference is on. pySHACL adds the
   blank nodes of these lists twice, Turbo once.
