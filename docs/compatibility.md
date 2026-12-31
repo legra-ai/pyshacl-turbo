@@ -440,6 +440,11 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   your dataset, so that you find the facts there. In pySHACL they go to the graph
   `urn:x-rdflib:default`. `addN()` with the whole dataset as the graph adds to your
   default graph too, and in pySHACL to a graph with a random name.
+- Data with a triple term (`<<( ... )>>`) or a literal with a base direction
+  (`"x"@en--ltr`), both new in RDF 1.2, is an error if a shape calls a function in Python or
+  JavaScript, and if the data is text. RDFLib has no terms for them, and pySHACL cannot read
+  such data. In a graph of rdflib-turbo it can be validated with shapes that call no such
+  function.
 - A function in Python that counts blank nodes can get another number if the ontology has
   lists, such as in `owl:unionOf ( ex:A ex:B )`, and inference is on. pySHACL adds the
   blank nodes of these lists twice, Turbo once.

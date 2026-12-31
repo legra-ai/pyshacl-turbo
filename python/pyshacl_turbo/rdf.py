@@ -27,7 +27,15 @@ from rdflib.util import guess_format
 from . import _native
 from ._sources import Source
 from ._writing import ReportGraph
-from .term_input import FORMULA_TERMS, NO_TERM, _TermBatch
+from .term_input import (
+    DIRECTION,
+    FORMULA_TERMS,
+    NO_TERM,
+    TRIPLE_TERM,
+    _TermBatch,
+    no_term_in_rdflib,
+    refuse_new_terms,
+)
 
 
 class _Parser(NQuadsParser):
@@ -35,6 +43,8 @@ class _Parser(NQuadsParser):
         if not self.peek('"'):
             return False
         lexical, language, datatype = self.eat(r_literal).groups()
+        if self.line.startswith(("--ltr", "--rtl")):
+            raise no_term_in_rdflib(DIRECTION)
         datatype = URIRef(uriquote(unquote(datatype))) if datatype else None
         return Literal(unquote(lexical), language or None, datatype, normalize=False)
 
@@ -46,6 +56,8 @@ class _Parser(NQuadsParser):
         self.eat(r_wspace)
         predicate = self.predicate()
         self.eat(r_wspace)
+        if self.line.startswith("<<("):
+            raise no_term_in_rdflib(TRIPLE_TERM)
         value = self.object(bnode_context)
         self.eat(r_wspace)
         context = self.uriref() or self.nodeid(bnode_context)
@@ -234,6 +246,7 @@ def _decode_terms(
 def _term_input(
     source, *, flatten=False, observe_booleans=False, dataset_factory=None, borrow=False, view=None
 ):
+    refuse_new_terms(source)
     nodes = {}
     if observe_booleans:
         native = _native.BooleanInput(

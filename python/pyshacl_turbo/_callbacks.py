@@ -21,6 +21,7 @@ from ._running import is_idle_rule
 from ._shape_warnings import warn
 from .graph_abstraction import DataGraph
 from .rdf import _decoded_dataset
+from .term_input import refuse_new_terms
 
 _VALIDATORS = (SH.validator, SH.nodeValidator, SH.propertyValidator)
 
@@ -126,6 +127,7 @@ def has_literals(data, ontology=None):
 
 def as_rdflib(data):
     """A graph of rdflib-turbo as one of RDFLib, which JavaScript and Python functions get."""
+    refuse_new_terms(data)
     if isinstance(data, Dataset):
         result = _decoded_dataset("none")
     else:
