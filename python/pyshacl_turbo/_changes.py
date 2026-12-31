@@ -95,6 +95,8 @@ class Changes:
         The engine does not say when a rule has made a statement, nor that it has made one that
         is there already. So if rules run, nobody knows whether one made it after the removal.
         """
+        if not self._added and not self._removed:
+            return
         keeps = bool(self._removed) and has_rules()
         kept = set()
         for target in {id(each): each for each in map(unwrapped, targets)}.values():
@@ -110,7 +112,10 @@ class Changes:
             for triple in self._removed:
                 if not keeps:
                     wrapper.remove(triple)
-                elif triple not in self._added and any(True for _ in wrapper.triples(triple)):
+                # The function had the statements of all graphs, also if the dataset is no union.
+                elif triple not in self._added and any(
+                    True for _ in wrapper.quads((*triple, None))
+                ):
                     kept.add(triple)
             for triple in self._added:
                 wrapper.add(triple)

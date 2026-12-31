@@ -626,3 +626,83 @@ def test_rules_on_text_have_the_changes_in_their_result(change, inplace, monkeyp
     assert {(s, p.partition("#")[0], o) for s, p, o in found[0]} == {
         (s, p.partition("#")[0], o) for s, p, o in found[1]
     }
+
+
+UNNAMED_BESIDE_OWN = "without a name, beside an own default graph"
+PLACES = {
+    "named graph": [EX.ng],
+    "default graph": [None],
+    "own default graph": [None],
+    UNNAMED_BESIDE_OWN: [UNNAMED],
+    "default graph and named graph": [None, EX.ng],
+    "own default graph and named graph": [None, EX.ng],
+    "two named graphs": [EX.ng, EX.other],
+}
+
+
+@pytest.mark.parametrize("has_rule", [False, True])
+@pytest.mark.parametrize("inplace", [False, True])
+@pytest.mark.parametrize("union", [False, True])
+@pytest.mark.parametrize("rdf", [rdflib, rdflib_turbo, None], ids=["RDFLib", "turbo", "pyoxigraph"])
+@pytest.mark.parametrize("place", PLACES)
+def test_a_removed_statement_is_looked_for_in_all_graphs(place, rdf, union, inplace, has_rule):
+    """A function gets the statements of all graphs, also if `default_union` is False."""
+    if rdf is None and (union or "own" in place):
+        pytest.skip("a store of pyoxigraph has neither")
+
+    def data():
+        if rdf is None:
+            store = pyoxigraph.Store()
+            for name in PLACES[place]:
+                graph = pyoxigraph.NamedNode(name) if name else pyoxigraph.DefaultGraph()
+                terms = (pyoxigraph.NamedNode(term) for term in OLD)
+                store.add(pyoxigraph.Quad(*terms, graph))
+            return store
+        dataset = rdf.Dataset(default_union=union)
+        if "own" in place:
+            dataset.default_graph = dataset.graph(URIRef("urn:mine"))
+        for name in PLACES[place]:
+            (dataset.graph(name) if name else dataset.default_graph).add(OLD)
+        return dataset
+
+    def has(graphs):
+        graphs = getattr(graphs, "impl", graphs)
+        if isinstance(graphs, pyoxigraph.Store):
+            return any(str(quad.predicate.value) == str(EX.p) for quad in graphs)
+        rows = graphs.quads((*OLD, None)) if graphs.context_aware else graphs.triples(OLD)
+        return any(True for _ in rows)
+
+    text = SHAPES + (" ex:S " + RULE.format("") if has_rule else "")
+    for call in ("validate", "Validator", "RuleExpandRunner", "shacl_rules"):
+        given = data()
+        shapes = turbo.ShapesGraph(Graph().parse(data=text, format="turtle"))
+        function = lambda graph, _: [graph.remove(OLD), Literal(True)][1]
+        shapes.add_shacl_function(EX.f, function, (False,))
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("ignore")
+            warnings.simplefilter("always", RemovedStatementWarning)
+            if call in ("validate", "shacl_rules"):
+                result = getattr(turbo, call)(
+                    given, shacl_graph=shapes, advanced=True, inplace=inplace
+                )
+                result = given if call == "validate" else result
+            else:
+                module = turbo.validator if call == "Validator" else turbo.rule_expand_runner
+                wrap = turbo.graph_abstraction.DataGraph
+                wrapped = wrap(given) if rdf is None else wrap.from_rdflib(given)
+                runner = getattr(module, call)(
+                    wrapped,
+                    shacl_graph=shapes.graph,
+                    options={"advanced": True, "inplace": inplace},
+                )
+                runner.shacl_graph.add_shacl_function(EX.f, function, (False,))
+                runner.run()
+                result = runner.target_graph
+        # Rules alone do not check what calls the function here.
+        called = call in ("validate", "Validator")
+        if call == "validate" and not inplace:
+            assert (has(given), len(caught)) == (True, 0)
+            continue
+        assert has(result) == (has_rule or not called), call
+        assert len(caught) == (has_rule and called), call
+        assert has(given) == (has_rule or not called or not inplace), call
