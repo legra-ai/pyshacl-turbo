@@ -55,7 +55,10 @@ class ShapesGraphRegistries:
         return self._custom_constraints
 
     def _find_custom_constraints(self):
-        # Changed in the port: imported on first use; it imports pyshacl.shape.
+        # Changed in the port: loaded on first use; it imports pyshacl.shape.
+        from pyshacl_turbo._loading import load
+
+        load("pyshacl_turbo_ported.constraints.constraint_component")
         from pyshacl_turbo_ported.constraints.constraint_component import (
             CustomConstraintComponentFactory,
         )

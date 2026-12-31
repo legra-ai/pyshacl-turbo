@@ -12,12 +12,15 @@ from threading import RLock
 
 from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, ConjunctiveGraph, Dataset, Graph
 
+from ._loading import fork_waits_for, load
 from .rdf import _default_context
 
 _BOTH = ("query", "update")
 # pyparsing finds out how to call each part of a grammar when that part first reads something. If
 # two threads do that at once, it can stay wrong for the rest of the process.
 READING_SPARQL = RLock()
+# A fork waits too, so that the child doesn't get a grammar that is half ready.
+fork_waits_for(READING_SPARQL)
 _ASKING = ContextVar("the dataset that asks for an update, if its name does not tell", default=None)
 
 
@@ -99,6 +102,7 @@ class StoreQueries:
                     raise
         if statement is given or options:
             raise NotImplementedError
+        load("rdflib.plugins.sparql")
         from rdflib.plugins.sparql.update import evalUpdate
 
         return evalUpdate(self._graph(graph), statement, bindings)

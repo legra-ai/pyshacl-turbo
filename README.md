@@ -528,6 +528,10 @@ List reports reference the list head without copying its whole collection.
 Traversal retains cursors and counters; uniqueness uses pairwise exact-term
 checks with quadratic worst-case time instead of a list-sized in-memory set.
 
+If another thread is loading a module of a validation or reading a SPARQL query when your program
+forks, the fork waits for that, up to 10 seconds for each of the two. After that it goes on with a
+`RuntimeWarning`, and a validation in the child can then wait for ever.
+
 ## Rust
 
 The `pyshacl-turbo-engine` crate in
@@ -715,6 +719,15 @@ passing `prepare`, `test`, `compatibility`, `regex`, and `Conventional Commit`
 checks, and the configured owner review. Repository maintenance follows the public Legra
 release policy and the shared `legra-ai/github-actions` pipeline. Release
 artifacts and recovery are described in [releasing](https://github.com/legra-ai/pyshacl-turbo/blob/main/docs/releasing.md).
+
+## Shameless plugs
+
+Other open-source tools for RDF that we work on:
+
+- [Triplify](https://ekgf.org/triplify/) turns CSV files, spreadsheets and other data dumps into RDF, without a mapping first.
+- [GraphArch](https://ekgf.org/grapharch/) makes a documentation website or PDF from an ontology, SHACL shapes or a knowledge graph.
+- [graphfmt](https://ekgf.org/graphfmt/) formats graph files so that a small change is a small diff, and converts them to other formats.
+- [inference-engine](https://legra-ai.github.io/inference-engine/) finds what follows from your data with RDFS, OWL 2 RL and your own rules in SPARQL 1.2 RL, and checks it with SHACL 1.2, from the command line, Python or Rust.
 
 ## License
 

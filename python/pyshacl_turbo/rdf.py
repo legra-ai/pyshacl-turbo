@@ -25,6 +25,7 @@ from rdflib.plugins.parsers.ntriples import (
 from rdflib.util import guess_format
 
 from . import _native
+from ._loading import load
 from ._sources import Source
 from ._writing import ReportGraph
 from .term_input import (
@@ -122,6 +123,7 @@ def decode(
     _bind_namespaces="rdflib",
 ):
     if report:
+        load("pyshacl_turbo.report_decode")
         from .report_decode import decode_report
 
         return decode_report(
@@ -328,6 +330,7 @@ def graph_for(*sources):
     """An empty graph that can have what the sources have."""
     if all(new_term(source) is None for source in sources):
         return Graph()
+    load("rdflib_turbo.graph")
     from rdflib_turbo import Graph as NativeGraph
 
     return NativeGraph()

@@ -8,6 +8,8 @@ from typing import Dict, Set, Type, Union
 
 from rdflib import URIRef
 
+# Changed in the port: load() keeps a fork, and other threads, from a module that is half loaded.
+from pyshacl_turbo._loading import load
 from pyshacl_turbo.errors import ReportableRuntimeError, ShapeLoadError
 from pyshacl_turbo_ported.consts import (
     RDF_type,
@@ -28,6 +30,8 @@ NO_TARGET = URIRef("urn:pyshacl-turbo:no-target")
 def _helpers():
     # Changed in the port: the helpers import pyshacl.errors, which imports this
     # package's Shape, so they load on first use instead of at import.
+    load("pyshacl_turbo_ported.helper.expression_helper")
+    load("pyshacl_turbo_ported.helper.path_helper")
     from pyshacl_turbo_ported.helper import get_query_helper_cls
     from pyshacl_turbo_ported.helper.expression_helper import value_nodes_from_path
     from pyshacl_turbo_ported.helper.path_helper import shacl_path_to_sparql_path
@@ -64,11 +68,13 @@ class ShapeMethods:
             elif has_fnname or (SH_JSTarget in is_types):
                 if use_JSTarget:
                     # Changed in the port: the lazy JSTarget import is cached on pyshacl.shape.
+                    load("pyshacl_turbo.compat.shape")
                     from pyshacl_turbo.compat.shape import module
 
                     JST = getattr(module, "JSTarget", None)
                     if not JST:
                         # Lazy-import JS-Target to prevent RDFLib import error
+                        load("pyshacl_turbo_ported.extras.js.target")
                         from pyshacl_turbo_ported.extras.js.target import JSTarget as JST
 
                         setattr(module, "JSTarget", JST)

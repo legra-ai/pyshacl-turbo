@@ -23,6 +23,7 @@ from rdflib.paths import AlternativePath, InvPath, MulPath, NegatedPath, Path, S
 
 from ._algebra import UnknownPart, parts
 from ._inferred import _add, _rows
+from ._loading import load
 from ._running import running_part
 from ._store_queries import READING_SPARQL, StoreQueries
 from .graph_abstraction import RdfLibDataGraph
@@ -72,6 +73,7 @@ def lost_facts(data, axioms, inference):
     literal itself, if there is one; and one that says something else about a literal, where
     looking stops.
     """
+    load("rdflib_turbo.graph")
     from rdflib_turbo import Graph as NativeGraph
     from rdflib_turbo import InferenceOutput
 
@@ -413,6 +415,7 @@ def _names(path):
 
 def _get_the_data():
     """The functions that the program registered with RDFLib and that get more than arguments."""
+    load("rdflib.plugins.sparql")
     from rdflib.plugins.sparql.operators import _CUSTOM_FUNCTIONS
 
     # RDFLib registers its casts in the same way.
@@ -424,6 +427,7 @@ def _get_the_data():
 def _translated(text, prefixes, base):
     """The query as RDFLib runs it, or None if RDFLib cannot read it."""
     # Only this needs RDFLib's SPARQL parser, which takes long to load.
+    load("rdflib.plugins.sparql")
     from rdflib.plugins.sparql.algebra import translateQuery
     from rdflib.plugins.sparql.parser import parseQuery
 
@@ -462,6 +466,7 @@ class Watch:
 
     def query(self, query, prefixes, base, bindings, processor):
         """Look at a query, and return what RDFLib has to run."""
+        load("rdflib.plugins.sparql")
         from rdflib.plugins.sparql import CUSTOM_EVALS
 
         # A prepared query has names of its own, another processor its own rules, and the

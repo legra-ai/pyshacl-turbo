@@ -10,6 +10,7 @@ from rdflib.graph import Dataset, Graph
 from ._callbacks import warn_about_target_graph
 from ._inference import inference_mode
 from ._javascript import javascript_available
+from ._loading import load
 from ._profiles import _UNSET, select
 from .errors import ReportableRuntimeError
 from .graph_abstraction import DataGraph
@@ -118,6 +119,7 @@ class Runner:
         from .rdf import is_oxigraph_store, merge_graph
 
         target = self.data_graph if self.inplace else self.data_graph.clone()
+        load(self._MIXIN_FLAG_MODULE)
         if importlib.import_module(self._MIXIN_FLAG_MODULE).USE_FULL_MIXIN:
             from pyshacl_turbo_ported.rdfutil.clone import mix_datasets, mix_graphs
 

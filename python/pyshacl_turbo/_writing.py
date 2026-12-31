@@ -9,9 +9,12 @@ import copy
 
 from rdflib.graph import Graph
 
+from ._loading import load
+
 
 def permitted_format(graph, destination, rdf_format):
     # Many uses only read the report, and loading all writers takes a while.
+    load("rdflib_turbo._serialization")
     from rdflib_turbo._serialization import permitted_format as permitted
 
     return permitted(graph, destination, rdf_format)

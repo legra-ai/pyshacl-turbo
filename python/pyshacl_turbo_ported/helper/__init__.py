@@ -14,6 +14,10 @@ def get_query_helper_cls():
     # a SPARQLQueryHelper
     SPARQLQueryHelperCls = getattr(mod, "SPARQLQueryHelperCls", None)
     if SPARQLQueryHelperCls is None:
+        # Changed in the port: load() keeps a fork, and other threads, from a module that is half loaded.
+        from pyshacl_turbo._loading import load
+
+        load("pyshacl_turbo_ported.helper.sparql_query_helper")
         from pyshacl_turbo_ported.helper.sparql_query_helper import SPARQLQueryHelper
 
         SPARQLQueryHelperCls = SPARQLQueryHelper

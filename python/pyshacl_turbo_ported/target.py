@@ -17,6 +17,9 @@ from pyshacl_turbo_ported.consts import (
     SH_select,
     SH_SPARQLTargetType,
 )
+
+# Changed in the port: load() keeps a fork, and other threads, from a module that is half loaded.
+from pyshacl_turbo._loading import load
 from pyshacl_turbo.compat.errors import ConstraintLoadError, ShapeLoadError
 from pyshacl_turbo_ported.helper import get_query_helper_cls
 from pyshacl_turbo_ported.parameter import SHACLParameter
@@ -218,6 +221,7 @@ def gather_target_types(
     sub_targets = sub_targets.difference({SH_JSTarget, SH_SPARQLTarget})
 
     if shacl_graph.js_enabled:
+        load("pyshacl_turbo_ported.extras.js.target")
         from pyshacl_turbo_ported.extras.js.target import JSTargetType
 
         use_js: Union[bool, Type] = JSTargetType

@@ -30,6 +30,7 @@ from rdflib.plugins.sparql.update import evalUpdate
 from rdflib.query import Processor, Result, UpdateProcessor
 from rdflib.term import Node
 
+from ._loading import load
 from ._store_queries import READING_SPARQL, StoreQueries
 from .errors import ReportableRuntimeError
 
@@ -139,6 +140,7 @@ class ShapeFunctions:
         return copy
 
     def _in_sparql(self, node, shapes_graph):
+        load("pyshacl_turbo_ported.functions.shacl_function")
         from pyshacl_turbo_ported.functions.shacl_function import NoValueError, SPARQLFunction
 
         function = SPARQLFunction(node, shapes_graph)
@@ -157,6 +159,7 @@ class ShapeFunctions:
         return self._for_rdflib(function, run)
 
     def _in_javascript(self, node, shapes_graph):
+        load("pyshacl_turbo_ported.extras.js.function")
         from pyshacl_turbo_ported.extras.js.function import JSFunction
 
         function = JSFunction(node, shapes_graph)

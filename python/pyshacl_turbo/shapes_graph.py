@@ -1,6 +1,7 @@
 """Shape inspection backed by the native structural compiler and target evaluator."""
 
 import logging
+import os
 from collections.abc import Iterable
 from copy import copy
 from threading import Lock
@@ -16,6 +17,18 @@ from ._profiles import _UNSET, select
 from .shape import Shape
 
 _system_triples_lock = Lock()
+
+
+def _new_lock():
+    global _system_triples_lock
+    _system_triples_lock = Lock()
+
+
+if hasattr(os, "register_at_fork"):
+    # In a forked child, the thread that has the lock doesn't exist. The fork doesn't wait for
+    # it: the caller's own graph can run any code while it adds a statement. That code can also
+    # fork, and then the child still has to free the old lock.
+    os.register_at_fork(after_in_child=_new_lock)
 
 
 class ShapesGraph(ShapesGraphRegistries):

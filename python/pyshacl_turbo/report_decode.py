@@ -7,6 +7,7 @@ from rdflib.namespace import RDF, SH, XSD
 from rdflib.plugins.parsers.ntriples import W3CNTriplesParser, unquote, uriquote
 
 from . import _native
+from ._loading import load
 from .rdf import _decode_terms, _NativeBlankNodes, _Parser
 
 
@@ -135,6 +136,7 @@ def decode_report(
         source = sink.records, sink.quads
     if len(source) == 3:
         records, quads, states = source
+        load("pyshacl_turbo.boolean_output")
         from .boolean_output import boolean_occurrences
 
         boolean_values = boolean_occurrences(records, quads, states)
