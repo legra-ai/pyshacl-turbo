@@ -77,8 +77,11 @@ class TurboAlias:
 class AliasLoader:
     """Bind the aliased name to the already-imported compatibility module object."""
 
-    def __init__(self, target: str) -> None:
+    def __init__(self, target: str, found: importlib.machinery.ModuleSpec) -> None:
         self.target = target
+        # An import under the alias replaces the target's spec by the alias's, whose
+        # loader has no code of its own. So the target's own spec is kept here.
+        self.found = found.loader.found if isinstance(found.loader, AliasLoader) else found
 
     def create_module(self, spec: importlib.machinery.ModuleSpec) -> ModuleType:
         return importlib.import_module(self.target)
@@ -90,8 +93,7 @@ class AliasLoader:
 
     def get_code(self, fullname: str) -> CodeType | None:
         """Serve ``python -m pyshacl`` and ``-m pyshacl.cli`` from the target's code."""
-        spec = importlib.util.find_spec(self.target)
-        return spec.loader.get_code(self.target)
+        return self.found.loader.get_code(self.target)
 
 
 class AliasFinder:
@@ -117,7 +119,7 @@ class AliasFinder:
         # and argparse reads sys.argv[0] while the command's parser is built.
         return importlib.machinery.ModuleSpec(
             fullname,
-            AliasLoader(target_name),
+            AliasLoader(target_name, found),
             origin=found.origin,
             is_package=found.submodule_search_locations is not None,
         )
