@@ -42,6 +42,7 @@ from ._inferred import (
     without_literal_subjects,
 )
 from ._javascript import javascript_available
+from ._later_readers import Readers
 from ._one_graph import Given
 from ._profiles import (
     _UNSET,
@@ -673,7 +674,7 @@ class CompiledShapes:
         conformance=_UNSET,
     ):
         select(conformance, data_graph, retained=self.conformance)
-        changes = Changes() if inplace and _given is None else None
+        changes = Changes(writes=inplace) if _given is None else None
         if _given is None:
             _given = Given(
                 data_graph,
@@ -826,7 +827,9 @@ class CompiledShapes:
         if inplace and staged is not None:
             _bind_missing(data_graph, _ontology)
         if changes is not None:
-            changes.write(data_graph, has_rules=partial(self._has_rules, use_shapes))
+            changes.finish(
+                data_graph, **self._after_changes(use_shapes, validates=True, repeats=iterate_rules)
+            )
         return conforms, result_policy(report_graph, self.conformance), text
 
     _validate = validate
@@ -938,6 +941,21 @@ class CompiledShapes:
             (not selected or str(shape) in selected) and not is_deactivated(self.graph, rule)
             for shape, _, rule in self.graph.triples((None, SH.rule, None))
         )
+
+    def _after_changes(self, use_shapes, *, validates, repeats):
+        """What `Changes.finish` has to know about a call with these shapes."""
+
+        def readers():
+            selected = _expand_names(dict(self._shape_namespaces), use_shapes or self._use_shapes)
+            return Readers(
+                self.graph,
+                [str(name) for name in selected or ()],
+                rules=self._has_rules(use_shapes),
+                validates=validates,
+                repeats=repeats,
+            )
+
+        return {"has_rules": partial(self._has_rules, use_shapes), "readers": readers}
 
     def _needs_callbacks(self, rules):
         """Whether the engine refuses to run this program by itself.
@@ -1114,7 +1132,10 @@ class CompiledShapes:
             )
             _bind_missing(data_graph, _ontology)
             if changes is not None:
-                changes.write(data_graph, has_rules=partial(self._has_rules, use_shapes))
+                changes.finish(
+                    data_graph,
+                    **self._after_changes(use_shapes, validates=False, repeats=iterate_rules),
+                )
             return result_policy(data_graph, self.conformance)
         result = _graph(
             expanded,
@@ -1130,7 +1151,9 @@ class CompiledShapes:
             commit_serialized(data_graph, expanded, data.blank_nodes, before=before)
         if changes is not None:
             targets = [result, data_graph] if inplace else [result]
-            changes.write(*targets, has_rules=partial(self._has_rules, use_shapes))
+            changes.finish(
+                *targets, **self._after_changes(use_shapes, validates=False, repeats=iterate_rules)
+            )
         return result_policy(result, self.conformance)
 
 
@@ -1212,7 +1235,7 @@ def validate(
     at_hand = _at_hand(data_graph)
     if keeps_changes is None:
         keeps_changes = inplace
-    changes = Changes() if keeps_changes and at_hand else None
+    changes = Changes(writes=keeps_changes and at_hand)
     copied = (advanced or adds) and not inplace
     given = Given(data_graph, copied=copied, added=adds, changes=changes)
     # Text has no graph of the caller that could change.
@@ -1428,8 +1451,9 @@ def validate(
     elif inplace and is_oxigraph_store(original) and original is not data_graph:
         snapshot = _input(data_graph)
         commit_serialized(original, snapshot.source, before=original_snapshot)
-    if changes is not None:
-        changes.write(original, has_rules=partial(program._has_rules, use_shapes))
+    changes.finish(
+        original, **program._after_changes(use_shapes, validates=True, repeats=iterate_rules)
+    )
     if check_dash:
         from .conformance import check_dash_result
 
@@ -1662,7 +1686,9 @@ def shacl_rules(
         else:
             commit_serialized(original, _input(data_graph).source, before=original_snapshot)
     targets = [result, original] if inplace else [result]
-    changes.write(*targets, has_rules=partial(program._has_rules, use_shapes))
+    changes.finish(
+        *targets, **program._after_changes(use_shapes, validates=False, repeats=iterate_rules)
+    )
     if document:
         result = DataGraph.from_rdflib(result)
     if serialize_expanded_graph:

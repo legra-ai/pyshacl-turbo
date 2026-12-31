@@ -1380,7 +1380,8 @@ def test_a_text_is_translated_once(monkeypatch):
         # The results of one text can be open at the same time.
         first, second = iter(data.query(QUERY)), iter(data.query(QUERY))
         assert next(first) == next(second)
-        assert QUERY not in read[1:]
+        # The first query of a process also reads one that tries RDFLib out.
+        assert read.count(QUERY) == 1
         read[:] = [QUERY]
         for text in (OF_ALL, QUERY, OF_ALL, "ASK {}", QUERY):
             data.query(text)

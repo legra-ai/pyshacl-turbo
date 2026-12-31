@@ -231,6 +231,17 @@ class RdfLibDataGraph(DataGraph):
     def add(self, triple):
         return self._view.add(triple)
 
+    def addN(self, quads):
+        if self._one_graph is None:
+            return super().addN(quads)
+        for *triple, graph in quads:
+            # A function that got a dataset can name it as the graph.
+            if graph is self:
+                self.add(tuple(triple))
+            else:
+                super().addN([(*triple, graph)])
+        return self
+
     def remove(self, triple):
         return self._view.remove(triple)
 
