@@ -2,6 +2,7 @@
 
 import itertools
 import logging
+import random
 import warnings
 
 import pyshacl.graph_abstraction
@@ -239,6 +240,184 @@ def test_rules_of_the_same_shape_are_repeated():
     shapes = IN_RULE.removesuffix(". ") + f"; sh:rule [ {body} ] . "
     assert not _told(shapes, CHANGES["removes"])
     assert _told(shapes, CHANGES["removes"], iterate_rules=True) == [1]
+
+
+def _in_order(text, shape, rule):
+    """These shapes in Turtle with these values of sh:order; None is none."""
+    for name, value in (("SHAPE", shape), ("RULE", rule)):
+        text = text.replace(name, "" if value is None else f"; sh:order {value} ")
+    return text
+
+
+def _unordered(name, body):
+    return (
+        f"ex:{name} a sh:NodeShape ; sh:targetNode ex:a SHAPE ; sh:rule [ a sh:TripleRule ; "
+        f"sh:subject sh:this ; {body} RULE ] . "
+    )
+
+
+def _once(predicate):
+    """Only for nodes with this one, which an earlier rule makes."""
+    return f"; sh:condition [ sh:property [ sh:path ex:{predicate} ; sh:minCount 1 ] ]"
+
+
+REMOVES = _unordered("A", f"sh:predicate ex:called ; sh:object {CALL}")
+# With these conditions pySHACL gives the same answer in each order that the shapes can have.
+COPIES = _unordered("B", f"sh:predicate ex:copy ; sh:object [ sh:path ex:p ] {_once('called')}")
+MAKES_AGAIN = _unordered(
+    "B",
+    f"sh:predicate ex:p ; sh:object ex:v {_once('called')} RULE ] , [ a sh:TripleRule ; "
+    f"sh:subject sh:this ; sh:predicate ex:again ; sh:object 1 {_once('called')}",
+)
+LOOKS = _unordered(
+    "D", f"sh:predicate ex:there ; sh:object [ ex:there ( sh:this ) ] {_once('again')}"
+)
+LOOKED = {
+    "copy": _constraint("sh:property [ sh:path ex:copy ; sh:minCount 1 ]"),
+    "there": _constraint("sh:property [ sh:path ex:there ; sh:hasValue false ]"),
+}
+# The orders of each rule in its own shape. The shapes have the same one, or none.
+ORDERS = {
+    "lower later": (5, 1, 1),
+    "higher later": (5, 6, 7),
+    "the same": (1, 1, 1),
+    "none": (None, None, None),
+    "negative": (0, -1, -2),
+}
+
+
+def _looks(graph):
+    graph.add_shacl_function(EX.there, lambda data, node: Literal(OLD in data), (False,))
+
+
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
+@pytest.mark.parametrize("orders", ORDERS)
+@pytest.mark.parametrize("rules", [(REMOVES, COPIES), (REMOVES, MAKES_AGAIN, LOOKS)])
+def test_pyshacl_finds_a_violation_in_each_order_of_the_shapes(rules, orders):
+    looked = LOOKED["copy" if len(rules) == 2 else "there"]
+    ordered = [_in_order(rule, None, order) for rule, order in zip(rules, ORDERS[orders])]
+    for each in itertools.permutations(ordered):
+        shapes = "".join(each) + looked
+        (conforms, _), *_ = _run(pyshacl, "validate", shapes, CHANGES["removes"], extend=_looks)
+        assert conforms is False
+
+
+@pytest.mark.parametrize("iterate", [False, True])
+@pytest.mark.parametrize("shape", [None, 3])
+@pytest.mark.parametrize("orders", ORDERS)
+def test_the_order_of_a_rule_counts_only_in_its_shape(orders, shape, iterate):
+    first, second, third = ORDERS[orders]
+
+    def told(looked, *rules):
+        text = "".join(_in_order(rule, shape, order) for rule, order in rules)
+        given = pyshacl_turbo.ShapesGraph(_shapes(text + LOOKED[looked]))
+
+        def removes(data, node):
+            data.remove(OLD)
+            return Literal(True)
+
+        given.add_shacl_function(EX.f, removes, (False,))
+        _looks(given)
+        data = Graph().parse(data=FACTS, format="turtle")
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            pyshacl_turbo.validate(data, shacl_graph=given, advanced=True, iterate_rules=iterate)
+        return [type(w.message) for w in caught]
+
+    assert told("copy", (REMOVES, first), (COPIES, second)) == [UnseenStatementWarning]
+    assert told("there", (REMOVES, first), (MAKES_AGAIN, second), (LOOKS, third)) == [
+        RemovedStatementWarning
+    ]
+
+
+@pytest.mark.parametrize("iterate", [False, True])
+def test_the_order_of_the_shapes_comes_first(iterate):
+    # The rule of the earlier shape has the higher order of its own.
+    shapes = _in_order(REMOVES, 5, 1) + _in_order(COPIES, 4, 9)
+    assert not _told(shapes, CHANGES["removes"], iterate_rules=iterate)
+    shapes = _in_order(REMOVES, 5, 9) + _in_order(COPIES, 6, 1)
+    assert _told(shapes, CHANGES["removes"], iterate_rules=iterate) == [1]
+
+
+COMPONENT = """ex:Check a sh:ConstraintComponent ; sh:parameter [ sh:path ex:check ] .
+    ex:K a sh:NodeShape ; sh:targetNode ex:a ; ex:check 1 . """
+LOOKS_AT_ONCE = LOOKS.replace(_once("again"), "")
+IF_K = _unordered("D", "sh:predicate ex:there ; sh:object 1 ; sh:condition ex:K")
+BEFORE_THE_COMPONENT = {
+    "nothing": "",
+    "a rule with another function": _in_order(LOOKS_AT_ONCE, 2, None),
+    "a rule with the same shape as its condition": _in_order(IF_K, 2, None),
+}
+
+
+@pytest.mark.parametrize("name", BEFORE_THE_COMPONENT)
+def test_a_component_can_miss_that_a_rule_made_a_statement_again(name):
+    class Looking(_Changing):
+        def evaluate(self, executor, data, focus_value_nodes, path):
+            seen.append(OLD in data)
+            return True, []
+
+    def extend(graph):
+        (declared,) = graph.custom_constraints
+        graph._custom_constraints = [Looking(graph, declared.node, declared.parameters, [], [], [])]
+        _looks(graph)
+
+    seen = []
+    shapes = _in_order(REMOVES, 1, None) + BEFORE_THE_COMPONENT[name]
+    shapes += _in_order(MAKES_AGAIN, 3, None) + COMPONENT
+    given = pyshacl_turbo.ShapesGraph(_shapes(shapes))
+    extend(given)
+    given.add_shacl_function(EX.f, lambda data, node: data.remove(OLD) or Literal(True), (False,))
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        pyshacl_turbo.validate(
+            Graph().parse(data=FACTS, format="turtle"), shacl_graph=given, advanced=True
+        )
+    # Once more for the condition.
+    assert seen == [False] * (1 + ("condition" in name))
+    assert [type(w.message) for w in caught] == [RemovedStatementWarning]
+
+
+@pytest.mark.parametrize("repeats", [False, True])
+@pytest.mark.parametrize("seed", range(150))
+def test_what_runs_after_or_between_is_found_as_by_trying_all_pairs(seed, repeats):
+    pick = random.Random(seed)
+    rules, text = [], ""
+    for number in range(pick.randint(1, 6)):
+        shape, calls = pick.choice("ABC"), pick.choice(["f", "g", None])
+        rules.append((shape, pick.randint(0, 2), calls))
+        value = f"[ ex:{calls} ( sh:this ) ]" if calls else f"[ sh:path ex:r{number} ]"
+        text += (
+            f"ex:{shape} sh:rule [ a sh:TripleRule ; sh:order {rules[-1][1]} ; sh:subject sh:this ; "
+            f"sh:predicate ex:m{number} ; sh:object {value} ] . "
+        )
+    shapes = {shape: pick.randint(0, 1) for shape in "ABC"}
+    for shape, order in shapes.items():
+        text += f"ex:{shape} a sh:NodeShape ; sh:targetNode ex:a ; sh:order {order} . "
+
+    def after(later, earlier):
+        (shape, order, _), (other, before, _) = rules[later], rules[earlier]
+        if shape != other:
+            return shapes[shape] >= shapes[other]
+        return repeats or (later != earlier and order >= before)
+
+    numbers = range(len(rules))
+    first = [n for n in numbers if rules[n][2] == "f"]
+    last = [n for n in numbers if rules[n][2] == "g"]
+    # What a rule makes comes after the function that it calls. If no rule calls the other one,
+    # something else does, and that comes after all rules.
+    later = {n for n in numbers if any(n == f or after(n, f) for f in first)}
+    between = {n for n in later if not last or any(after(g, n) for g in last)}
+    readers = pyshacl_turbo._later_readers.Readers(
+        _shapes(text), [], rules=True, validates=False, repeats=repeats
+    )
+    predicates = {n: EX[f"m{n}"] for n in numbers}
+    made = readers.made_between({EX.f}, {EX.g}, set(predicates.values()))
+    assert made == {predicates[n] for n in between}
+    run = readers.after({EX.f})
+    for n in numbers:
+        if rules[n][2] is None:
+            assert run.read(EX[f"r{n}"]) is (n in later)
 
 
 def test_an_order_that_is_no_number_counts_as_none():

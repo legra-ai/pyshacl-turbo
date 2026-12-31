@@ -6,8 +6,6 @@ that a constraint calls, so all that runs later can miss that. When in doubt som
 statement: a warning too many costs less than a wrong answer without a word.
 """
 
-import math
-
 from rdflib import Literal, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SH
 
@@ -38,7 +36,8 @@ _STANDARD = "http://www.w3.org/ns/", "http://datashapes.org/"
 class _Part:
     """A rule or the constraints of a shape, with all that they refer to."""
 
-    def __init__(self, graph, statements):
+    def __init__(self, graph, statements, *, shapes=()):
+        """`shapes` are the ones that the statements belong to, for which a component can run."""
         self._predicates, self._values = set(), set()
         self._queries = False
         self._closed = False
@@ -49,7 +48,7 @@ class _Part:
             if node not in seen:
                 seen.add(node)
                 self._read(graph, graph.predicate_objects(node), nodes)
-        self._named = self._predicates | self._values
+        self._named = self._predicates | self._values | set(shapes)
 
     def _read(self, graph, statements, nodes):
         for predicate, value in statements:
@@ -112,15 +111,26 @@ class _Rule:
     """A rule and the targets of its shape, which are read before the rule itself."""
 
     def __init__(self, graph, shape, rule):
-        self.place = _order(graph, shape), _order(graph, rule)
-        self._targets = _Part(
-            graph, [(p, o) for p, o in graph.predicate_objects(shape) if p in _TARGETS]
-        )
+        self.shape = shape
+        # The second one counts only among the rules of the same shape.
+        self.orders = _order(graph, shape), _order(graph, rule)
+        # Not all that the shape says, which can be thousands of rules.
+        self._targets = _Part(graph, [(p, o) for p in _TARGETS for o in graph.objects(shape, p)])
         self._rule = _Part(graph, [(SH.node, rule)])
         # None if only running the rule tells what it makes.
         self._makes = set(graph.objects(rule, SH.predicate))
         if not self._makes or not all(isinstance(each, URIRef) for each in self._makes):
             self._makes = None
+
+    def can_run_after(self, other, *, repeats):
+        """Whether this rule can run after the other one, or once more after itself.
+
+        All rules of a shape run before those of the next shape. Shapes with the same order run in
+        any order, and so do such rules of one shape. If rules are repeated, that is per shape.
+        """
+        if self.shape != other.shape:
+            return self.orders[0] >= other.orders[0]
+        return repeats or (self is not other and self.orders[1] >= other.orders[1])
 
     def makes(self, predicate):
         return self._makes is None or predicate in self._makes
@@ -136,6 +146,19 @@ class _Rule:
         if self._targets.calls({function}):
             return self.reads(predicate)
         return self._rule.calls({function}) and self._rule.names(predicate)
+
+
+def _outermost(rules, *, reverse=False):
+    """The first of these rules, or with `reverse` the last ones, that decide for all of them.
+
+    What can run after any of them can run after one of these, or before with `reverse`. One is not
+    enough: a rule of the same shape with a lower order runs before it, but can run after a rule of
+    another shape. And a rule does not run after itself.
+    """
+    ordered = sorted(rules, key=lambda rule: rule.orders, reverse=reverse)
+    own = [rule for rule in ordered if rule.shape == ordered[0].shape]
+    others = [rule for rule in ordered if rule.shape != ordered[0].shape]
+    return own[:2] + others[:1]
 
 
 class _Parts:
@@ -169,26 +192,27 @@ class Readers:
 
         And before one of `callers`, which are functions too.
         """
-        last = max((rule.place for rule in self._rules if rule.calls(callers)), default=None)
-        if last is None or (self._validates and self._constraints().calls(callers)):
-            last = math.inf, 0
-        rules = [
-            rule
-            for rule in self._rules_after(functions)
-            if rule.place < last
-            # Rules with the same order run in any order, and repeated ones run again.
-            or (rule.place == last and not rule.calls(callers))
-            or (self._repeats and rule.place[0] == last[0])
-        ]
+        rules = self._rules_after(functions)
+        last = _outermost([rule for rule in self._rules if rule.calls(callers)], reverse=True)
+        # Constraints run after all rules.
+        if last and not (self._validates and self._constraints().calls(callers)):
+            rules = [
+                rule
+                for rule in rules
+                if any(each.can_run_after(rule, repeats=self._repeats) for each in last)
+            ]
         return {predicate for predicate in predicates if any(r.makes(predicate) for r in rules)}
 
     def _rules_after(self, functions):
-        called = (rule.place for rule in self._rules if rule.calls(functions))
-        first = min(called, default=(math.inf, 0))
-        if self._repeats:
-            # Only the rules of one shape are repeated together.
-            first = first[0], -math.inf
-        return [rule for rule in self._rules if rule.place >= first]
+        """The rules that can run after one that calls such a function, and that one itself."""
+        first = _outermost([rule for rule in self._rules if rule.calls(functions)])
+        return [
+            rule
+            for rule in self._rules
+            if any(
+                rule is each or rule.can_run_after(each, repeats=self._repeats) for each in first
+            )
+        ]
 
     def after(self, functions):
         """What can run after one of these functions.
@@ -203,9 +227,10 @@ class Readers:
     def _constraints(self):
         # Their order does not matter: a function that a constraint calls can run before any
         # other constraint.
-        graph, statements = self._graph, []
+        graph, statements, running = self._graph, [], []
         for shape in _shapes(graph, self._selected):
             own = list(graph.predicate_objects(shape))
             if any(p not in _NO_CONSTRAINT for p, _ in own) and not is_deactivated(graph, shape):
                 statements += own
-        return _Part(graph, statements)
+                running.append(shape)
+        return _Part(graph, statements, shapes=running)

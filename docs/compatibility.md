@@ -445,6 +445,11 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   - Constraints miss what a function changed that another constraint calls. This has no fixed
     result in pySHACL either, because it validates shapes in an arbitrary order.
 
+  Which rule runs after which: all rules of a shape run before those of a shape with a higher
+  `sh:order`, and the `sh:order` of a rule counts only among the rules of its own shape. If shapes
+  have the same `sh:order` or none, or rules of one shape do, don't rely on any order between them.
+  pySHACL and Turbo can choose different ones, and then the result can differ without a warning.
+
   In these cases data can conform where pySHACL reports a violation. So if something can read
   such a statement after the change, you get an `UnseenStatementWarning` with the number of these
   statements, also if the result turns out to be the same. To avoid it, change the data before you
