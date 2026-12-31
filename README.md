@@ -528,6 +528,10 @@ List reports reference the list head without copying its whole collection.
 Traversal retains cursors and counters; uniqueness uses pairwise exact-term
 checks with quadratic worst-case time instead of a list-sized in-memory set.
 
+If another thread is loading a module of a validation or reading a SPARQL query when your program
+forks, the fork waits for that, up to 10 seconds for each of the two. After that it goes on with a
+`RuntimeWarning`, and a validation in the child can then wait for ever.
+
 ## Rust
 
 The `pyshacl-turbo-engine` crate in
