@@ -33,18 +33,23 @@ from .term_input import (
     NO_TERM,
     TRIPLE_TERM,
     _TermBatch,
+    new_term,
     no_term_in_rdflib,
-    refuse_new_terms,
 )
 
 
 class _Parser(NQuadsParser):
+    def literal_parts(self):
+        """The text, language and datatype of the literal that comes next."""
+        parts = self.eat(r_literal).groups()
+        if self.line.startswith(("--ltr", "--rtl")):
+            raise no_term_in_rdflib(DIRECTION)
+        return parts
+
     def literal(self):
         if not self.peek('"'):
             return False
-        lexical, language, datatype = self.eat(r_literal).groups()
-        if self.line.startswith(("--ltr", "--rtl")):
-            raise no_term_in_rdflib(DIRECTION)
+        lexical, language, datatype = self.literal_parts()
         datatype = URIRef(uriquote(unquote(datatype))) if datatype else None
         return Literal(unquote(lexical), language or None, datatype, normalize=False)
 
@@ -246,7 +251,6 @@ def _decode_terms(
 def _term_input(
     source, *, flatten=False, observe_booleans=False, dataset_factory=None, borrow=False, view=None
 ):
-    refuse_new_terms(source)
     nodes = {}
     if observe_booleans:
         native = _native.BooleanInput(
@@ -316,8 +320,17 @@ def shape_graphs(source, nodes):
             yield batch.records[0]
 
 
+def graph_for(*sources):
+    """An empty graph that can have what the sources have."""
+    if all(new_term(source) is None for source in sources):
+        return Graph()
+    from rdflib_turbo import Graph as NativeGraph
+
+    return NativeGraph()
+
+
 def union(source):
-    graph = Graph()
+    graph = graph_for(source)
     for prefix, namespace in source.namespaces():
         graph.bind(prefix, namespace)
     if source.context_aware:
@@ -514,7 +527,8 @@ def input_graph(
         )
     if not isinstance(source, Graph):
         source = load_from_source(source, rdf_format=rdf_format)
-    if direct:
+    # What RDFLib has no term for can only be given to the engine as text.
+    if direct and new_term(source) is None:
         borrow = _borrow and not source.context_aware
         if borrow and view is None:
             view = DataGraph.from_rdflib_graph(source)

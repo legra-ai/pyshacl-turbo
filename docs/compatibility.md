@@ -458,11 +458,17 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   your dataset, so that you find the facts there. In pySHACL they go to the graph
   `urn:x-rdflib:default`. `addN()` with the whole dataset as the graph adds to your
   default graph too, and in pySHACL to a graph with a random name.
-- Data with a triple term (`<<( ... )>>`) or a literal with a base direction
-  (`"x"@en--ltr`), both new in RDF 1.2, is an error if a shape calls a function in Python or
-  JavaScript, and if the data is text. RDFLib has no terms for them, and pySHACL cannot read
-  such data. In a graph of rdflib-turbo it can be validated with shapes that call no such
-  function.
+- RDFLib has no terms for a triple term (`<<( ... )>>`) and a literal with a base direction
+  (`"x"@en--ltr`), both new in RDF 1.2, and pySHACL cannot read such data. Turbo can use it in
+  a graph or dataset of rdflib-turbo, in a list of these, also together with graphs of RDFLib,
+  and in a pyoxigraph store. It is a `ReportableRuntimeError` as soon as a graph of RDFLib is
+  needed: if the data is text, if a result of the report has such a term, and at the moment
+  that code in Python or JavaScript really gets the data. That is a function, target,
+  constraint or rule. A function that is only registered, that only a deactivated shape calls,
+  or whose shape has no focus nodes, is no reason for the error, and neither is an
+  `sh:SPARQLFunction`, which Turbo runs itself. With inference, a shape without focus nodes
+  that calls a function does give the error, because that is known only afterwards. If a query
+  calls a function in JavaScript, the error is a `RuntimeError` without the reason.
 - A function in Python that counts blank nodes can get another number if the ontology has
   lists, such as in `owl:unionOf ( ex:A ex:B )`, and inference is on. pySHACL adds the
   blank nodes of these lists twice, Turbo once.

@@ -13,11 +13,11 @@ FORMULA_TERMS = (QuotedGraph, Variable)
 
 
 def no_term_in_rdflib(kind):
-    """The error for data that is right in RDF 1.2, where a graph of RDFLib is needed."""
+    """The error for a term that is right in RDF 1.2, where a graph of RDFLib is needed."""
     return ReportableRuntimeError(
-        f"RDFLib has no term for {kind} of RDF 1.2. Text is read into a graph of RDFLib, and "
-        "functions in Python and JavaScript get one too. Without such functions, this data can "
-        "be used in a graph of rdflib-turbo."
+        f"RDFLib has no term for {kind} of RDF 1.2. The report is a graph of RDFLib, functions in "
+        "Python and JavaScript get one, and text is read into one. For all else, this data can be "
+        "used in a graph of rdflib-turbo."
     )
 
 
@@ -25,8 +25,8 @@ TRIPLE_TERM = "a triple term, <<( ... )>>,"
 DIRECTION = "a literal with a base direction"
 
 
-def refuse_new_terms(graph):
-    """Refuse a graph of rdflib-turbo that would lose something as a graph of RDFLib.
+def new_term(graph):
+    """What a graph of rdflib-turbo would lose as a graph of RDFLib, or None.
 
     Without its direction, a literal can be equal to another one of the same node.
     """
@@ -34,7 +34,7 @@ def refuse_new_terms(graph):
 
     graph = _native_view(graph)
     if graph is None:
-        return
+        return None
     if isinstance(graph, Dataset):
         scope, where = "__UNION__", "{ ?s ?p ?o } UNION { GRAPH ?g { ?s ?p ?o } }"
     else:
@@ -44,7 +44,8 @@ def refuse_new_terms(graph):
     query = f"SELECT (isTRIPLE(?o) AS ?triple) {where} LIMIT 1"
     # The graph itself leaves queries to RDFLib if the process has evaluators of its own.
     for (triple,) in graph.store.query(query, {}, {}, scope):
-        raise no_term_in_rdflib(TRIPLE_TERM if triple.value else DIRECTION)
+        return TRIPLE_TERM if triple.value else DIRECTION
+    return None
 
 
 class _TermBatch:

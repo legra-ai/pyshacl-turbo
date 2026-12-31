@@ -17,6 +17,7 @@ from .errors import (
     UnknownRuleTypeError,
     ValidationFailure,
 )
+from .term_input import DIRECTION, TRIPLE_TERM, no_term_in_rdflib
 
 # The engine says which kind of declaration it could not use by the class of its error.
 MALFORMED = {
@@ -46,5 +47,10 @@ def native_failures():
     except (_native.ValidationFailure, runtime.SharedValidationFailure) as error:
         # pySHACL reports unsupported SPARQL constraints as a ValidationFailure.
         raise ValidationFailure(str(error)) from error
+    except NotImplementedError as error:
+        if "results cannot carry RDF 1.2" not in str(error):
+            raise
+        # A function gets the data only now, so data that no function reads is no error.
+        raise no_term_in_rdflib(TRIPLE_TERM if "triple" in str(error) else DIRECTION) from error
     except tuple(MALFORMED) as error:
         raise MALFORMED[type(error)](str(error)) from error

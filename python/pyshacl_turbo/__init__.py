@@ -66,6 +66,7 @@ from .graph_abstraction import DataGraph, _reject_native_store_graph
 from .rdf import (
     Input,
     commit_serialized,
+    graph_for,
     is_oxigraph_store,
     load_from_source,
     merge_graph,
@@ -79,7 +80,7 @@ from .rule_expand_runner import RuleExpandRunner
 from .shape import Shape
 from .shapes_graph import ShapesGraph
 from .target_data import TargetData, prepare_target_data
-from .term_input import NO_TERM
+from .term_input import NO_TERM, new_term
 from .validator import Validator
 
 __version__ = version("pyshacl-turbo")
@@ -1031,6 +1032,9 @@ class CompiledShapes:
             runtime = None
             if _ontology is not None:
                 staged = _staged_input(data_graph, _ontology)
+            if not inplace and new_term(data_graph) is not None:
+                # A graph of RDFLib could not have the result.
+                data_graph, inplace = DataGraph.from_rdflib(data_graph).clone().impl, True
         if runtime is not None:
             # Like pySHACL, a parsed graph ignores data_graph_format.
             shared = runtime._native
@@ -1250,9 +1254,10 @@ def validate(
             raise ReportableRuntimeError(
                 f"Unknown multi_data_graphs_mode: {multi_data_graphs_mode}"
             )
-        combined = Graph()
-        for source in data_graph:
-            source_graph = load_from_source(source, rdf_format=data_graph_format)
+        # bounded: the data that the caller has given.
+        sources = [load_from_source(each, rdf_format=data_graph_format) for each in data_graph]
+        combined = graph_for(*sources)
+        for source_graph in sources:
             given.note(source_graph)
             source_graph = union(source_graph)
             combined += source_graph
