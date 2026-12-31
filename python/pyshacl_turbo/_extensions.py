@@ -89,6 +89,8 @@ class ExtensionHost:
         self._shape_functions = None
         # Refuses to look for one graph of a dataset.
         self.one_graph = None
+        # Notes what functions change in the data, if that has to reach the caller.
+        self.changes = None
         # Notes what is read of the data, if statements about literals are missing there.
         self.watch = None
         self._suitable = {}
@@ -141,14 +143,14 @@ class ExtensionHost:
             _AROUND.reset(token)
 
     def _find_shape_functions(self, around, *, advanced):
-        """The functions of the shapes that a query can call, or None."""
+        """The functions of the shapes that a query can call. There can be none."""
         around = around() if around else None
         kinds = [SH.SPARQLFunction, SH.JSFunction] if self.js else [SH.SPARQLFunction]
-        if not advanced or not any(_has(self.sg.graph.subjects(RDF.type, k)) for k in kinds):
-            return around
+        own = advanced and any(_has(self.sg.graph.subjects(RDF.type, k)) for k in kinds)
         from ._shape_functions import ShapeFunctions
 
-        return ShapeFunctions(self.sg, js=self.js, around=around)
+        # Without any, queries are still read one at a time there.
+        return ShapeFunctions(self.sg if own else None, js=self.js, around=around)
 
     def data(self, converted):
         """The data graph a callback receives, as pySHACL passes it."""
@@ -156,6 +158,8 @@ class ExtensionHost:
         for prefix, namespace in self.namespaces.items():
             graph.bind(prefix, namespace, replace=True)
         StoreQueries.add(graph, self._shape_functions, self.one_graph)
+        if self.changes is not None:
+            self.changes.note(graph)
         if self.watch is not None:
             return WatchedData(graph, self.watch)
         return DataGraph.from_rdflib(graph)

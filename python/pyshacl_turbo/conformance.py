@@ -124,6 +124,42 @@ def check_function_cases(expected):
     return checks
 
 
+def require_test_cases(expected_graph):
+    """Raise the errors that `check_dash_result` has for the test cases themselves.
+
+    Validation can change the caller's data, and an error must not leave it changed.
+    """
+    expected = union(expected_graph)
+    kinds = (
+        DASH.GraphValidationTestCase,
+        DASH.InferencingTestCase,
+        DASH.QueryTestCase,
+        DASH.FunctionTestCase,
+    )
+    if not any((None, RDF.type, kind) in expected for kind in kinds):
+        raise RuntimeError("Expected graph contains no DASH test cases")
+    for case in expected.subjects(RDF.type, DASH.GraphValidationTestCase):
+        root = expected.value(case, DASH.expectedResult, any=False)
+        if root is None:
+            raise RuntimeError("GraphValidationTestCase requires dash:expectedResult")
+        if expected.value(root, SH.conforms) is None:
+            raise RuntimeError("Expected and actual reports must declare sh:conforms")
+    for case in expected.subjects(RDF.type, DASH.InferencingTestCase):
+        _expected_triples(expected, case)
+    check_function_cases(expected)
+
+
+def _expected_triples(expected, case):
+    results = list(expected.objects(case, DASH.expectedResult))
+    if not results:
+        raise RuntimeError("InferencingTestCase requires dash:expectedResult")
+    parts = (RDF.subject, RDF.predicate, RDF.object)
+    triples = [tuple(expected.value(each, p, any=False) for p in parts) for each in results]
+    if any(None in triple for triple in triples):
+        raise RuntimeError("InferencingTestCase requires complete reified triples")
+    return triples
+
+
 def check_dash_result(report, expected_graph, expanded_data):
     expected = union(expected_graph)
     data = None
@@ -138,16 +174,7 @@ def check_dash_result(report, expected_graph, expanded_data):
             from .rdf import load_from_source
 
             data = union(load_from_source(expanded_data))
-        results = list(expected.objects(case, DASH.expectedResult))
-        if not results:
-            raise RuntimeError("InferencingTestCase requires dash:expectedResult")
-        for result in results:
-            triple = tuple(
-                expected.value(result, p, any=False)
-                for p in (RDF.subject, RDF.predicate, RDF.object)
-            )
-            if None in triple:
-                raise RuntimeError("InferencingTestCase requires complete reified triples")
+        for triple in _expected_triples(expected, case):
             subject, predicate, value = triple
             if isinstance(value, Literal):
                 checks.append(

@@ -69,10 +69,7 @@ def _run(engine, call, data, options):
 @pytest.mark.parametrize("places", [(MINE,), (OTHER,), (UNNAMED, MINE), (OTHER, UNNAMED)])
 def test_what_rules_add_is_where_pyshacl_adds_it(places, call, inference, inplace, ontology):
     found = []
-    kinds = [(pyshacl, Dataset), (turbo, rdflib_turbo.Dataset)]
-    # With one of RDFLib, what the graph without a name has is added to the default graph too.
-    if UNNAMED not in places:
-        kinds.append((turbo, Dataset))
+    kinds = [(pyshacl, Dataset), (turbo, rdflib_turbo.Dataset), (turbo, Dataset)]
     for engine, kind in kinds:
         options = {"inference": inference, "inplace": inplace}
         if ontology:

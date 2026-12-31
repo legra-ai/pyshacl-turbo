@@ -21,6 +21,8 @@ from pyshacl_turbo_ported.consts import (
 )
 
 RDFNode = Union[URIRef, "rdflib.BNode", "rdflib.Literal"]
+NO_TARGET = URIRef("urn:pyshacl-turbo:no-target")
+"""In a query, a target that the shape doesn't have; no data has it."""
 
 
 def _helpers():
@@ -210,6 +212,12 @@ class ShapeMethods:
             values_clause, init_bindings = self.make_focus_nodes_sparql_values(
                 target_classes, implicit_classes, target_objects_of, target_subjects_of
             )
+            # Changed in the port: pySHACL gives the plain text "UNDEF" for a target that the
+            # shape doesn't have. RDFLib finds nothing for it, and rdflib-turbo takes only terms.
+            init_bindings = {
+                name: NO_TARGET if value == "UNDEF" else value
+                for name, value in init_bindings.items()
+            }
             new_query = focus_query.replace("{VALUES_CLAUSE}", values_clause)
             try:
                 resp = data_graph.query(new_query, initBindings=init_bindings)

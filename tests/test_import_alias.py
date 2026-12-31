@@ -113,7 +113,8 @@ def test_a_module_the_compatibility_package_lacks_is_a_typed_error():
 
 
 def test_module_execution_uses_the_compatibility_code():
-    code = AliasLoader("pyshacl_turbo.compat.__main__").get_code("pyshacl.__main__")
+    loader = AliasFinder(PYSHACL, {}).find_spec("pyshacl.__main__").loader
+    code = loader.get_code("pyshacl.__main__")
     assert code.co_filename.endswith(os.path.join("compat", "__main__.py"))
 
 
@@ -255,3 +256,26 @@ def test_compat_commands_exit_with_the_command_status(monkeypatch, tmp_path, mod
     with pytest.raises(SystemExit) as status:
         runpy.run_module("pyshacl_turbo.compat", run_name="__main__")
     assert status.value.code == 0
+
+
+@pytest.mark.parametrize("module", ["pyshacl.cli", "pyshacl"])
+def test_runpy_runs_a_module_that_is_imported_already(module):
+    code = (
+        f"import runpy, sys, pyshacl.cli; sys.argv = ['pyshacl', '--version']; "
+        f"runpy.run_module({module!r}, run_name='__main__')"
+    )
+    status, out, err = python(code, alias_env())
+    assert status == 0, err
+    assert out == pyshacl_turbo.__version__
+
+
+def test_the_code_is_found_after_an_import_under_the_alias():
+    target = importlib.import_module("pyshacl_turbo.compat.cli")
+    own = target.__spec__
+    finder = AliasFinder(PYSHACL, {})
+    try:
+        target.__spec__ = finder.find_spec("pyshacl.cli")
+        code = finder.find_spec("pyshacl.cli").loader.get_code("pyshacl.cli")
+    finally:
+        target.__spec__ = own
+    assert code.co_filename.endswith(os.path.join("compat", "cli.py"))

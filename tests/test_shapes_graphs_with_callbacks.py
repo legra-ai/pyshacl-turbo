@@ -296,3 +296,24 @@ def test_a_statement_that_a_function_would_miss_is_an_error_everywhere(name, tog
     given = (graph(TELLING + shapes), None) if together else (graph(TELLING), graph(shapes))
     with pytest.raises(NotImplementedError, match="ex:Val|http://e/Val"):
         _run(turbo, turbo.Validator, *given, inference="rdfs")
+
+
+@pytest.mark.parametrize("called", ["", "; sh:expression [ ex:f ( sh:this ) ]"])
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:made ; sh:object 1",
+        "a sh:TripleRule ; sh:subject sh:this ; sh:predicate ex:n ; sh:object [ ex:f ( sh:this ) ]",
+        "a sh:SPARQLRule ; sh:construct 'CONSTRUCT { $this <http://e/made> 1 } WHERE { }'",
+    ],
+)
+def test_a_deactivated_rule_does_not_stop_inference(rule, called):
+    prefixes = "@prefix ex: <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
+    text = f"{prefixes} ex:S a sh:NodeShape ; sh:targetNode ex:a {called} ; "
+    text += f"sh:rule [ sh:deactivated true ; {rule} ] ."
+    shapes = turbo.ShapesGraph(Graph().parse(data=text, format="turtle"))
+    shapes.add_shacl_function(URIRef("http://e/f"), lambda data, node: Literal(True), (False,))
+    data = Graph().parse(data=prefixes + "ex:a ex:p ex:b .", format="turtle")
+    options = {"advanced": True, "inference": "rdfs", "inplace": True}
+    assert turbo.validate(data, shacl_graph=shapes, **options)[0] is True
+    assert not {URIRef("http://e/made"), URIRef("http://e/n")} & set(data.predicates())

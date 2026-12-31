@@ -63,7 +63,11 @@ def test_the_expected_dash_result_is_checked_for_each_graph(monkeypatch):
         return True
 
     monkeypatch.setattr("pyshacl_turbo.conformance.check_dash_result", check)
-    shapes = read(":S a sh:NodeShape ; sh:targetNode :a .")
+    shapes = read(
+        ":S a sh:NodeShape ; sh:targetNode :a . "
+        "[ a <http://datashapes.org/dash#GraphValidationTestCase> ; "
+        "<http://datashapes.org/dash#expectedResult> [ sh:conforms true ] ] ."
+    )
     pyshacl_turbo.validate(
         graphs(), shacl_graph=shapes, multi_data_graphs_mode="validate_each", check_dash_result=True
     )

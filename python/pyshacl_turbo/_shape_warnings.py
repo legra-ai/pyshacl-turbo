@@ -51,6 +51,9 @@ def kept_warnings():
 @contextmanager
 def one_call():
     """Log each message once in this block, however many data graphs it validates."""
+    if _logged.get() is not None:
+        yield
+        return
     token = _logged.set(set())
     try:
         yield

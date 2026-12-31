@@ -146,13 +146,13 @@ inputs, and acceptance of malformed DASH reports missing `sh:conforms`.
 - Paths, URLs, files, text and bytes; Turtle, TriG, N-Triples, N-Quads, RDF/XML, N3
   and JSON-LD boundary formats; imports, Meta-SHACL, focus/shape selection,
   severity options, multiple input graphs, report serialization and CLI tools.
-- N3 text with formulas (`{ ... }`) in data and shapes, and graphs of rdflib-turbo that hold
-  formulas and variables. The statements inside a formula are no facts. A graph is validated
+- N3 text with formulas (`{ ... }`) in data and shapes, and graphs of RDFLib and rdflib-turbo
+  that hold formulas and variables. The statements inside a formula are no facts. A graph is validated
   through a copy of its facts, in which each formula and variable is a blank node. When
   pySHACL infers on a Dataset it does count the statements inside formulas, and reports
   violations that are not there. A report names a formula by its blank node, where pySHACL
-  makes an invalid IRI from the text of the Python object. `shacl_rules` raises
-  `NotImplementedError` for such a graph.
+  makes an invalid IRI from the text of the Python object. `shacl_rules` takes shapes and an
+  ontology with formulas, and raises `NotImplementedError` for data with formulas.
 - Stable human-readable reports, blank-node descriptions and namespace bindings.
 - Exact plain-string versus explicit xsd:string identity for RDFLib and document
   inputs, including Core comparisons, cardinality, SPARQL sameTerm and rule output.
@@ -430,8 +430,53 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   `remove_context()`. Updates follow the rule above. After `DELETE { … } WHERE { … }`
   with `data.update()`, pySHACL can leave the statements in such a graph; Turbo deletes
   them.
-- What a function in Python changes in its data is seen by functions that get the same
-  data, and stays there. In pySHACL it is also in your own data after `inplace=True`.
+- For one graph, `data.update()` does what SPARQL says: `INSERT` and `DELETE` with `WHERE`,
+  `INSERT DATA` and `DROP DEFAULT`. In pySHACL `data` is then a dataset with an empty default
+  graph. The first two and `DROP DEFAULT` silently change nothing there, and `INSERT DATA` is
+  a `ValueError`. An update that names a graph does the same as in pySHACL.
+- What a function in Python adds to its data is also in your own data after
+  `inplace=True`, and in the result of `shacl_rules()`, as in pySHACL. It gets there when
+  validation or the rules have ended. Functions that run later in the same call get it too.
+  Constraints and rules that are no function in Python don't see it.
+- What such a function removes is removed there too, as in pySHACL, but only if no rule can
+  run in the call. If the shapes have rules, the statement stays, whether it was in your data
+  before, a rule made it, or both. A later rule can make it again, and Turbo doesn't know
+  yet in which order that happened. If the last thing that functions did with a statement was
+  to remove it, and it is still in the result, you get a `RemovedStatementWarning` with the
+  number of these statements. The result may differ from that of pySHACL then. It is the same
+  if a rule made the statement after the removal. As with each warning of Python, you can turn
+  it into an error: `warnings.simplefilter("error", pyshacl_turbo.errors.RemovedStatementWarning)`.
+  With `inplace=True` the results of the rules are already in your data when it comes.
+  If a function removes a statement from a named graph and adds it again, it is in the default
+  graph afterwards, and if a rule can run also still in the named graph, without a warning. In
+  pySHACL it is only in the default graph then.
+- Rules and constraints that run after a function in Python still see what it removed. A later
+  function sees it again once a rule has made something new. What only functions had added is
+  gone at once.
+- After an error in validation or the rules, your data is as it was, with one exception, as
+  in pySHACL: with `ont_graph` and `inplace=True`, the statements of the ontology can be in it
+  already. Without `inplace=True` your data never changes. If a graph of rdflib-turbo has a
+  formula of N3, what a function removes is still in your graph afterwards, without a warning.
+- An `INSERT` of a function in Python adds to the default graph that you have chosen for
+  your dataset, so that you find the facts there. In pySHACL they go to the graph
+  `urn:x-rdflib:default`. `addN()` with the whole dataset as the graph adds to your
+  default graph too, and in pySHACL to a graph with a random name.
+- RDFLib has no terms for a triple term (`<<( ... )>>`) and a literal with a base direction
+  (`"x"@en--ltr`), both new in RDF 1.2, and pySHACL cannot read such data. Turbo can use it in
+  a graph or dataset of rdflib-turbo, in a list of these, also together with graphs of RDFLib,
+  and in a pyoxigraph store. It is a `ReportableRuntimeError` as soon as a graph of RDFLib is
+  needed: if the data is text, if a result of the report has such a term, and at the moment
+  that code in Python or JavaScript really gets the data. That is a function, target,
+  constraint or rule. A function that is only registered, that only a deactivated shape calls,
+  or whose shape has no focus nodes, is no reason for the error, and neither is an
+  `sh:SPARQLFunction`, which Turbo runs itself. With inference, a shape without focus nodes
+  that calls a function does give the error, because that is known only afterwards. If a query
+  calls a function in JavaScript, the error is a `RuntimeError` without the reason.
+  `shacl_rules()` on a pyoxigraph store gives the error too, unless there is inference.
+  Two cases have an error of another class. If a result of the report has such a term, it is an
+  `UnrepresentableTermError` with inference, or if the shapes have no JavaScript and no
+  registered function. If an ontology has such a term, there is inference and a shape calls a
+  function in Python or JavaScript, it is RDFLib's `ParserError: Invalid line`.
 - A function in Python that counts blank nodes can get another number if the ontology has
   lists, such as in `owl:unionOf ( ex:A ex:B )`, and inference is on. pySHACL adds the
   blank nodes of these lists twice, Turbo once.

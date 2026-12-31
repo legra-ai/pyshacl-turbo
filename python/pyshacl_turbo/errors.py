@@ -101,6 +101,19 @@ class ShapeRecursionWarning(ValidationWarning):
         return warning
 
 
+class RemovedStatementWarning(RuntimeWarning):
+    """A function in Python removed statements that are still in the result of the rules."""
+
+    def __init__(self, count):
+        self.count = count
+        super().__init__(
+            f"Statements that a function in Python removed and that are still in the data: {count}. "
+            "If rules run too, what a function removes stays in the result, and with inplace=True "
+            "in your data, because a later rule can have made it again. The result may differ from "
+            "that of pySHACL."
+        )
+
+
 class RuleLoadError(ReportableRuntimeError):
     def __init__(self, message, link):
         self.message = message

@@ -102,7 +102,6 @@ def test_shape_validate_runs_blank_shapes_and_non_iri_focus_natively(focus):
     assert outcomes[0] == outcomes[1]
 
 
-@pytest.mark.needs_original(reason="rdflib-turbo graphs do not support this yet")
 def test_value_nodes_and_sparql_focus_nodes_match_reference():
     seen = []
     for engine in (pyshacl, turbo):

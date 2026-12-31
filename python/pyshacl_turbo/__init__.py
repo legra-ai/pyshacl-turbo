@@ -14,6 +14,7 @@ from pathlib import Path, PurePath
 
 from rdflib import BNode, Literal, URIRef
 from rdflib.graph import Dataset, Graph
+from rdflib.namespace import SH
 from rdflib.util import from_n3
 
 from . import _native, _shape_warnings
@@ -26,6 +27,7 @@ from ._callbacks import (
     inference_refused,
     mentions_javascript,
 )
+from ._changes import Changes
 from ._extensions import ExtensionHost
 from ._extensions import record as term_record
 from ._failures import native_failures
@@ -35,6 +37,7 @@ from ._inferred import (
     LiteralSubjects,
     OwnDefaultGraph,
     first_literal_subject,
+    native_graph,
     refuses_literal_subject,
     without_literal_subjects,
 )
@@ -48,7 +51,7 @@ from ._profiles import (
     result_policy,
     select,
 )
-from ._running import running_part, without_constraints
+from ._running import is_deactivated, running_part, without_constraints
 from ._sources import Source, reads_once
 from ._writing import write_graph
 from .errors import ConstraintLoadError as ConstraintLoadError
@@ -63,6 +66,7 @@ from .graph_abstraction import DataGraph, _reject_native_store_graph
 from .rdf import (
     Input,
     commit_serialized,
+    graph_for,
     is_oxigraph_store,
     load_from_source,
     merge_graph,
@@ -76,6 +80,7 @@ from .rule_expand_runner import RuleExpandRunner
 from .shape import Shape
 from .shapes_graph import ShapesGraph
 from .target_data import TargetData, prepare_target_data
+from .term_input import NO_TERM, new_term
 from .validator import Validator
 
 __version__ = version("pyshacl-turbo")
@@ -127,24 +132,81 @@ def _facts_of(data):
     return facts_of(data)
 
 
+def _native_facts(options):
+    """For shapes and an ontology with N3 formulas that rdflib-turbo keeps, their facts."""
+    facts = {name: _facts_of(options.get(name)) for name in ("shacl_graph", "ont_graph")}
+    return {name: found.graph for name, found in facts.items() if found is not None}
+
+
 def _validate_facts(function):
     """Validate the facts of graphs with N3 formulas: not the statements inside them."""
 
     @wraps(function)
     def wrapped(data_graph, *args, **kwargs):
         facts = _facts_of(data_graph)
-        for name in ("shacl_graph", "ont_graph"):
-            other = _facts_of(kwargs.get(name))
-            if other is not None:
-                kwargs[name] = other.graph
-        if facts is None:
-            return function(data_graph, *args, **kwargs)
-        result = function(facts.graph, *args, **kwargs)
-        if kwargs.get("inplace"):
+        kwargs |= _native_facts(kwargs)
+        with _shape_warnings.one_call():
+            if facts is None:
+                try:
+                    return function(data_graph, *args, **kwargs)
+                except Exception as error:
+                    # A formula in a graph of RDFLib is an error when the graph is read, so
+                    # nothing has changed yet. To look for one before each run takes as long
+                    # as a small validation.
+                    if not _says_no_term(error):
+                        raise
+                    facts, kwargs = _facts_of_rdflib(data_graph, kwargs)
+                    if kwargs is None:
+                        raise
+            result = function(data_graph if facts is None else facts.graph, *args, **kwargs)
+        if facts is not None and kwargs.get("inplace"):
             facts.write_back()
         return result
 
     return wrapped
+
+
+def _rules_of_facts(function):
+    """Run the rules of shapes, with an ontology, that have N3 formulas. The data can't have any."""
+
+    @wraps(function)
+    def wrapped(data_graph, *args, **kwargs):
+        kwargs |= _native_facts(kwargs)
+        with _shape_warnings.one_call():
+            try:
+                return function(data_graph, *args, **kwargs)
+            except Exception as error:
+                if not _says_no_term(error):
+                    raise
+                facts, kwargs = _facts_of_rdflib(data_graph, kwargs)
+                if facts is not None:
+                    from rdflib_turbo._formulas import FormulaGraphError
+
+                    raise FormulaGraphError("shacl_rules") from error
+                if kwargs is None:
+                    raise
+            return function(data_graph, *args, **kwargs)
+
+    return wrapped
+
+
+def _says_no_term(error):
+    """Whether a graph of RDFLib has a term that RDF does not have."""
+    from rdflib_turbo._formulas import FormulaGraphError
+
+    if isinstance(error, _native.SelectedSourceInterruption):
+        error, _ = error.args
+    return isinstance(error, FormulaGraphError) or error.args == (NO_TERM,)
+
+
+def _facts_of_rdflib(data, options):
+    """The facts of the data, and options with those of the ontology; None twice without formulas."""
+    from ._formulas import facts_of
+
+    facts, ontology = facts_of(data), facts_of(options.get("ont_graph"))
+    if facts is None and ontology is None:
+        return None, None
+    return facts, options if ontology is None else {**options, "ont_graph": ontology.graph}
 
 
 def _restore_selected_failure(function):
@@ -611,11 +673,13 @@ class CompiledShapes:
         conformance=_UNSET,
     ):
         select(conformance, data_graph, retained=self.conformance)
+        changes = Changes() if inplace and _given is None else None
         if _given is None:
             _given = Given(
                 data_graph,
                 copied=self._advanced and not inplace,
                 added=_ontology is not None,
+                changes=changes,
             )
         runtime = _shared_runtime(data_graph)
         if _ontology is not None and runtime is None:
@@ -761,6 +825,8 @@ class CompiledShapes:
             commit_serialized(data_graph, data.source, nodes, before=before)
         if inplace and staged is not None:
             _bind_missing(data_graph, _ontology)
+        if changes is not None:
+            changes.write(data_graph, has_rules=partial(self._has_rules, use_shapes))
         return conforms, result_policy(report_graph, self.conformance), text
 
     _validate = validate
@@ -863,6 +929,16 @@ class CompiledShapes:
         """The IRIs of the shapes that this program is limited to, if it is."""
         return _expand_names(dict(self._shape_namespaces), self._use_shapes)
 
+    def _has_rules(self, use_shapes):
+        """Whether a rule can run in a call with these shapes."""
+        if not self._advanced:
+            return False
+        selected = _expand_names(dict(self._shape_namespaces), use_shapes or self._use_shapes)
+        return any(
+            (not selected or str(shape) in selected) and not is_deactivated(self.graph, rule)
+            for shape, _, rule in self.graph.triples((None, SH.rule, None))
+        )
+
     def _needs_callbacks(self, rules):
         """Whether the engine refuses to run this program by itself.
 
@@ -936,20 +1012,31 @@ class CompiledShapes:
         conformance=_UNSET,
     ):
         select(conformance, data_graph, retained=self.conformance)
+        changes = Changes() if _given is None else None
         if _given is None:
-            _given = Given(data_graph, copied=not inplace, added=_ontology is not None)
+            _given = Given(
+                data_graph,
+                copied=not inplace,
+                added=_ontology is not None,
+                changes=changes,
+            )
         runtime = _shared_runtime(data_graph)
         inference = inference_mode(inference)
         if _ontology is not None and runtime is None:
             raise TypeError("Native ontology inoculation requires a native source")
         extensions = self._extensions(_js)
         self._warn(extensions)
-        staged = None
+        staged, searched = None, {}
         if runtime is not None and extensions is not None:
             # Extension callbacks expand through the standalone bindings.
             runtime = None
             if _ontology is not None:
                 staged = _staged_input(data_graph, _ontology)
+            if not inplace:
+                searched["_new_term"] = new_term(data_graph)
+                if searched["_new_term"] is not None:
+                    # A graph of RDFLib could not have the result.
+                    data_graph, inplace = DataGraph.from_rdflib(data_graph).clone().impl, True
         if runtime is not None:
             # Like pySHACL, a parsed graph ignores data_graph_format.
             shared = runtime._native
@@ -1000,7 +1087,7 @@ class CompiledShapes:
         if staged is not None:
             before, data = staged
         else:
-            before = data = _input(data_graph, data_graph_format, direct=True)
+            before = data = _input(data_graph, data_graph_format, direct=True, **searched)
         # Staged additions are not the rules' own, so they need the complete expansion.
         additions_only = inplace and isinstance(data_graph, Graph) and staged is None
         with native_failures(), _running(extensions, _given, data_graph, data, advanced=True):
@@ -1026,6 +1113,8 @@ class CompiledShapes:
                 before=None if additions_only else before,
             )
             _bind_missing(data_graph, _ontology)
+            if changes is not None:
+                changes.write(data_graph, has_rules=partial(self._has_rules, use_shapes))
             return result_policy(data_graph, self.conformance)
         result = _graph(
             expanded,
@@ -1039,6 +1128,9 @@ class CompiledShapes:
             result.bind(prefix, namespace)
         if inplace:
             commit_serialized(data_graph, expanded, data.blank_nodes, before=before)
+        if changes is not None:
+            targets = [result, data_graph] if inplace else [result]
+            changes.write(*targets, has_rules=partial(self._has_rules, use_shapes))
         return result_policy(result, self.conformance)
 
 
@@ -1062,6 +1154,7 @@ def compile_shapes(
 
 
 @reads_once
+@_validate_facts
 def validate(
     data_graph,
     *args,
@@ -1095,6 +1188,7 @@ def validate(
     report_normalize = kwargs.pop("_normalize_report_literals", True)
     all_references = kwargs.pop("_all_references", False)
     check_dash = kwargs.pop("check_dash_result", False)
+    keeps_changes = kwargs.pop("_keeps_changes", None)
     meta_shacl = kwargs.pop("meta_shacl", kwargs.pop("metashacl", False))
     abort_on_first = kwargs.pop("abort_on_error", abort_on_first)
     if sparql_mode and js:
@@ -1115,8 +1209,12 @@ def validate(
         if isinstance(data_graph, str) and data_graph.startswith(("http:", "https:")):
             raise NotImplementedError("Remote SPARQL endpoint input")
     adds = ont_graph is not None or inference not in (None, False, "", "none")
-    given = Given(data_graph, copied=(advanced or adds) and not inplace, added=adds)
     at_hand = _at_hand(data_graph)
+    if keeps_changes is None:
+        keeps_changes = inplace
+    changes = Changes() if keeps_changes and at_hand else None
+    copied = (advanced or adds) and not inplace
+    given = Given(data_graph, copied=copied, added=adds, changes=changes)
     # Text has no graph of the caller that could change.
     inplace = inplace and (at_hand or _is_multi_data_graph_input(data_graph))
     if _is_multi_data_graph_input(data_graph):
@@ -1158,11 +1256,12 @@ def validate(
             raise ReportableRuntimeError(
                 f"Unknown multi_data_graphs_mode: {multi_data_graphs_mode}"
             )
-        combined = Graph()
-        for source in data_graph:
-            source_graph = load_from_source(source, rdf_format=data_graph_format)
+        # bounded: the data that the caller has given.
+        sources = [load_from_source(each, rdf_format=data_graph_format) for each in data_graph]
+        combined = graph_for(*sources)
+        for source_graph in sources:
             given.note(source_graph)
-            source_graph = union(source_graph)
+            source_graph = union(source_graph, type(combined)())
             combined += source_graph
             for prefix, namespace in source_graph.namespaces():
                 combined.bind(prefix, namespace)
@@ -1180,12 +1279,6 @@ def validate(
                 + text
             )
     native_validation = _shared_runtime(data_graph) is not None
-    if (
-        native_validation
-        and check_dash
-        and (inference not in (None, "none") or ont_graph is not None)
-    ):
-        raise NotImplementedError("Native pre-inference with check_dash_result is not implemented")
     original = data_graph
     dataset_preparation = not advanced and ont_graph is None and inference in (None, "none")
     if caller_shapes:
@@ -1268,7 +1361,12 @@ def validate(
             inference,
             do_owl_imports,
         )
-    if check_dash and inferred is None:
+    if check_dash and native_validation:
+        # The check looks for what is inferred, also if the caller does not want it in the data.
+        data_graph = native_graph(data_graph)
+        if not inplace:
+            data_graph = DataGraph.from_rdflib(data_graph).clone().impl
+    elif check_dash and inferred is None:
         snapshot = _input(data_graph, data_graph_format)
         data_graph = Input(
             snapshot.source,
@@ -1288,6 +1386,10 @@ def validate(
             conformance=info.requested,
             use_shapes=None if all_references else use_shapes,
         )
+    if check_dash:
+        from .conformance import require_test_cases
+
+        require_test_cases(program.graph)
     result = program._validate(
         data_graph,
         data_graph_format=data_graph_format,
@@ -1322,10 +1424,12 @@ def validate(
         and original is not data_graph
         and not borrowed_original
     ):
-        merge_graph(original, load_from_source(data_graph))
+        merge_graph(original, load_from_source(data_graph), changed_copy=True)
     elif inplace and is_oxigraph_store(original) and original is not data_graph:
         snapshot = _input(data_graph)
         commit_serialized(original, snapshot.source, before=original_snapshot)
+    if changes is not None:
+        changes.write(original, has_rules=partial(program._has_rules, use_shapes))
     if check_dash:
         from .conformance import check_dash_result
 
@@ -1338,12 +1442,12 @@ def validate(
     return result
 
 
-validate = _validate_facts(validate)
 _validate_direct = _restore_selected_failure(validate)
 validate = _restore_selected_failure(_failure_result(validate))
 
 
 @reads_once
+@_rules_of_facts
 def shacl_rules(
     data_graph,
     *args,
@@ -1381,7 +1485,8 @@ def shacl_rules(
         shacl_graph, shacl_graph_format = data_graph, data_graph_format
     original = data_graph
     adds = ont_graph is not None or inference not in (None, False, "", "none")
-    given = Given(original, copied=not inplace, added=adds)
+    changes = Changes()
+    given = Given(original, copied=not inplace, added=adds, changes=changes)
     public_input_view = None
     if isinstance(original, DataGraph):
         public_input_view = original
@@ -1504,7 +1609,7 @@ def shacl_rules(
         owns_preparation = data_graph is not original
         if owns_preparation:
             prepared = public_input_view.clone()
-            merge_graph(prepared, data_graph)
+            merge_graph(prepared, data_graph, changed_copy=True)
             data_graph = prepared
         elif not isinstance(data_graph, DataGraph):
             data_graph = public_input_view
@@ -1549,13 +1654,15 @@ def shacl_rules(
         and original is not data_graph
         and not borrowed_result
     ):
-        merge_graph(original, result)
+        merge_graph(original, result, changed_copy=True)
         result = original
     elif inplace and is_oxigraph_store(original) and original is not data_graph:
         if inferred is not None:
             inferred.write_back(original)
         else:
             commit_serialized(original, _input(data_graph).source, before=original_snapshot)
+    targets = [result, original] if inplace else [result]
+    changes.write(*targets, has_rules=partial(program._has_rules, use_shapes))
     if document:
         result = DataGraph.from_rdflib(result)
     if serialize_expanded_graph:
@@ -1620,6 +1727,7 @@ def _running(extensions, given, prepared, data, *, advanced):
     if extensions is None:
         return nullcontext()
     extensions.one_graph = given.one_graph(prepared)
+    extensions.changes = given.changes
     return extensions.running(data.namespaces, advanced=advanced)
 
 

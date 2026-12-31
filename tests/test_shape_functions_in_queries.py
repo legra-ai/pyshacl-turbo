@@ -427,11 +427,13 @@ def test_a_validation_inside_of_a_function():
         # This one has no such function, so the one of the outer validation counts.
         other = NEVER.replace("ex:of", "ex:other")
         _run(lambda d, _: seen.append(_value(d)) or Literal(True), CALLS["expression"] + other)
+        # Nor has this one, which has no functions at all.
+        _run(lambda d, _: seen.append(_value(d)) or Literal(True), CALLS["expression"])
         seen.append(_value(data))
         return Literal(True)
 
     _run(outer, CALLS["expression"] + ASK)
-    assert seen == [Literal(True), Literal(False), Literal(True), Literal(True)]
+    assert seen == [Literal(True), Literal(False), Literal(True), Literal(True), Literal(True)]
 
 
 def test_two_validations_at_the_same_time():
@@ -1510,9 +1512,16 @@ print(failed)
 """
 
 
-def test_the_first_queries_of_a_process_can_be_in_threads():
+@pytest.mark.parametrize("function", ["", ASK], ids=["no function in the shapes", "a function"])
+def test_the_first_queries_of_a_process_can_be_in_threads(function):
     # In RDFLib alone, its parser can stay broken for the rest of the process.
-    command = [sys.executable, "-c", FIRST_IN_THREADS, PREFIXES + CALLS["expression"] + ASK, DATA]
+    command = [
+        sys.executable,
+        "-c",
+        FIRST_IN_THREADS,
+        PREFIXES + CALLS["expression"] + function,
+        DATA,
+    ]
     with Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
         out, err = process.communicate(timeout=120)
     assert process.returncode == 0, err

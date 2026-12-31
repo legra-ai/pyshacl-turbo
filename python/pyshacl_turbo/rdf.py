@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, url2pathname, urlopen
 
 from rdflib import BNode, Literal, URIRef
-from rdflib.graph import ConjunctiveGraph, Dataset, Graph
+from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, ConjunctiveGraph, Dataset, Graph, QuotedGraph
 from rdflib.namespace import OWL, SH, NamespaceManager
 from rdflib.plugins.parsers.nquads import NQuadsParser
 from rdflib.plugins.parsers.ntriples import (
@@ -27,14 +27,29 @@ from rdflib.util import guess_format
 from . import _native
 from ._sources import Source
 from ._writing import ReportGraph
-from .term_input import _TermBatch
+from .term_input import (
+    DIRECTION,
+    FORMULA_TERMS,
+    NO_TERM,
+    TRIPLE_TERM,
+    _TermBatch,
+    new_term,
+    no_term_in_rdflib,
+)
 
 
 class _Parser(NQuadsParser):
+    def literal_parts(self):
+        """The text, language and datatype of the literal that comes next."""
+        parts = self.eat(r_literal).groups()
+        if self.line.startswith(("--ltr", "--rtl")):
+            raise no_term_in_rdflib(DIRECTION)
+        return parts
+
     def literal(self):
         if not self.peek('"'):
             return False
-        lexical, language, datatype = self.eat(r_literal).groups()
+        lexical, language, datatype = self.literal_parts()
         datatype = URIRef(uriquote(unquote(datatype))) if datatype else None
         return Literal(unquote(lexical), language or None, datatype, normalize=False)
 
@@ -46,6 +61,8 @@ class _Parser(NQuadsParser):
         self.eat(r_wspace)
         predicate = self.predicate()
         self.eat(r_wspace)
+        if self.line.startswith("<<("):
+            raise no_term_in_rdflib(TRIPLE_TERM)
         value = self.object(bnode_context)
         self.eat(r_wspace)
         context = self.uriref() or self.nodeid(bnode_context)
@@ -263,7 +280,7 @@ def _term_input(
 
 def shape_batches(source, nodes):
     """Transfer exact shapes quads with bounded input ownership."""
-    batch = _TermBatch(nodes, preserve_empty_datatypes=True)
+    batch = _TermBatch(nodes, preserve_empty_datatypes=True, formulas=True)
     if source.context_aware:
         default = (
             source.default_graph.identifier
@@ -281,7 +298,7 @@ def shape_batches(source, nodes):
         batch.append(s, p, o, None if graph == default else graph, retain_graph_owner=False)
         if len(batch.quads) == limit:
             yield batch.records, batch.quads
-            batch = _TermBatch(nodes, preserve_empty_datatypes=True)
+            batch = _TermBatch(nodes, preserve_empty_datatypes=True, formulas=True)
     if batch.quads:
         yield batch.records, batch.quads
 
@@ -297,14 +314,29 @@ def shape_graphs(source, nodes):
         default = source.default_context.identifier
         contexts = source.contexts()
     for context in contexts:
-        if context.identifier != default:
+        if context.identifier != default and not isinstance(context, QuotedGraph):
             batch = _TermBatch(nodes)
             batch.intern(context.identifier, retain_blank_owner=False)
             yield batch.records[0]
 
 
-def union(source):
-    graph = Graph()
+# Nobody has searched the graph for terms of RDF 1.2 yet. That reads all of it.
+_UNKNOWN = object()
+
+
+def graph_for(*sources):
+    """An empty graph that can have what the sources have."""
+    if all(new_term(source) is None for source in sources):
+        return Graph()
+    from rdflib_turbo import Graph as NativeGraph
+
+    return NativeGraph()
+
+
+def union(source, graph=None):
+    """The statements of all graphs of the source in one graph: `graph`, or a new one."""
+    if graph is None:
+        graph = graph_for(source)
     for prefix, namespace in source.namespaces():
         graph.bind(prefix, namespace)
     if source.context_aware:
@@ -478,6 +510,7 @@ def input_graph(
     observe_booleans=False,
     _dataset_factory=None,
     _borrow=False,
+    _new_term=_UNKNOWN,
 ):
     from .graph_abstraction import DataGraph, _reject_native_store_graph
 
@@ -501,7 +534,8 @@ def input_graph(
         )
     if not isinstance(source, Graph):
         source = load_from_source(source, rdf_format=rdf_format)
-    if direct:
+    # What RDFLib has no term for can only be given to the engine as text.
+    if direct and (new_term(source) if _new_term is _UNKNOWN else _new_term) is None:
         borrow = _borrow and not source.context_aware
         if borrow and view is None:
             view = DataGraph.from_rdflib_graph(source)
@@ -514,7 +548,12 @@ def input_graph(
             view=view if borrow else None,
         )
     graph = union(source) if source.context_aware else source
-    nodes = {str(n): n for n in graph.all_nodes() if isinstance(n, BNode)}
+    terms = set()
+    for row in graph:
+        terms.update(row)
+    if any(isinstance(term, FORMULA_TERMS) for term in terms):
+        raise TypeError(NO_TERM)
+    nodes = {str(term): term for term in terms if isinstance(term, BNode)}
     if source.context_aware and not flatten:
         lines = []
         contexts = source.contexts() if _legacy_context_graph(source) else source.graphs()
@@ -561,7 +600,20 @@ def _default_context(graph):
     return graph.default_context if _legacy_context_graph(graph) else graph.default_graph
 
 
-def merge_graph(target, source):
+def _known_without_a_name(target, source):
+    """A test for statements of the source's default graph that the target has without a name.
+
+    The caller can make another graph the default one of a dataset. A copy that went through the
+    engine or through text has one graph for both.
+    """
+    default = _default_context(source).identifier
+    if default != DATASET_DEFAULT_GRAPH_ID or default == _default_context(target).identifier:
+        return lambda triple: False
+    return target.get_context(default).__contains__
+
+
+def merge_graph(target, source, *, changed_copy=False):
+    """Add a graph to another one; ``changed_copy`` tells that it began as a copy of the target."""
     from .graph_abstraction import DataGraph, _reject_native_store_graph
 
     if isinstance(target, DataGraph):
@@ -572,6 +624,7 @@ def merge_graph(target, source):
     _reject_native_store_graph(source)
     if source.context_aware and target.context_aware:
         contexts = source.contexts() if _legacy_context_graph(source) else source.graphs()
+        known = _known_without_a_name(target, source) if changed_copy else None
         for context in contexts:
             destination = (
                 _default_context(target)
@@ -582,6 +635,8 @@ def merge_graph(target, source):
                     else target.graph(context.identifier)
                 )
             )
+            if known is not None and context.identifier == _default_context(source).identifier:
+                context = [triple for triple in context if not known(triple)]
             destination += context
     elif target.context_aware:
         destination = _default_context(target)

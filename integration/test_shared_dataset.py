@@ -118,14 +118,6 @@ def test_standalone_compiled_inference_rejects_before_source_mutation():
     assert set(data) == before
 
 
-def test_native_inference_dash_option_rejects_before_source_mutation():
-    data = Dataset().parse(data=DATA)
-    before = data.serialize()
-    with pytest.raises(NotImplementedError, match="check_dash_result"):
-        validate(data, shacl_graph=SHAPES, inference="rdfs", check_dash_result=True)
-    assert data.serialize() == before
-
-
 def test_runner_leaves_an_explicit_shared_capability_view_as_it_is():
     from rdflib_turbo import Graph as NativeGraph
 

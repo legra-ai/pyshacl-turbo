@@ -190,17 +190,6 @@ def test_native_ontology_requires_a_native_source():
         CompiledShapes(shapes).validate(Graph(), _ontology=_Ontology(ontology, None, False))
 
 
-def test_check_dash_result_with_native_ontology_stays_explicit():
-    shapes, ontology = graphs()
-    with pytest.raises(NotImplementedError, match="check_dash_result"):
-        validate(
-            NativeGraph().parse(data=DATA, format="turtle"),
-            shacl_graph=shapes,
-            ont_graph=ontology,
-            check_dash_result=True,
-        )
-
-
 ALIASED = """
 import json, pyshacl, rdflib
 assert pyshacl.__turbo__ is True

@@ -4,7 +4,7 @@ from io import StringIO
 
 from rdflib import BNode, URIRef
 from rdflib.namespace import RDF, SH, XSD
-from rdflib.plugins.parsers.ntriples import W3CNTriplesParser, r_literal, unquote, uriquote
+from rdflib.plugins.parsers.ntriples import W3CNTriplesParser, unquote, uriquote
 
 from . import _native
 from .rdf import _decode_terms, _NativeBlankNodes, _Parser
@@ -48,7 +48,7 @@ class _ReportParser(_Parser):
     def literal(self):
         if not self.peek('"'):
             return False
-        lexical, language, datatype = self.eat(r_literal).groups()
+        lexical, language, datatype = self.literal_parts()
         datatype = uriquote(unquote(datatype)) if datatype else None
         # Retain lexical records until blank-description reachability is known.
         return 2, unquote(lexical), datatype, language or None

@@ -17,6 +17,7 @@ from urllib.error import HTTPError
 from urllib.parse import unquote_to_bytes
 
 import rdflib
+from rdflib.graph import Graph
 from rdflib.namespace import SDO, NamespaceManager
 from rdflib.term import URIRef
 
@@ -75,7 +76,7 @@ def get_rdf_from_web(url: Union[URIRef, str]):
                 with open(g, "rb") as g_pickle:
                     u = pickle.Unpickler(g_pickle, fix_imports=False)
                     g_store, identifier = u.load()
-                graph = rdflib.Graph(store=g_store, identifier=identifier)
+                graph = Graph(store=g_store, identifier=identifier)
                 kind = "graph"
             else:
                 graph = rdflib.Graph()
@@ -559,7 +560,7 @@ def load_from_source(
         elif isinstance(target_g, rdflib.Graph) and isinstance(source, rdflib.Dataset):
             raise RuntimeError("Cannot load a Dataset source into a bare Graph target.")
         elif isinstance(target_g, rdflib.Dataset) and isinstance(source, rdflib.Graph):
-            _temp_target = rdflib.Graph(
+            _temp_target = Graph(
                 store=target_g.store,
                 identifier=source.identifier if not identifier else URIRef(identifier),
                 base=source.base if not base_uri else base_uri,

@@ -1,11 +1,11 @@
 """Public native inference regressions retained during provider ownership migration."""
 
 import pytest
-from pyshacl_turbo import compile_shapes, validate
+from pyshacl_turbo import compile_shapes
 from pyshacl_turbo.graph_abstraction import DataGraph
 from pyshacl_turbo.validator import Validator
 from rdflib import Graph
-from rdflib_turbo import Dataset, Store
+from rdflib_turbo import Dataset
 
 DATA = """<urn:validation-inference:child>
     <http://www.w3.org/2000/01/rdf-schema#subPropertyOf> <urn:validation-inference:parent> .
@@ -35,22 +35,6 @@ def test_compiled_serialized_input_rejects_preinference_before_conversion(monkey
     with pytest.raises(NotImplementedError, match="requires a native source"):
         program.validate(source, inference="rdfs")
     assert set(source) == before
-
-
-def test_native_dash_preinference_rejects_without_mutating_pending_source():
-    shapes = Graph().parse(data=SHAPES, format="turtle")
-    with Store() as source:
-        source.parse(data=DATA)
-        before = source.serialize()
-        with pytest.raises(NotImplementedError, match="check_dash_result"):
-            validate(
-                source,
-                shacl_graph=shapes,
-                inference="rdfs",
-                inplace=True,
-                check_dash_result=True,
-            )
-        assert source.serialize() == before
 
 
 def test_repeated_runs_on_a_native_owner_leave_it_unchanged(monkeypatch):

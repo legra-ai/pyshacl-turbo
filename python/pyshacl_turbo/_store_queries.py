@@ -6,6 +6,8 @@ functions, so each graph over that store has these, whatever its class.
 """
 
 import copy
+from contextlib import contextmanager
+from contextvars import ContextVar
 from threading import RLock
 
 from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, ConjunctiveGraph, Dataset, Graph
@@ -16,6 +18,21 @@ _BOTH = ("query", "update")
 # pyparsing finds out how to call each part of a grammar when that part first reads something. If
 # two threads do that at once, it can stay wrong for the rest of the process.
 READING_SPARQL = RLock()
+_ASKING = ContextVar("the dataset that asks for an update, if its name does not tell", default=None)
+
+
+@contextmanager
+def asking(dataset):
+    """Run the updates of this block on the dataset itself.
+
+    RDFLib gives a store only the name of what asks. pySHACL's wrapper of one graph asks as a
+    dataset, whose default graph isn't the one with the statements.
+    """
+    token = _ASKING.set(dataset)
+    try:
+        yield
+    finally:
+        _ASKING.reset(token)
 
 
 class StoreQueries:
@@ -88,6 +105,8 @@ class StoreQueries:
 
     def _graph(self, name):
         """The graph that asks. RDFLib gives the name of it only."""
+        if self._kind == "update" and (dataset := _ASKING.get()) is not None:
+            return dataset
         if name not in ("__UNION__", self._default):
             return Graph(self._store, name)
         graph = Dataset(self._store, default_union=name == "__UNION__")

@@ -6,7 +6,9 @@ from typing import Optional, Union
 
 import rdflib
 from rdflib.collection import Collection
-from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, Dataset
+
+# Changed in the port: rdflib-turbo can serve `rdflib.Graph`, and that takes no store of RDFLib.
+from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, Dataset, Graph
 from rdflib.namespace import NamespaceManager
 
 from pyshacl_turbo_ported.rdfutil.consts import OWL, RDF_first, RDFNode
@@ -24,12 +26,12 @@ def clone_dataset(source_ds: Dataset, target_ds=None):
         target_ds.namespace_manager = NamespaceManager(target_ds, "core")
         target_ds.default_graph.namespace_manager = target_ds.namespace_manager
     named_graphs = [
-        rdflib.Graph(source_ds.store, i.identifier, namespace_manager=source_ds.namespace_manager)  # type: ignore[arg-type]
+        Graph(source_ds.store, i.identifier, namespace_manager=source_ds.namespace_manager)  # type: ignore[arg-type]
         for i in source_ds.graphs()
     ]
     if isinstance(source_ds, rdflib.Dataset) and len(named_graphs) < 1:
         named_graphs = [
-            rdflib.Graph(
+            Graph(
                 source_ds.store,
                 DATASET_DEFAULT_GRAPH_ID,
                 namespace_manager=source_ds.namespace_manager,
@@ -38,9 +40,7 @@ def clone_dataset(source_ds: Dataset, target_ds=None):
     cloned_graphs = [
         clone_graph(
             ng,
-            rdflib.Graph(
-                target_ds.store, ng.identifier, namespace_manager=target_ds.namespace_manager
-            ),
+            Graph(target_ds.store, ng.identifier, namespace_manager=target_ds.namespace_manager),
         )
         for ng in named_graphs
     ]
@@ -126,14 +126,14 @@ def mix_datasets(
     """
     default_union = base_ds.default_union
     base_named_graphs = [
-        rdflib.Graph(base_ds.store, i.identifier, namespace_manager=base_ds.namespace_manager)  # type: ignore[arg-type]
+        Graph(base_ds.store, i.identifier, namespace_manager=base_ds.namespace_manager)  # type: ignore[arg-type]
         for i in base_ds.graphs()
     ]
     if isinstance(base_ds, rdflib.Dataset) and len(base_named_graphs) < 1:
         # rdflib.Dataset always includes the DEFAULT_GRAPH_ID named graph
         # but a conjunctive graph does not. It _could_ return no graphs.
         base_named_graphs = [
-            rdflib.Graph(
+            Graph(
                 base_ds.store, DATASET_DEFAULT_GRAPH_ID, namespace_manager=base_ds.namespace_manager
             )
         ]
@@ -151,7 +151,7 @@ def mix_datasets(
 
     if isinstance(extra_ds, rdflib.Dataset):
         mixin_graphs = [
-            rdflib.Graph(extra_ds.store, i.identifier, namespace_manager=extra_ds.namespace_manager)  # type: ignore[arg-type]
+            Graph(extra_ds.store, i.identifier, namespace_manager=extra_ds.namespace_manager)  # type: ignore[arg-type]
             for i in extra_ds.graphs()
         ]
     else:
@@ -169,7 +169,7 @@ def mix_datasets(
                 g.identifier: mix_graphs(
                     g,
                     mg,
-                    target_graph=rdflib.Graph(
+                    target_graph=Graph(
                         store=target_ds.store,
                         namespace_manager=target_ds.namespace_manager,
                         identifier=g.identifier,

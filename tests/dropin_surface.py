@@ -62,7 +62,9 @@ class Surface:
             for alias in node.names:
                 yield alias.asname or alias.name
         elif isinstance(node, ast.If):
-            for child in node.body + node.orelse:
+            # pySHACL can set such a name later, when it first needs it.
+            typing_only = isinstance(node.test, ast.Name) and node.test.id == "TYPE_CHECKING"
+            for child in node.orelse if typing_only else node.body + node.orelse:
                 yield from self._defined(child)
         elif isinstance(node, ast.Try):
             for child in node.body:
