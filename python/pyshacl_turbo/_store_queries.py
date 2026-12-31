@@ -6,6 +6,7 @@ functions, so each graph over that store has these, whatever its class.
 """
 
 import copy
+import os
 from contextlib import contextmanager
 from contextvars import ContextVar
 from threading import RLock
@@ -18,6 +19,14 @@ _BOTH = ("query", "update")
 # pyparsing finds out how to call each part of a grammar when that part first reads something. If
 # two threads do that at once, it can stay wrong for the rest of the process.
 READING_SPARQL = RLock()
+if hasattr(os, "register_at_fork"):
+    # A forked child has the locks of its parent, but not the threads that would free them. The
+    # fork waits until nobody reads, so that the child doesn't get a grammar that is half ready.
+    os.register_at_fork(
+        before=READING_SPARQL.acquire,
+        after_in_child=READING_SPARQL._at_fork_reinit,
+        after_in_parent=READING_SPARQL.release,
+    )
 _ASKING = ContextVar("the dataset that asks for an update, if its name does not tell", default=None)
 
 
