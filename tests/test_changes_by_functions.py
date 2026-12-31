@@ -586,9 +586,16 @@ def test_a_removal_is_kept_if_no_rule_runs(case):
         assert _removes(SHAPES.removeprefix(PREFIXES) + text, advanced=True, **options) is False
 
 
-@pytest.mark.parametrize("options", [{}, {"use_shapes": [EX.S]}, {"iterate_rules": True}], ids=str)
-def test_a_rule_that_runs_keeps_what_a_function_removes(options):
-    text = SHAPES.removeprefix(PREFIXES) + " ex:S " + RULE.format("")
+# As in pySHACL, a deactivated shape still has its rules.
+OF_A_DEACTIVATED_SHAPE = "ex:T a sh:NodeShape ; sh:deactivated true ; sh:targetNode ex:a ; "
+
+
+@pytest.mark.parametrize("shape", ["ex:S ", OF_A_DEACTIVATED_SHAPE])
+@pytest.mark.parametrize(
+    "options", [{}, {"use_shapes": [EX.S, EX.T]}, {"iterate_rules": True}], ids=str
+)
+def test_a_rule_that_runs_keeps_what_a_function_removes(options, shape):
+    text = SHAPES.removeprefix(PREFIXES) + shape + RULE.format("") + " ex:T a sh:NodeShape ."
     with pytest.warns(RemovedStatementWarning, match="still in the data: 1. .* may differ") as seen:
         assert _removes(text, advanced=True, **options) is True
     # The warning is about the line of the caller, so Python shows it.

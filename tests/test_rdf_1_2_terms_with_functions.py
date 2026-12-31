@@ -7,8 +7,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pyoxigraph
 import pyshacl_turbo
+import pyshacl_turbo._callbacks
 import pytest
 import rdflib_turbo
+from pyshacl_turbo import term_input
 from rdflib import Literal, URIRef
 from rdflib.graph import Graph
 from rdflib.plugins.sparql import CUSTOM_EVALS
@@ -362,3 +364,41 @@ def test_a_generator_and_a_list_of_shapes_are_errors(term):
     ):
         with pytest.raises(TypeError, match="Expected an RDF graph"):
             pyshacl_turbo.validate(given, **options)
+
+
+@pytest.mark.parametrize("term", [*TERMS, None])
+@pytest.mark.parametrize("shapes", [_shapes(""), _shapes(CALL)], ids=["no call", "call"])
+def test_each_graph_is_searched_once(shapes, term, monkeypatch):
+    """The search reads the whole graph if it has no such term."""
+    searched = []
+
+    def search(graph, original=term_input.new_term):
+        if isinstance(getattr(graph, "impl", graph), rdflib_turbo.Graph):
+            searched.append(graph)
+        return original(graph)
+
+    for module in (pyshacl_turbo, pyshacl_turbo.rdf, pyshacl_turbo._callbacks):
+        monkeypatch.setattr(module, "new_term", search)
+    runs = [
+        (run, inplace, inference, 1)
+        for run in (pyshacl_turbo.validate, pyshacl_turbo.shacl_rules)
+        for inplace in (False, True)
+        for inference in ("none", "rdfs")
+    ]
+    runs += [(pyshacl_turbo.validate, False, inference, 2) for inference in ("none", "rdfs")]
+    for run, inplace, inference, count in runs:
+        given = [rdflib_turbo.Graph() for _ in range(count)]
+        for graph in given:
+            text = f"{PREFIXES} ex:a ex:p {TERMS[term] if term else 1} ."
+            graph.parse(data=text, format="turtle")
+        searched.clear()
+        try:
+            data = given if count > 1 else given[0]
+            options = {"inplace": inplace, "inference": inference, "advanced": True}
+            run(data, shacl_graph=shapes, **options)
+        except pyshacl_turbo.ReportableRuntimeError:
+            assert term
+        # A new graph with such terms is searched too, but only up to the first one.
+        times = [sum(each is graph for each in searched) for graph in given]
+        assert max(times) <= 1, (run, inplace, inference)
+        assert len(searched) <= count + bool(term)

@@ -320,6 +320,10 @@ def shape_graphs(source, nodes):
             yield batch.records[0]
 
 
+# Nobody has searched the graph for terms of RDF 1.2 yet. That reads all of it.
+_UNKNOWN = object()
+
+
 def graph_for(*sources):
     """An empty graph that can have what the sources have."""
     if all(new_term(source) is None for source in sources):
@@ -329,8 +333,10 @@ def graph_for(*sources):
     return NativeGraph()
 
 
-def union(source):
-    graph = graph_for(source)
+def union(source, graph=None):
+    """The statements of all graphs of the source in one graph: `graph`, or a new one."""
+    if graph is None:
+        graph = graph_for(source)
     for prefix, namespace in source.namespaces():
         graph.bind(prefix, namespace)
     if source.context_aware:
@@ -504,6 +510,7 @@ def input_graph(
     observe_booleans=False,
     _dataset_factory=None,
     _borrow=False,
+    _new_term=_UNKNOWN,
 ):
     from .graph_abstraction import DataGraph, _reject_native_store_graph
 
@@ -528,7 +535,7 @@ def input_graph(
     if not isinstance(source, Graph):
         source = load_from_source(source, rdf_format=rdf_format)
     # What RDFLib has no term for can only be given to the engine as text.
-    if direct and new_term(source) is None:
+    if direct and (new_term(source) if _new_term is _UNKNOWN else _new_term) is None:
         borrow = _borrow and not source.context_aware
         if borrow and view is None:
             view = DataGraph.from_rdflib_graph(source)

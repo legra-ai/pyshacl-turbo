@@ -1026,15 +1026,17 @@ class CompiledShapes:
             raise TypeError("Native ontology inoculation requires a native source")
         extensions = self._extensions(_js)
         self._warn(extensions)
-        staged = None
+        staged, searched = None, {}
         if runtime is not None and extensions is not None:
             # Extension callbacks expand through the standalone bindings.
             runtime = None
             if _ontology is not None:
                 staged = _staged_input(data_graph, _ontology)
-            if not inplace and new_term(data_graph) is not None:
-                # A graph of RDFLib could not have the result.
-                data_graph, inplace = DataGraph.from_rdflib(data_graph).clone().impl, True
+            if not inplace:
+                searched["_new_term"] = new_term(data_graph)
+                if searched["_new_term"] is not None:
+                    # A graph of RDFLib could not have the result.
+                    data_graph, inplace = DataGraph.from_rdflib(data_graph).clone().impl, True
         if runtime is not None:
             # Like pySHACL, a parsed graph ignores data_graph_format.
             shared = runtime._native
@@ -1085,7 +1087,7 @@ class CompiledShapes:
         if staged is not None:
             before, data = staged
         else:
-            before = data = _input(data_graph, data_graph_format, direct=True)
+            before = data = _input(data_graph, data_graph_format, direct=True, **searched)
         # Staged additions are not the rules' own, so they need the complete expansion.
         additions_only = inplace and isinstance(data_graph, Graph) and staged is None
         with native_failures(), _running(extensions, _given, data_graph, data, advanced=True):
@@ -1259,7 +1261,7 @@ def validate(
         combined = graph_for(*sources)
         for source_graph in sources:
             given.note(source_graph)
-            source_graph = union(source_graph)
+            source_graph = union(source_graph, type(combined)())
             combined += source_graph
             for prefix, namespace in source_graph.namespaces():
                 combined.bind(prefix, namespace)
