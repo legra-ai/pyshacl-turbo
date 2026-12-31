@@ -614,3 +614,15 @@ def test_the_warning_can_be_an_error():
         warnings.simplefilter("error", RemovedStatementWarning)
         with pytest.raises(RemovedStatementWarning):
             _removes(SHAPES.removeprefix(PREFIXES) + " ex:S " + RULE.format(""), advanced=True)
+
+
+@pytest.mark.parametrize("inplace", [False, True])
+@pytest.mark.parametrize("change", ["add", "remove"])
+def test_rules_on_text_have_the_changes_in_their_result(change, inplace, monkeypatch):
+    found = [
+        _run(turbo, "shacl_rules", data, change, monkeypatch, inplace=inplace)
+        for data in (FACTS, KINDS["graph"](rdflib))
+    ]
+    assert {(s, p.partition("#")[0], o) for s, p, o in found[0]} == {
+        (s, p.partition("#")[0], o) for s, p, o in found[1]
+    }

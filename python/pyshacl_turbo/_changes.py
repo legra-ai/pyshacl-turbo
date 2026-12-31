@@ -7,6 +7,7 @@ the caller lets validation or rules change.
 import sys
 import warnings
 
+from rdflib.graph import Graph
 from rdflib.store import Store
 
 from ._inferred import _unwrapped as unwrapped
@@ -101,8 +102,11 @@ class Changes:
                 wrapper = DataGraph(target)
                 # The function has all graphs as one, so it removes a statement from each.
                 wrapper.default_union = True
-            else:
+            elif isinstance(target, Graph):
                 wrapper = DataGraph.from_rdflib(target)
+            else:
+                # Text of the caller, which nothing can change.
+                continue
             for triple in self._removed:
                 if not keeps:
                     wrapper.remove(triple)
