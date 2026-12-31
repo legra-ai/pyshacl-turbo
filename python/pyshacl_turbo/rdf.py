@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, url2pathname, urlopen
 
 from rdflib import BNode, Literal, URIRef
-from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, ConjunctiveGraph, Dataset, Graph
+from rdflib.graph import DATASET_DEFAULT_GRAPH_ID, ConjunctiveGraph, Dataset, Graph, QuotedGraph
 from rdflib.namespace import OWL, SH, NamespaceManager
 from rdflib.plugins.parsers.nquads import NQuadsParser
 from rdflib.plugins.parsers.ntriples import (
@@ -27,7 +27,7 @@ from rdflib.util import guess_format
 from . import _native
 from ._sources import Source
 from ._writing import ReportGraph
-from .term_input import _TermBatch
+from .term_input import FORMULA_TERMS, NO_TERM, _TermBatch
 
 
 class _Parser(NQuadsParser):
@@ -263,7 +263,7 @@ def _term_input(
 
 def shape_batches(source, nodes):
     """Transfer exact shapes quads with bounded input ownership."""
-    batch = _TermBatch(nodes, preserve_empty_datatypes=True)
+    batch = _TermBatch(nodes, preserve_empty_datatypes=True, formulas=True)
     if source.context_aware:
         default = (
             source.default_graph.identifier
@@ -281,7 +281,7 @@ def shape_batches(source, nodes):
         batch.append(s, p, o, None if graph == default else graph, retain_graph_owner=False)
         if len(batch.quads) == limit:
             yield batch.records, batch.quads
-            batch = _TermBatch(nodes, preserve_empty_datatypes=True)
+            batch = _TermBatch(nodes, preserve_empty_datatypes=True, formulas=True)
     if batch.quads:
         yield batch.records, batch.quads
 
@@ -297,7 +297,7 @@ def shape_graphs(source, nodes):
         default = source.default_context.identifier
         contexts = source.contexts()
     for context in contexts:
-        if context.identifier != default:
+        if context.identifier != default and not isinstance(context, QuotedGraph):
             batch = _TermBatch(nodes)
             batch.intern(context.identifier, retain_blank_owner=False)
             yield batch.records[0]
@@ -514,7 +514,12 @@ def input_graph(
             view=view if borrow else None,
         )
     graph = union(source) if source.context_aware else source
-    nodes = {str(n): n for n in graph.all_nodes() if isinstance(n, BNode)}
+    terms = set()
+    for row in graph:
+        terms.update(row)
+    if any(isinstance(term, FORMULA_TERMS) for term in terms):
+        raise TypeError(NO_TERM)
+    nodes = {str(term): term for term in terms if isinstance(term, BNode)}
     if source.context_aware and not flatten:
         lines = []
         contexts = source.contexts() if _legacy_context_graph(source) else source.graphs()

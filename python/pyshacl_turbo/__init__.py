@@ -78,6 +78,7 @@ from .rule_expand_runner import RuleExpandRunner
 from .shape import Shape
 from .shapes_graph import ShapesGraph
 from .target_data import TargetData, prepare_target_data
+from .term_input import NO_TERM
 from .validator import Validator
 
 __version__ = version("pyshacl-turbo")
@@ -129,24 +130,81 @@ def _facts_of(data):
     return facts_of(data)
 
 
+def _native_facts(options):
+    """For shapes and an ontology with N3 formulas that rdflib-turbo keeps, their facts."""
+    facts = {name: _facts_of(options.get(name)) for name in ("shacl_graph", "ont_graph")}
+    return {name: found.graph for name, found in facts.items() if found is not None}
+
+
 def _validate_facts(function):
     """Validate the facts of graphs with N3 formulas: not the statements inside them."""
 
     @wraps(function)
     def wrapped(data_graph, *args, **kwargs):
         facts = _facts_of(data_graph)
-        for name in ("shacl_graph", "ont_graph"):
-            other = _facts_of(kwargs.get(name))
-            if other is not None:
-                kwargs[name] = other.graph
-        if facts is None:
-            return function(data_graph, *args, **kwargs)
-        result = function(facts.graph, *args, **kwargs)
-        if kwargs.get("inplace"):
+        kwargs |= _native_facts(kwargs)
+        with _shape_warnings.one_call():
+            if facts is None:
+                try:
+                    return function(data_graph, *args, **kwargs)
+                except Exception as error:
+                    # A formula in a graph of RDFLib is an error when the graph is read, so
+                    # nothing has changed yet. To look for one before each run takes as long
+                    # as a small validation.
+                    if not _says_no_term(error):
+                        raise
+                    facts, kwargs = _facts_of_rdflib(data_graph, kwargs)
+                    if kwargs is None:
+                        raise
+            result = function(data_graph if facts is None else facts.graph, *args, **kwargs)
+        if facts is not None and kwargs.get("inplace"):
             facts.write_back()
         return result
 
     return wrapped
+
+
+def _rules_of_facts(function):
+    """Run the rules of shapes, with an ontology, that have N3 formulas. The data can't have any."""
+
+    @wraps(function)
+    def wrapped(data_graph, *args, **kwargs):
+        kwargs |= _native_facts(kwargs)
+        with _shape_warnings.one_call():
+            try:
+                return function(data_graph, *args, **kwargs)
+            except Exception as error:
+                if not _says_no_term(error):
+                    raise
+                facts, kwargs = _facts_of_rdflib(data_graph, kwargs)
+                if facts is not None:
+                    from rdflib_turbo._formulas import FormulaGraphError
+
+                    raise FormulaGraphError("shacl_rules") from error
+                if kwargs is None:
+                    raise
+            return function(data_graph, *args, **kwargs)
+
+    return wrapped
+
+
+def _says_no_term(error):
+    """Whether a graph of RDFLib has a term that RDF does not have."""
+    from rdflib_turbo._formulas import FormulaGraphError
+
+    if isinstance(error, _native.SelectedSourceInterruption):
+        error, _ = error.args
+    return isinstance(error, FormulaGraphError) or error.args == (NO_TERM,)
+
+
+def _facts_of_rdflib(data, options):
+    """The facts of the data, and options with those of the ontology; None twice without formulas."""
+    from ._formulas import facts_of
+
+    facts, ontology = facts_of(data), facts_of(options.get("ont_graph"))
+    if facts is None and ontology is None:
+        return None, None
+    return facts, options if ontology is None else {**options, "ont_graph": ontology.graph}
 
 
 def _restore_selected_failure(function):
@@ -1078,6 +1136,7 @@ def compile_shapes(
 
 
 @reads_once
+@_validate_facts
 def validate(
     data_graph,
     *args,
@@ -1364,12 +1423,12 @@ def validate(
     return result
 
 
-validate = _validate_facts(validate)
 _validate_direct = _restore_selected_failure(validate)
 validate = _restore_selected_failure(_failure_result(validate))
 
 
 @reads_once
+@_rules_of_facts
 def shacl_rules(
     data_graph,
     *args,

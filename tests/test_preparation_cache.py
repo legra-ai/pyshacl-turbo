@@ -201,10 +201,10 @@ def test_exact_cache_key_tracks_literal_and_shared_store_mutations(dataset):
 
 @pytest.mark.needs_original(reason="looks at the cache for shapes in an RDFLib graph")
 def test_compilation_snapshot_rejects_non_rdf_terms():
-    from rdflib import Variable
+    from rdflib import Graph
 
     shapes = graph("")
-    shapes.add((EX.InvalidShape, SH.message, Variable("unsupported")))
+    shapes.add((EX.InvalidShape, SH.message, Graph()))
     with pytest.raises(TypeError, match="RDFLib IRI, blank node or literal"):
         turbo.compile_shapes(shapes)
 

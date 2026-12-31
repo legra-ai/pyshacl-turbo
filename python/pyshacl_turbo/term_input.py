@@ -1,13 +1,21 @@
 """Shared typed RDF transfer encoding for complete inputs and bounded batches."""
 
-from rdflib import BNode, Literal, URIRef
+from rdflib import BNode, Literal, URIRef, Variable
+from rdflib.graph import QuotedGraph
+
+# The engine has the same text for a graph that it reads itself.
+NO_TERM = "Expected an RDFLib IRI, blank node or literal"
+
+# What N3 has and RDF does not: formulas (`{ ... }`) and variables (`?x`).
+FORMULA_TERMS = (QuotedGraph, Variable)
 
 
 class _TermBatch:
-    def __init__(self, nodes, *, preserve_empty_datatypes=False):
+    def __init__(self, nodes, *, preserve_empty_datatypes=False, formulas=False):
         self.records, self.quads, self.indices = [], [], {}
         self.nodes = nodes
         self.preserve_empty_datatypes = preserve_empty_datatypes
+        self.formulas = formulas
 
     def intern(self, term, *, retain_blank_owner=True):
         if retain_blank_owner and isinstance(term, BNode):
@@ -30,8 +38,12 @@ class _TermBatch:
                 else None,
                 term.language,
             )
+        elif self.formulas and isinstance(term, FORMULA_TERMS):
+            # RDF has no formulas and variables of N3: each is a blank node, the same one in
+            # each batch that shares these nodes.
+            return self.intern(self.nodes.setdefault(term, BNode()))
         else:
-            raise TypeError("Expected an RDFLib IRI, blank node or literal")
+            raise TypeError(NO_TERM)
         index = len(self.records)
         self.indices[term] = index
         self.records.append(record)
