@@ -22,6 +22,10 @@ _MAY_DELETE_OR_NAME = re.compile(
     r"graph|delete|clear|drop|create|load|add|move|copy|with|using|\\u", re.IGNORECASE
 )
 
+_MAY_NAME_OR_CLEAR = re.compile(
+    r"graph|clear|drop|create|load|add|move|copy|with|using|\\u", re.IGNORECASE
+)
+
 
 class Given:
     """What the caller gave as data."""
@@ -176,22 +180,7 @@ class OneGraph:
             self._refuse("an update that names a graph")
         if any(map(_is_for_the_default_graph, operations)) and not self._default_is_all():
             self._refuse("an update that deletes from the default graph only")
-        # RDFLib looks for a list of graphs to run ALL, and for DROP of the default graph.
-        if not any(operation.name in _WHOLE_GRAPHS for operation in operations):
-            return update
-        from rdflib.plugins.sparql.parserutils import CompValue
-        from rdflib.plugins.sparql.sparql import Update
-
-        clear = partial(CompValue, "Clear", graphiri="DEFAULT")
-        return Update(
-            translated.prologue,
-            [
-                clear(prologue=each.prologue, silent=each.silent)
-                if each.name in _WHOLE_GRAPHS
-                else each
-                for each in operations
-            ],
-        )
+        return _clearing_one_graph(translated) or update
 
     @staticmethod
     def _refuse(request):
@@ -254,6 +243,44 @@ def _names_a_graph(operation):
         or any(part and part.quads for part in parts)
         or _has_graph(operation.where)
     )
+
+
+def _clearing_one_graph(update):
+    """An update that clears the default graph for each CLEAR or DROP, or None if it has none.
+
+    RDFLib looks for a list of graphs to run ALL, and for DROP of the default graph.
+    """
+    if not any(operation.name in _WHOLE_GRAPHS for operation in update.algebra):
+        return None
+    from rdflib.plugins.sparql.parserutils import CompValue
+    from rdflib.plugins.sparql.sparql import Update
+
+    clear = partial(CompValue, "Clear", graphiri="DEFAULT")
+    return Update(
+        update.prologue,
+        [
+            clear(prologue=each.prologue, silent=each.silent)
+            if each.name in _WHOLE_GRAPHS
+            else each
+            for each in update.algebra
+        ],
+    )
+
+
+def for_one_graph(update, prefixes):
+    """What to run on a graph of RDFLib for an update, or None if the update names a graph."""
+    translated = update
+    if isinstance(update, str):
+        if not _MAY_NAME_OR_CLEAR.search(update):
+            return update
+        from rdflib.plugins.sparql.algebra import translateUpdate
+        from rdflib.plugins.sparql.parser import parseUpdate
+
+        with READING_SPARQL:
+            translated = translateUpdate(parseUpdate(update), initNs=prefixes)
+    if any(each.name == "Load" or _names_a_graph(each) for each in translated.algebra):
+        return None
+    return _clearing_one_graph(translated) or update
 
 
 def _is_for_the_default_graph(operation):

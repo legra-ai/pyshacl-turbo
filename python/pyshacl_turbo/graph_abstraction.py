@@ -10,7 +10,7 @@ from importlib.util import find_spec
 from rdflib import URIRef
 from rdflib.graph import Dataset, Graph
 
-from ._store_queries import StoreQueries
+from ._store_queries import StoreQueries, asking
 
 
 def _native_view(graph):
@@ -296,14 +296,29 @@ class RdfLibDataGraph(DataGraph):
         use_store_provided=True,
         **kwargs,
     ):
-        # RDFLib asks a dataset for its default graph, but here one graph has all statements.
-        target = super() if self._one_graph is None else self.impl
-        if self._one_graph is not None and not use_store_provided:
-            prefixes = initNs or dict(self.impl.namespaces())
-            update_object = self._one_graph.update(update_object, prefixes)
-        return target.update(
-            update_object, processor, initNs, initBindings, use_store_provided, **kwargs
-        )
+        given = (processor, initNs, initBindings, use_store_provided)
+        prefixes = initNs or dict(self.impl.namespaces())
+        if self._one_graph is not None:
+            if not use_store_provided:
+                update_object = self._one_graph.update(update_object, prefixes)
+        elif self.is_multi_graph or (own := self._for_its_graph(update_object, prefixes)) is None:
+            with asking(self):
+                return super().update(update_object, *given, **kwargs)
+        else:
+            update_object = own
+        return self.impl.update(update_object, *given, **kwargs)
+
+    def _for_its_graph(self, update, prefixes):
+        """What to run on the one graph that this wraps, or None if this has to be a dataset.
+
+        In pySHACL it is always a dataset, whose default graph is empty. So INSERT and DELETE with
+        WHERE do nothing there, and INSERT DATA is an error.
+        """
+        if _native_view(self) is not None:
+            return update
+        from ._one_graph import for_one_graph
+
+        return for_one_graph(update, prefixes)
 
     @property
     def _one_graph(self):

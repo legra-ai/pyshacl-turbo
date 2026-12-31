@@ -6,6 +6,7 @@ import warnings
 
 import pyoxigraph
 import pyshacl
+import pyshacl.graph_abstraction
 import pyshacl.rule_expand_runner
 import pyshacl.shapes_graph
 import pyshacl.validator
@@ -14,11 +15,13 @@ import pyshacl_turbo.rule_expand_runner
 import pyshacl_turbo.validator
 import pytest
 import rdflib
+import rdflib.graph
 import rdflib_turbo
 from pyshacl_turbo_ported.constraints.constraint_component import CustomConstraintComponent
 from rdflib import BNode, Dataset, Graph, Literal, Namespace, URIRef
 from rdflib.compare import to_canonical_graph
 from rdflib.graph import ConjunctiveGraph
+from rdflib.plugins.sparql import prepareUpdate
 
 EX = Namespace("http://e/")
 PREFIXES = """@prefix ex: <http://e/> . @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -90,7 +93,16 @@ UPDATES = {
     "DELETE WHERE": "DELETE WHERE { ?s <http://e/p> ?o }",
     "CLEAR ALL": "CLEAR ALL",
 }
+
+
+def _insert(data, node):
+    # pySHACL's wrapper of one graph does nothing here. SPARQL and the graph itself insert.
+    alone = isinstance(data, pyshacl.graph_abstraction.DataGraph) and type(data.impl) is Graph
+    (data.impl if alone else data).update(UPDATES["INSERT"])
+
+
 CHANGES |= {name: lambda data, node, text=text: data.update(text) for name, text in UPDATES.items()}
+CHANGES["INSERT"] = _insert
 
 
 # RDFLib inserts in the graph with this name, also when another one is the default graph.
@@ -175,6 +187,75 @@ def test_a_change_is_where_pyshacl_has_it(kind, call, change, inplace, options, 
         found.append((result, _statements(data)))
     assert found[1] == found[0]
     assert found[2] == found[0]
+
+
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
+@pytest.mark.parametrize("change", UPDATES)
+@pytest.mark.parametrize("call", ["Validator", "RuleExpandRunner"])
+@pytest.mark.parametrize("kind", [kind for kind in KINDS if kind != "pyoxigraph"])
+def test_an_update_is_the_same_if_the_shapes_have_a_function(kind, call, change, monkeypatch):
+    function = "ex:unused a sh:SPARQLFunction ; sh:ask 'ASK { ?s ?p ?o }' ."
+    for name in ("SHAPES", "RULES"):
+        monkeypatch.setitem(globals(), name, globals()[name] + function)
+    test_a_change_is_where_pyshacl_has_it(kind, call, change, True, {}, monkeypatch)
+
+
+def _in_another_graph(data, node):
+    Graph(getattr(data, "impl", data).store, EX.other).add((node, EX.new, EX.v))
+
+
+OF_ONE_GRAPH = {
+    "of a graph with a name": lambda data, _: data.update(
+        "WITH <urn:x> DELETE { ?s <http://e/p> ?o } WHERE { ?s <http://e/p> ?o }"
+    ),
+    "in another graph over the store": _in_another_graph,
+}
+
+
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
+@pytest.mark.parametrize("function", ["", "ex:unused a sh:SPARQLFunction ; sh:ask 'ASK { }' ."])
+@pytest.mark.parametrize("change", OF_ONE_GRAPH)
+@pytest.mark.parametrize("call", ["Validator", "RuleExpandRunner"])
+def test_a_change_that_names_a_graph_is_the_same_for_one_graph(call, change, function, monkeypatch):
+    monkeypatch.setitem(CHANGES, change, OF_ONE_GRAPH[change])
+    for name in ("SHAPES", "RULES"):
+        monkeypatch.setitem(globals(), name, globals()[name] + function)
+    test_a_change_is_where_pyshacl_has_it("graph", call, change, True, {}, monkeypatch)
+
+
+FACT = "<http://e/a> <http://e/p> 7"
+ON_ONE_GRAPH = {
+    f"DELETE {{ ?s ?p ?o }} WHERE {{ ?s ?p ?o }} ; INSERT DATA {{ {FACT} }}": 1,
+    f"DELETE DATA {{ {FACT} }}": 3,
+    f"INSERT DATA {{ {FACT} }}": 4,
+    "DELETE { ?s ?p ?o } INSERT { ?s <http://e/n> ?o } WHERE { ?s ?p ?o }": 2,
+    "DELETE WHERE { ?s <http://e/p> ?o }": 1,
+    f"DROP DEFAULT ; INSERT DATA {{ {FACT} }}": 1,
+    f"CLEAR ALL ; INSERT DATA {{ {FACT} }}": 1,
+}
+
+
+@pytest.mark.parametrize("prepared", [False, True])
+@pytest.mark.parametrize("update", ON_ONE_GRAPH)
+@pytest.mark.parametrize("graph", [rdflib.graph.Graph, rdflib_turbo.Graph])
+def test_an_update_of_one_graph_does_what_sparql_says(graph, update, prepared):
+    data = graph().parse(data=PREFIXES + "ex:a ex:p 1, 2 ; ex:q 2 .", format="turtle")
+    if prepared and graph is rdflib_turbo.Graph:
+        pytest.skip("rdflib-turbo takes only text")
+    wrapped = turbo.graph_abstraction.DataGraph.from_rdflib(data)
+    wrapped.update(prepareUpdate(update) if prepared else update)
+    assert len(data) == ON_ONE_GRAPH[update]
+
+
+@pytest.mark.needs_original(reason="compares with pySHACL itself")
+def test_an_update_that_names_a_graph_reaches_one_graph_as_in_pyshacl():
+    found = []
+    for engine in (pyshacl, turbo):
+        data = Graph().parse(data=PREFIXES + "ex:a ex:p 1, 2 ; ex:q 2 .", format="turtle")
+        wrapped = engine.graph_abstraction.DataGraph.from_rdflib(data)
+        wrapped.update("WITH <urn:x> DELETE { ?s <http://e/p> ?o } WHERE { ?s <http://e/p> ?o }")
+        found.append(len(data))
+    assert found == [1, 1]
 
 
 def _component(change):

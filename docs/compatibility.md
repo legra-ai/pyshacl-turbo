@@ -430,6 +430,10 @@ concurrent deletions. Neither path introduces Tokio or asynchronous I/O.
   `remove_context()`. Updates follow the rule above. After `DELETE { … } WHERE { … }`
   with `data.update()`, pySHACL can leave the statements in such a graph; Turbo deletes
   them.
+- For one graph, `data.update()` does what SPARQL says: `INSERT` and `DELETE` with `WHERE`,
+  `INSERT DATA` and `DROP DEFAULT`. In pySHACL `data` is then a dataset with an empty default
+  graph. The first two and `DROP DEFAULT` silently change nothing there, and `INSERT DATA` is
+  a `ValueError`. An update that names a graph does the same as in pySHACL.
 - What a function in Python adds to its data or removes from it is also in your own data
   after `inplace=True`, and in the result of `shacl_rules()`, as in pySHACL. It gets there
   when validation or the rules have ended. Constraints and rules that are no function in
