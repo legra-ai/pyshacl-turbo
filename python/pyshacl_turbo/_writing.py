@@ -19,9 +19,10 @@ def permitted_format(graph, destination, rdf_format):
 
 def write_graph(graph, rdf_format, **options):
     """Serialize a graph of any class to text or, with an encoding, to bytes."""
-    if not getattr(graph, "_turbo_native_graph", False):
-        rdf_format = permitted_format(graph, None, rdf_format)
-    return graph.serialize(format=rdf_format, **options)
+    if getattr(graph, "_turbo_native_graph", False):
+        return graph.serialize(format=rdf_format, **options)
+    rdf_format, found = permitted_format(graph, None, rdf_format)
+    return graph.serialize(format=rdf_format, **found, **options)
 
 
 class ReportGraph(Graph):
@@ -31,9 +32,8 @@ class ReportGraph(Graph):
     """
 
     def serialize(self, destination=None, format="turtle", base=None, encoding=None, **args):
-        return super().serialize(
-            destination, permitted_format(self, destination, format), base, encoding, **args
-        )
+        format, found = permitted_format(self, destination, format)
+        return super().serialize(destination, format, base, encoding, **found, **args)
 
     def __copy__(self):
         return type(self)(self.store, self.identifier)
